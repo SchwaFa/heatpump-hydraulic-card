@@ -47,11 +47,11 @@ English is the reference. A text without a translation shows in English.
 |---|---|---|
 | Deutsch (`de`) | 100 % | 100 % |
 | Polski (`pl`) | 91 % (19 missing) | 90 % (30 missing) |
-| Slovenčina (`sk`) | 91 % (19 missing) | 90 % (30 missing) |
-| Čeština (`cs`) | 91 % (19 missing) | 90 % (30 missing) |
+| Slovenčina (`sk`) | 100 % | 100 % |
+| Čeština (`cs`) | 100 % | 100 % |
 | Nederlands (`nl`) | 91 % (19 missing) | 90 % (30 missing) |
-| Lietuvių (`lt`) | 91 % (19 missing) | 0 % (302 missing) |
-| Türkçe (`tr`) | 100 % | 98 % (5 missing) |
+| Lietuvių (`lt`) | 100 % | 100 % |
+| Türkçe (`tr`) | 100 % | 100 % |
 
 ## Details per preset
 
