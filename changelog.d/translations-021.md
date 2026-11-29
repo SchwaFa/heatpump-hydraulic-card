@@ -1,0 +1,1 @@
+- Lithuanian for the editor and the new card texts of 0.21 (#519, Egidijus-hub); Slovak and Czech complete for 0.21 (#514, Havinko1991).
