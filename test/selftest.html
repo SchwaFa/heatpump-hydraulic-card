@@ -8070,6 +8070,25 @@
     check(kept === `${key},spf` && yamlOut.tiles.join() === `${key}:7d,spf`, `#481: a tile written without its period stays so, until its period is changed (${kept} / ${yamlOut.tiles.join()})`);
   }
 
+  // 31. Discussion #524: without a buffer the circuit carries the heat pump's water, so while the unit defrosts it keeps the colour of
+  // the flow instead of jumping back to the colour of its own, still warmer sensor. A mixer or a buffer keeps the circuit's own colour.
+  {
+    const pc = (c, id) => c.shadowRoot.getElementById(id)?.style.getPropertyValue('--pc') || '';
+    const st = { 'binary_sensor.c': 'on', 'binary_sensor.d': 'on', 'sensor.f': ['22', '°C'], 'sensor.r': ['28', '°C'], 'sensor.hcf': ['29', '°C'], 'sensor.mx': ['40', '%'], 'sensor.b': ['35', '°C'] };
+    const base = { compressor: 'binary_sensor.c', defrost: 'binary_sensor.d', flow: 'sensor.f', return: 'sensor.r', hc_flow: 'sensor.hcf' };
+    const colours = async (entities, states = {}) => {
+      const c = mount({ entities }, hassOf(toStates({ ...st, ...states }))); await wait(20);
+      const out = { vl: pc(c, 'p-vl'), hc: pc(c, 'p-hc-vl'), body: pc(c, 'p-hc-body') }; c.remove(); return out;
+    };
+    const plain = await colours(base);
+    const mixed = await colours({ ...base, hc_mixer: 'sensor.mx' });
+    const buffered = await colours({ ...base, buffer_top: 'sensor.b' });
+    const running = await colours(base, { 'binary_sensor.d': 'off' });
+    check(plain.vl && plain.hc === plain.vl && plain.body === plain.vl, `#524: defrost without a buffer: the circuit takes the colour of the flow (${JSON.stringify(plain)})`);
+    check(mixed.hc && mixed.hc !== mixed.vl && buffered.hc && buffered.hc !== buffered.vl && running.hc !== running.vl,
+      `#524: a mixer, a buffer and normal running keep the circuit's own colour (${JSON.stringify({ mixed, buffered, running })})`);
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
