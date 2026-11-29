@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0-beta.3 – 2026-11-29
+- Without a buffer, the heating circuit keeps the defrost colour of the heat pump's flow while the unit defrosts, instead of jumping back to the colour of its own sensor; a circuit with a mixer and a buffered installation keep their own colour (discussion #524, chris94834).
+- Turkish editor labels for the two-step tile selection.
+- Polish: "załączony" for a switched-on heater, valve or mode in the editor and the run details (#523, Krzysztonek).
+- Lithuanian for the editor and the new card texts of 0.21 (#519, Egidijus-hub); Slovak and Czech complete for 0.21 (#514, Havinko1991).
+
 ## 0.21.0-beta.2 – 2026-11-28
 - The editor chooses tiles in two steps (#481, feedback on 0.21.0-beta.1): the add list names every statistic once instead of once per period (274 entries on a Lambda), and the fields **Tile** and **Period** below it set the period of a chosen tile, where 7 and 30 days say that they show the trend.
 - The circulation accepts a calendar entity (an event marks the circulation window), as do the other on/off keys; the editor check no longer reports it as the wrong kind of entity.
