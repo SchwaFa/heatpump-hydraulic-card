@@ -1,0 +1,1 @@
+- Without a buffer, the heating circuit keeps the defrost colour of the heat pump's flow while the unit defrosts, instead of jumping back to the colour of its own sensor; a circuit with a mixer and a buffered installation keep their own colour (discussion #524, chris94834).

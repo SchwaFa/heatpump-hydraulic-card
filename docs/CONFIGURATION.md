@@ -259,7 +259,7 @@ An action for a key the card has no entity for does nothing; the browser console
 | `--hfc-hot` | `#dc2626` | hot water chip, error chip, second heater stage |
 | `--hfc-cool` | `#38bdf8` | fan blades while running, groundwater |
 | `--hfc-cool-strong` | `#0ea5e9` | snowflake, circulation pump |
-| `--hfc-defrost` | `#7dd3fc` | flow pipe while defrosting or cooling |
+| `--hfc-defrost` | `#7dd3fc` | flow pipe while defrosting or cooling; without a buffer also the circuits without a mixer while defrosting |
 | `--hfc-flow-cold`, `--hfc-flow-hot` | `#fb923c`, `#dc2626` | flow pipes, 25 to 55 °C |
 | `--hfc-return-cold`, `--hfc-return-hot` | `#7dd3fc`, `#2563eb` | return pipes, 20 to 45 °C |
 | `--hfc-tank-cold`, `--hfc-tank-cool`, `--hfc-tank-warm`, `--hfc-tank-hot` | `#3b82f6`, `#22d3ee`, `#f97316`, `#ef4444` | tank gradient in four steps, 20 to 58 °C |
