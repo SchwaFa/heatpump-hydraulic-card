@@ -8018,6 +8018,35 @@
     card.remove();
   }
 
+  // 29. controls without a name: hot water and the heating thermostat are labelled in the card's language, an own name wins,
+  // other entities keep their Home Assistant name
+  {
+    const st = {
+      'water_heater.dhw': { state: 'eco', attributes: { friendly_name: 'Home Domestic Hot Water 0', operation_list: ['eco', 'off'] } },
+      'climate.zone': { state: 'auto', attributes: { friendly_name: 'Home Zone 1 Climate', hvac_modes: ['auto', 'off'] } },
+      'switch.boost': { state: 'off', attributes: { friendly_name: 'Hot Water Boost' } },
+      'sensor.f': ['40', '°C'], 'sensor.r': ['35', '°C'],
+    };
+    const labels = async (language, controls) => {
+      const c = mount({ entities: { flow: 'sensor.f', return: 'sensor.r' }, language, controls }, hassOf(toStates(st))); await wait(20);
+      const out = [...c.shadowRoot.querySelectorAll('#controls .ctl')].map((x) => (x.querySelector('span') || x).textContent.trim());
+      c.remove(); return out;
+    };
+    const ids = ['water_heater.dhw', 'climate.zone', 'switch.boost'];
+    let got = await labels('de', ids);
+    check(got[0] === HFC_I18N.de.dhw && got[1] === HFC_I18N.de.heating_zone && got[2].includes('Hot Water Boost'), `controls without a name in German: ${JSON.stringify(got)}`);
+    got = await labels('en', ids);
+    check(got[0] === HFC_I18N.en.dhw && got[1] === HFC_I18N.en.heating_zone, `controls without a name in English: ${JSON.stringify(got)}`);
+    got = await labels('de', [{ entity: 'water_heater.dhw', name: 'Speicher' }, { entity: 'climate.zone', name: 'Fussboden' }]);
+    check(got[0] === 'Speicher' && got[1] === 'Fussboden', `an own name wins: ${JSON.stringify(got)}`);
+    // two controls of one domain (one zone per circuit) keep the Home Assistant names that tell them apart; the single water
+    // heater next to them still gets the card's text
+    st['climate.zone2'] = { state: 'auto', attributes: { friendly_name: 'Home Zone 2 Climate', hvac_modes: ['auto', 'off'] } };
+    got = await labels('de', ['water_heater.dhw', 'climate.zone', 'climate.zone2']);
+    check(got[0] === HFC_I18N.de.dhw && got[1] === 'Home Zone 1 Climate' && got[2] === 'Home Zone 2 Climate',
+      `two climate controls keep their names: ${JSON.stringify(got)}`);
+  }
+
   // 30. Two-step tile selection (#481, feedback on 0.21.0-beta.1): the add list names a statistic once, its period is chosen in a
   // field of its own, and 7 and 30 days say that they bring the trend. Before, a Lambda offered 274 entries, one per statistic and period.
   {
@@ -8087,29 +8116,6 @@
     check(plain.vl && plain.hc === plain.vl && plain.body === plain.vl, `#524: defrost without a buffer: the circuit takes the colour of the flow (${JSON.stringify(plain)})`);
     check(mixed.hc && mixed.hc !== mixed.vl && buffered.hc && buffered.hc !== buffered.vl && running.hc !== running.vl,
       `#524: a mixer, a buffer and normal running keep the circuit's own colour (${JSON.stringify({ mixed, buffered, running })})`);
-  }
-
-  // 29. controls without a name: hot water and the heating thermostat are labelled in the card's language, an own name wins,
-  // other entities keep their Home Assistant name
-  {
-    const st = {
-      'water_heater.dhw': { state: 'eco', attributes: { friendly_name: 'Home Domestic Hot Water 0', operation_list: ['eco', 'off'] } },
-      'climate.zone': { state: 'auto', attributes: { friendly_name: 'Home Zone 1 Climate', hvac_modes: ['auto', 'off'] } },
-      'switch.boost': { state: 'off', attributes: { friendly_name: 'Hot Water Boost' } },
-      'sensor.f': ['40', '°C'], 'sensor.r': ['35', '°C'],
-    };
-    const labels = async (language, controls) => {
-      const c = mount({ entities: { flow: 'sensor.f', return: 'sensor.r' }, language, controls }, hassOf(toStates(st))); await wait(20);
-      const out = [...c.shadowRoot.querySelectorAll('#controls .ctl')].map((x) => (x.querySelector('span') || x).textContent.trim());
-      c.remove(); return out;
-    };
-    const ids = ['water_heater.dhw', 'climate.zone', 'switch.boost'];
-    let got = await labels('de', ids);
-    check(got[0] === HFC_I18N.de.dhw && got[1] === HFC_I18N.de.heating_zone && got[2].includes('Hot Water Boost'), `controls without a name in German: ${JSON.stringify(got)}`);
-    got = await labels('en', ids);
-    check(got[0] === HFC_I18N.en.dhw && got[1] === HFC_I18N.en.heating_zone, `controls without a name in English: ${JSON.stringify(got)}`);
-    got = await labels('de', [{ entity: 'water_heater.dhw', name: 'Speicher' }, { entity: 'climate.zone', name: 'Fussboden' }]);
-    check(got[0] === 'Speicher' && got[1] === 'Fussboden', `an own name wins: ${JSON.stringify(got)}`);
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);
