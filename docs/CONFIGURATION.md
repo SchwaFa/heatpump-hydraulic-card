@@ -123,7 +123,7 @@ entities:
 ```
 
 ## Stat tiles
-In the UI editor, switch on **Own tile selection**. The editor then offers only the tiles your installation can fill: the statistics with their periods, then the values of the drawing and the details, listed by component and heating circuit, and the further values of the details (`details` of the preset or your own). **Add a Home Assistant entity as a tile** appends any entity; entity and value tiles can be named in the fields below the list. Drag the tiles to sort. Enter an electricity price (a number or an entity) to get the cost tile. In YAML:
+In the UI editor, switch on **Own tile selection**. The editor then offers only the tiles your installation can fill: the statistics, each once, then the values of the drawing and the details, listed by component and heating circuit, and the further values of the details (`details` of the preset or your own). A statistic comes with its usual period; **Tile** and **Period** below the list change the period of a chosen statistic, also of one added before, where **7 days · with trend** and **30 days · with trend** add the arrow (see "Rolling windows and trends"). Adding the same statistic again gives a further tile with a period not chosen yet. **Add a Home Assistant entity as a tile** appends any entity; entity and value tiles can be named in the fields below the list. Drag the tiles to sort. Enter an electricity price (a number or an entity) to get the cost tile. In YAML:
 
 ```yaml
 price: sensor.epex_spot_price   # or a number, e.g. 0.30
@@ -259,7 +259,7 @@ An action for a key the card has no entity for does nothing; the browser console
 | `--hfc-hot` | `#dc2626` | hot water chip, error chip, second heater stage |
 | `--hfc-cool` | `#38bdf8` | fan blades while running, groundwater |
 | `--hfc-cool-strong` | `#0ea5e9` | snowflake, circulation pump |
-| `--hfc-defrost` | `#7dd3fc` | flow pipe while defrosting or cooling |
+| `--hfc-defrost` | `#7dd3fc` | flow pipe while defrosting or cooling; without a buffer also the circuits without a mixer while defrosting |
 | `--hfc-flow-cold`, `--hfc-flow-hot` | `#fb923c`, `#dc2626` | flow pipes, 25 to 55 °C |
 | `--hfc-return-cold`, `--hfc-return-hot` | `#7dd3fc`, `#2563eb` | return pipes, 20 to 45 °C |
 | `--hfc-tank-cold`, `--hfc-tank-cool`, `--hfc-tank-warm`, `--hfc-tank-hot` | `#3b82f6`, `#22d3ee`, `#f97316`, `#ef4444` | tank gradient in four steps, 20 to 58 °C |

@@ -7988,6 +7988,107 @@
     check(thawRow === '3', `#173: the run details count the defrosts of both units (${thawRow}; ${rows.map((r) => r[0]).join(', ')})`);
     card.remove();
   }
+  // 27. the options of a select control take the card's text and background colour, so the open list stays readable on a dark
+  // theme (before: black text on the dark list that Chrome draws for a dark page)
+  {
+    const s = setups.find((x) => (x.config.controls || []).some((e) => String(e).startsWith('select.')));
+    const optColors = async (style) => {
+      const c = mount(s.config, hassOf(toStates(s.states('heating')), s.registry || {}, null, s));
+      Object.entries(style).forEach(([k, v]) => c.style.setProperty(k, v)); await wait(20);
+      const opt = c.shadowRoot.querySelector('.ctl select option');
+      const cs = opt && getComputedStyle(opt); const out = opt ? { color: cs.color, background: cs.backgroundColor } : null;
+      c.remove(); return out;
+    };
+    const dark = await optColors({ '--primary-text-color': 'rgb(225, 225, 225)', '--card-background-color': 'rgb(28, 28, 28)' });
+    check(dark && dark.color === 'rgb(225, 225, 225)' && dark.background === 'rgb(28, 28, 28)', `select options on a dark theme: light text on the card background (${JSON.stringify(dark)})`);
+    const light = await optColors({ '--primary-text-color': 'rgb(33, 33, 33)', '--card-background-color': 'rgb(255, 255, 255)' });
+    check(light && light.color === 'rgb(33, 33, 33)' && light.background === 'rgb(255, 255, 255)', `select options on a light theme: dark text on the card background (${JSON.stringify(light)})`);
+  }
+
+  // 28. a calendar whose event marks the circulation window is on/off like a binary sensor: the editor check accepts it, the card
+  // runs the circulation while an event is on
+  {
+    const cal = (state) => ({ state, attributes: { message: 'Circulation', start_time: '2026-11-28 06:00:00', end_time: '2026-11-28 07:00:00' } });
+    check(hfcKindOf('circulation') === 'onoff' && C._fit('onoff', 'calendar.dhw_circulation', cal('on')).verdict !== 'bad'
+      && C._fit('onoff', 'calendar.dhw_circulation', cal('off')).verdict !== 'bad', 'a calendar is accepted for the circulation (on/off)');
+    check(C._fit('onoff', 'light.hall', { state: 'on', attributes: {} }).verdict === 'bad', 'other domains are still reported for on/off keys');
+    const card = mount({ entities: { circulation: 'calendar.dhw_circulation', dhw_top: 'sensor.t' } },
+      hassOf(toStates({ 'calendar.dhw_circulation': cal('on'), 'sensor.t': ['50', '°C'] }))); await wait(20);
+    check(card._on('circulation'), 'the circulation runs while the calendar event is on');
+    card.remove();
+  }
+
+  // 30. Two-step tile selection (#481, feedback on 0.21.0-beta.1): the add list names a statistic once, its period is chosen in a
+  // field of its own, and 7 and 30 days say that they bring the trend. Before, a Lambda offered 274 entries, one per statistic and period.
+  {
+    const s = setups.find((x) => x.name === 'Lambda');
+    const hass = hassOf(toStates(s.states('heat')), s.registry || {}, null, s);
+    const base = { ...s.config, tiles: ['spf'] };
+    // The counters of electricity and heat as a real Lambda reports them, with daily statistics (state_class total_increasing).
+    const totals = C._resolve(base, hass).tiles;
+    [totals.energy?.total, totals.heat?.total].filter((id) => hass.states[id]).forEach((id) => {
+      hass.states[id] = { ...hass.states[id], attributes: { ...hass.states[id].attributes, state_class: 'total_increasing' } };
+    });
+    const o = C._tileOptions(base, C._resolve(base, hass), hass);
+    const key = ['cop_total', 'energy', 'heat', 'starts'].find((k) => (o.periodWords[k] || []).some((p) => p.value === '7d'));
+    const vals = o.choices.map((c) => c.value);
+    const periodic = vals.filter((v) => { const [k, p] = v.split(':'); return p && o.periodWords[k]; });
+    check(key && vals.filter((v) => v === `add:${key}`).length === 1 && !periodic.length && vals.includes('spf') && o.choices.length < o.options.length,
+      `#481: the add list names ${key} once and no statistic with a period (${o.choices.length} of ${o.options.length} entries; ${periodic.join()})`);
+    const def = o.default(key);
+    const ed = document.createElement('heatpump-flow-card-editor'); let out;
+    ed.addEventListener('config-changed', (ev) => { out = ev.detail.config; });
+    ed.setConfig(base); ed.hass = hass; await wait(10);
+    const fieldOf = (name) => { const walk = (list) => list.flatMap((n) => (n.schema ? walk(n.schema) : [n])); return walk(ed._form.schema).find((n) => n.name === name); };
+    const before = !!fieldOf('tile_pick');
+    ed._changed({ ...ed._form.data, tiles: [...ed._form.data.tiles, `add:${key}`] }); await wait(10);
+    const added = out.tiles.join(); const pick = ed._form.data.tile_pick;
+    const trend = fieldOf('tile_period')?.selector.select.options.find((p) => p.value === '7d')?.label || '';
+    check(!before && added === `spf,${key}:${def}` && pick === `${key}:${def}` && ed._form.data.tile_period === def && / · (with trend|mit Trend)$/.test(trend),
+      `#481: a statistic comes with its usual period, the period field shows it and names the trend (${added}; ${pick}; ${trend})`);
+    ed._changed({ ...ed._form.data, tile_period: '7d' }); await wait(10);
+    const changed = out.tiles.join();
+    ed._changed({ ...ed._form.data, tiles: [...ed._form.data.tiles, `add:${key}`] }); await wait(10);
+    const second = out.tiles.join();
+    ed._changed({ ...ed._form.data, tiles: [...ed._form.data.tiles, `add:${key}`] }); await wait(10);
+    const third = out.tiles.slice(3); const free = o.periodsOf[key].find((p) => ![def, '7d'].includes(p) && [o.default(key), ...o.periodsOf[key]].includes(p));
+    ed._changed({ ...ed._form.data, tiles: ed._form.data.tiles.slice(0, 3) }); await wait(10);
+    check(changed === `spf,${key}:7d` && second === `spf,${key}:7d,${key}:${def}` && third.join() === `${key}:${free}` && out.tiles.length === 3,
+      `#481: the period replaces that of the tile in its place; the same statistic again comes as a further tile with a period not chosen yet (${changed} / ${second} / ${third.join()})`);
+    ed._changed({ ...ed._form.data, tile_pick: `${key}:7d` }); await wait(10);
+    ed._changed({ ...ed._form.data, tile_period: '30d' }); await wait(10);
+    const picked = out.tiles.join();
+    ed._changed({ ...ed._form.data, tile_period: def }); await wait(10);
+    check(picked === `spf,${key}:30d,${key}:${def}` && out.tiles.join() === picked, `#481: a picked tile changes its period; a period it has already is not taken twice (${picked} / ${out.tiles.join()})`);
+    // A bare statistic from YAML stays as it was written until its period is changed.
+    const yamlEd = document.createElement('heatpump-flow-card-editor'); let yamlOut;
+    yamlEd.addEventListener('config-changed', (ev) => { yamlOut = ev.detail.config; });
+    yamlEd.setConfig({ ...s.config, tiles: [key, 'spf'] }); yamlEd.hass = hass; await wait(10);
+    yamlEd._changed({ ...yamlEd._form.data, title: 'x' }); await wait(10);
+    const kept = yamlOut.tiles.join();
+    yamlEd._changed({ ...yamlEd._form.data, tile_period: '7d' }); await wait(10);
+    check(kept === `${key},spf` && yamlOut.tiles.join() === `${key}:7d,spf`, `#481: a tile written without its period stays so, until its period is changed (${kept} / ${yamlOut.tiles.join()})`);
+  }
+
+  // 31. Discussion #524: without a buffer the circuit carries the heat pump's water, so while the unit defrosts it keeps the colour of
+  // the flow instead of jumping back to the colour of its own, still warmer sensor. A mixer or a buffer keeps the circuit's own colour.
+  {
+    const pc = (c, id) => c.shadowRoot.getElementById(id)?.style.getPropertyValue('--pc') || '';
+    const st = { 'binary_sensor.c': 'on', 'binary_sensor.d': 'on', 'sensor.f': ['22', '°C'], 'sensor.r': ['28', '°C'], 'sensor.hcf': ['29', '°C'], 'sensor.mx': ['40', '%'], 'sensor.b': ['35', '°C'] };
+    const base = { compressor: 'binary_sensor.c', defrost: 'binary_sensor.d', flow: 'sensor.f', return: 'sensor.r', hc_flow: 'sensor.hcf' };
+    const colours = async (entities, states = {}) => {
+      const c = mount({ entities }, hassOf(toStates({ ...st, ...states }))); await wait(20);
+      const out = { vl: pc(c, 'p-vl'), hc: pc(c, 'p-hc-vl'), body: pc(c, 'p-hc-body') }; c.remove(); return out;
+    };
+    const plain = await colours(base);
+    const mixed = await colours({ ...base, hc_mixer: 'sensor.mx' });
+    const buffered = await colours({ ...base, buffer_top: 'sensor.b' });
+    const running = await colours(base, { 'binary_sensor.d': 'off' });
+    check(plain.vl && plain.hc === plain.vl && plain.body === plain.vl, `#524: defrost without a buffer: the circuit takes the colour of the flow (${JSON.stringify(plain)})`);
+    check(mixed.hc && mixed.hc !== mixed.vl && buffered.hc && buffered.hc !== buffered.vl && running.hc !== running.vl,
+      `#524: a mixer, a buffer and normal running keep the circuit's own colour (${JSON.stringify({ mixed, buffered, running })})`);
+  }
+
   // 29. controls without a name: hot water and the heating thermostat are labelled in the card's language, an own name wins,
   // other entities keep their Home Assistant name
   {

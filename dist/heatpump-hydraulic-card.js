@@ -6,7 +6,7 @@
  *
  * https://github.com/Sturmi77/heatpump-hydraulic-card · MIT License
  */
-const HFC_VERSION = '0.21.0-beta.1';
+const HFC_VERSION = '0.21.0-beta.3';
 // Address this file was loaded from: shows at once when a dashboard resource still points to an old file.
 const HFC_SCRIPT_URL = (() => {
   try {
@@ -2078,7 +2078,7 @@ const HFC_I18N = {
     source_flow: 'Źródło', target: 'Cel', curve_offset: 'krzywa', curve_shift: 'przesunięcie', return_short: 'Powrót', error: 'Błąd', circulation: 'Cyrk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'C.W.U.', solar: 'Kolektor słoneczny',
     brine_pressure: 'Ciśnienie solanki', hc_pressure: 'Ciśnienie c.o.', pressure_normal: 'normalne', pressure_warning: 'ostrzeżenie', pressure_critical: 'krytyczne',
     timeline_title: 'Ostatnie {h} godz.', timeline_gap: 'Brak danych', timeline_aria: 'Tryb pracy z ostatnich {h} godzin. Strzałki wybierają okres.',
-    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'włączona', run_off: 'wyłączona',
+    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona',
     programs: { eco: 'Eco', night: 'Noc', party: 'Party', holiday: 'Wakacje' },
     sg_ready: { normal: 'SG normalny', blocked: 'Blokada dostawcy', boost: 'SG podbicie', forced: 'SG wymuszenie' },
     valve_heating: 'Ogrzewanie', valve_cooling: 'Chłodzenie', bypass: 'Bypass', pv: 'PV', pv_boost: 'Nadwyżka PV', battery: 'Bateria', grid: 'Sieć',
@@ -2140,12 +2140,14 @@ const HFC_I18N = {
       spread: 'Rozpätie', volume: 'Prietok', heat_estimated: 'Tepelný výkon', power: 'Výkon', heat_live: 'Tepelný výkon', compressor_speed: 'Kompresor',
       source_spread: 'Rozpätie zdroja', outdoor: 'Vonku', dhw_top: 'Nádrž TÚV', room: 'Izba', brine_pressure: 'Tlak nemrznúcej zmesi', hc_pressure: 'Tlak vykurovania', hc_spread: 'Rozpätie okruhu', pv_share: 'Podiel FVE dnes',
       pv_boost_share: 'Podiel prebytku FVE na vykurovaní', pv_production: 'Výnos FVE', solar_thermal: 'Solárne teplo', cost: 'Náklady', dhw_loss: 'Pohotovostná strata TÚV',
+      cop_weather: 'COP vs. počasie', cop_heating_weather: 'COP kúrenia vs. počasie', hours_heating: 'Doba prevádzky kúrenia', hours_dhw: 'Doba prevádzky TÚV', hours_defrost: 'Doba odmrazovania', last_heating_run: 'Posledné kúrenie',
     },
-    periods: { now: 'teraz', today: 'dnes', yesterday: 'včera', week: 'týždeň', month: 'mesiac', year: 'rok', total: 'celkovo' },
+    periods: { now: 'teraz', today: 'dnes', yesterday: 'včera', week: 'týždeň', month: 'mesiac', year: 'rok', total: 'celkovo', last_month: 'minulý mesiac' },
     modes: {
       idle: 'Pohotovostný režim', heating: 'Vykurovanie', dhw: 'Teplá voda', cooling: 'Chladenie', defrost: 'Odmrazovanie', blocked: 'Blokované',
       frost: 'Protimrazová ochrana', circulate: 'Cirkulácia', off: 'Vypnuté', legionella: 'Antilegionela', trailing: 'Dobeh',
     },
+    exhaust_in: 'Odpadový vzduch', exhaust_out: 'Vyfukovaný vzduch', trend_up: 'o {p} % viac ako v predchádzajúcich {n} dňoch', trend_down: 'o {p} % menej ako v predchádzajúcich {n} dňoch', trend_steady: 'približne rovnako ako v predchádzajúcich {n} dňoch', weather_up: 'o {p} % nad priemerom pre túto vonkajšiu teplotu', weather_down: 'o {p} % pod priemerom pre túto vonkajšiu teplotu', weather_steady: 'ako obvykle pre túto vonkajšiu teplotu', weather_unsure: 'neisté: iné vonkajšie teploty ako v predchádzajúcich týždňoch', system_pressure: 'Tlak v systéme', rolling: { '7d': '7 dní', '30d': '30 dní' },
   },
   cs: {
     not_found: 'Nenalezeny žádné entity této předvolby. Zkontrolujte integraci a předponu, nebo otevřete editor karty.',
@@ -2184,12 +2186,14 @@ const HFC_I18N = {
       spread: 'Rozpětí', volume: 'Průtok', heat_estimated: 'Tepelný výkon', power: 'Výkon', heat_live: 'Tepelný výkon', compressor_speed: 'Kompresor',
       source_spread: 'Rozpětí zdroje', outdoor: 'Venku', dhw_top: 'Nádrž TUV', room: 'Pokoj', brine_pressure: 'Tlak nemrznoucí směsi', hc_pressure: 'Tlak vytápění', hc_spread: 'Rozpětí okruhu', pv_share: 'Podíl FVE dnes',
       pv_boost_share: 'Podíl přebytku FVE na vytápění', pv_production: 'Výnos FVE', solar_thermal: 'Solární teplo', cost: 'Náklady', dhw_loss: 'Pohotovostní ztráta TUV',
+      cop_weather: 'COP vs. počasí', cop_heating_weather: 'COP vytápění vs. počasí', hours_heating: 'Doba provozu vytápění', hours_dhw: 'Doba provozu TUV', hours_defrost: 'Doba odmrazování', last_heating_run: 'Poslední vytápění',
     },
-    periods: { now: 'nyní', today: 'dnes', yesterday: 'včera', week: 'týden', month: 'měsíc', year: 'rok', total: 'celkově' },
+    periods: { now: 'nyní', today: 'dnes', yesterday: 'včera', week: 'týden', month: 'měsíc', year: 'rok', total: 'celkově', last_month: 'minulý měsíc' },
     modes: {
       idle: 'Pohotovostní režim', heating: 'Vytápění', dhw: 'Teplá voda', cooling: 'Chlazení', defrost: 'Odmrazování', blocked: 'Blokováno',
       frost: 'Protimrazová ochrana', circulate: 'Cirkulace', off: 'Vypnuto', legionella: 'Antilegionela', trailing: 'Doběh',
     },
+    exhaust_in: 'Odváděný vzduch', exhaust_out: 'Vyfukovaný vzduch', trend_up: 'o {p} % více než v předchozích {n} dnech', trend_down: 'o {p} % méně než v předchozích {n} dnech', trend_steady: 'přibližně stejně jako v předchozích {n} dnech', weather_up: 'o {p} % nad průměrem pro tuto venkovní teplotu', weather_down: 'o {p} % pod průměrem pro tuto venkovní teplotu', weather_steady: 'jako obvykle pro tuto venkovní teplotu', weather_unsure: 'nejisté: jiné venkovní teploty než v předchozích týdnech', system_pressure: 'Tlak v systému', rolling: { '7d': '7 dní', '30d': '30 dní' },
   },
   nl: {
     not_found: 'Geen entiteiten van deze preset gevonden. Controleer de integratie en het voorvoegsel, of open de kaarteditor.',
@@ -2271,12 +2275,14 @@ const HFC_I18N = {
       spread: 'Skirtumas', volume: 'Srautas', heat_estimated: 'Šilumos galia', power: 'Galia', heat_live: 'Šilumos galia', compressor_speed: 'Kompresorius',
       source_spread: 'Šaltinio skirtumas', outdoor: 'Lauke', dhw_top: 'Karšto vandens talpa', room: 'Kambarys', brine_pressure: 'Sūrymo slėgis', hc_pressure: 'Šildymo slėgis', hc_spread: 'Kontūro skirtumas', pv_share: 'Saulės dalis šiandien',
       pv_boost_share: 'Saulės pertekliaus dalis šildymui', pv_production: 'Saulės gamyba', solar_thermal: 'Saulės kolektorius', cost: 'Kaina', dhw_loss: 'Talpos šilumos nuostoliai',
+      cop_weather: 'COP pagal orą', cop_heating_weather: 'Šildymo COP pagal orą', hours_heating: 'Šildymo darbo laikas', hours_dhw: 'Karšto vandens darbo laikas', hours_defrost: 'Atitirpinimo darbo laikas', last_heating_run: 'Paskutinis šildymo ciklas',
     },
-    periods: { now: 'dabar', today: 'šiandien', yesterday: 'vakar', week: 'savaitė', month: 'mėnuo', year: 'metai', total: 'iš viso' },
+    periods: { now: 'dabar', today: 'šiandien', yesterday: 'vakar', week: 'savaitė', month: 'mėnuo', year: 'metai', total: 'iš viso', last_month: 'praėjęs mėnuo' },
     modes: {
       idle: 'Budėjimas', heating: 'Šildymas', dhw: 'Karštas vanduo', cooling: 'Vėsinimas', defrost: 'Atitirpinimas', blocked: 'Užblokuota',
       frost: 'Apsauga nuo užšalimo', circulate: 'Cirkuliacija', off: 'Išjungta', legionella: 'Legionelė', trailing: 'Siurblio išbėgimas',
     },
+    exhaust_in: 'Šalinamas oras', exhaust_out: 'Išpučiamas oras', system_pressure: 'Sistemos slėgis', trend_up: '{p} % daugiau nei prieš tai buvusias {n} d.', trend_down: '{p} % mažiau nei prieš tai buvusias {n} d.', trend_steady: 'panašiai kaip ir prieš tai buvusias {n} d.', weather_up: '{p} % daugiau nei įprasta esant šiai lauko temp.', weather_down: '{p} % mažiau nei įprasta esant šiai lauko temp.', weather_steady: 'įprastai esant šiai lauko temperatūrai', weather_unsure: 'neaišku: kita lauko temp. nei ankstesnėmis savaitėmis', rolling: { '7d': '7 dienos', '30d': '30 dienų' },
   },
   tr: {
     not_found: 'Bu ön ayara ait varlık bulunamadı. Entegrasyonu ve öneki kontrol edin ya da kart düzenleyicisini açın.',
@@ -2284,10 +2290,14 @@ const HFC_I18N = {
     title: 'Isı pompası', heat_pump: 'Isı pompası', boiler: 'Kombi', boiler_off: 'Kombi kapalı', dhw: 'Sıcak su', buffer: 'Tampon tank', series_tank: 'Seri tampon', combined_tank: 'Kombine depo', heating_zone: 'Isıtma', fresh_water_station: 'Taze su istasyonu', heating_circuit: 'Isıtma devresi',
     house: 'Odalar', room: 'Oda', room_target: 'Oda hedefi', humidity: 'Nem', dew_point: 'Çiy noktası', dew_margin: 'Çiy noktası payı', dew_warning: 'yoğuşma riski', flow_short: 'Gidiş', comfort_below: 'hedefin altında', comfort_on: 'hedefte', comfort_above: 'hedefin üstünde', running: 'çalışıyor', compressor_off: 'Kompresör kapalı', source_in: 'Hava girişi', outdoor: 'Dış',
     energy_missing: 'Enerji panosu: {sources} için güç sensörü yok; yalnız enerji sayaçları anlık akışı gösteremez.',
-    brine_in: 'Salamura giriş', brine_out: 'Salamura çıkış', well_in: 'Kuyu giriş', well_out: 'Kuyu çıkış',
+    brine_in: 'Salamura giriş', brine_out: 'Salamura çıkış', well_in: 'Kuyu giriş', well_out: 'Kuyu çıkış', exhaust_in: 'Egzoz havası', exhaust_out: 'Atık hava',
     details: 'Ayrıntılar', sec_operation: 'Çalışma', sec_hydraulic: 'Hidrolik basınçlar', sec_refrigerant: 'Soğutucu devresi', sec_cutouts: 'Emniyet kesmeleri (olay sayısı)', sec_more: 'Diğer',
     diagnostic_copy: 'Tanı raporunu kopyala', diagnostic_copied: 'Tanı raporu kopyalandı', diagnostic_failed: 'Tanı raporu kopyalanamadı',
     fullscreen_open: 'Tam ekran aç', fullscreen_close: 'Tam ekranı kapat',
+    rolling: { '7d': '7 gün', '30d': '30 gün' },
+    trend_up: 'önceki {n} güne göre %{p} fazla', trend_down: 'önceki {n} güne göre %{p} az', trend_steady: 'önceki {n} günle aşağı yukarı aynı',
+    weather_up: 'bu dış sıcaklıkta olağandan %{p} yüksek', weather_down: 'bu dış sıcaklıkta olağandan %{p} düşük', weather_steady: 'bu dış sıcaklık için olağan',
+    weather_unsure: 'belirsiz: dış sıcaklıklar önceki haftalardan farklı',
     det: {
       hours: 'Kompresör saati', starts_total: 'Toplam kompresör çalışması', aux_hours: 'Isıtıcı saati', aux_starts: 'Toplam ısıtıcı çalışması', energy_total: 'Toplam elektrik',
       cutout_high_pressure: 'Yüksek basınç kesmesi', cutout_low_pressure: 'Alçak basınç kesmesi', cutout_temperature: 'Sıcaklık kesmesi',
@@ -2296,7 +2306,7 @@ const HFC_I18N = {
       eev: 'Genleşme valfi', superheat: 'Kızgınlık', subcooling: 'Aşırı soğutma',
     },
     source_flow: 'Kaynak', target: 'Hedef', curve_offset: 'eğri', curve_shift: 'kaydırma', mixer: 'Karışım vanası', mixer_opening: 'açılıyor', mixer_closing: 'kapanıyor', return_short: 'Dön', error: 'Hata', circulation: 'Sirk.', circulation_from: 'başlangıç', circulation_until: 'bitiş', valve_dhw: 'Sıcak su', solar: 'Güneş',
-    brine_pressure: 'Salamura basıncı', hc_pressure: 'Isıtma basıncı', pressure_normal: 'normal', pressure_warning: 'uyarı', pressure_critical: 'kritik',
+    brine_pressure: 'Salamura basıncı', hc_pressure: 'Isıtma basıncı', system_pressure: 'Sistem basıncı', pressure_normal: 'normal', pressure_warning: 'uyarı', pressure_critical: 'kritik',
     timeline_title: 'Son {h} saat', timeline_gap: 'Veri yok', timeline_aria: 'Son {h} saatin çalışma modu. Ok tuşlarıyla bir dönem seçilir.',
     run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı',
     programs: { eco: 'Eko', night: 'Gece', party: 'Parti', holiday: 'Tatil' },
@@ -2305,17 +2315,18 @@ const HFC_I18N = {
     stat_cop_heating: 'Bugünkü ısıtma COP', stat_cop_dhw: 'Bugünkü sıcak su COP', stat_energy: 'Bugünkü enerji',
     stat_starts: 'Bugünkü çalışmalar', stat_spread: 'Sıcaklık farkı', stat_volume: 'Debi', stat_heat: 'Isı gücü', pv_share: 'Güneş',
     tiles: {
-      cop_live: 'Anlık COP', cop_heating: 'Isıtma COP', cop_dhw: 'Sıcak su COP', cop_cooling: 'Soğutma EER', cop_total: 'Toplam COP', spf: 'SPF (yıl)',
+      cop_live: 'Anlık COP', cop_heating: 'Isıtma COP', cop_dhw: 'Sıcak su COP', cop_cooling: 'Soğutma EER', cop_total: 'Toplam COP', spf: 'SPF (yıl)', cop_weather: 'Hava düzeltmeli COP', cop_heating_weather: 'Hava düzeltmeli ısıtma COP',
       energy: 'Elektrik', env_energy: 'Çevre enerjisi', energy_heating: 'Isıtma elektriği', energy_dhw: 'Sıcak su elektriği', energy_cooling: 'Soğutma elektriği',
       energy_defrost: 'Defrost elektriği', energy_standby: 'Bekleme', energy_aux: 'Isıtıcı elektriği',
       heat: 'Isı', heat_heating: 'Isıtma ısısı', heat_dhw: 'Sıcak su ısısı', heat_cooling: 'Soğutma gücü', heat_defrost: 'Defrost ısısı',
       starts: 'Kompresör çalışmaları', cycles_heating: 'Isıtma çevrimleri', cycles_dhw: 'Sıcak su çevrimleri', cycles_cooling: 'Soğutma çevrimleri', defrosts: 'Defrostlar',
       hours: 'Kompresör saati', hours_per_start: 'Çalışma başına süre', load_classes: 'Yük sınıfları 1-5', aux_hours: 'Isıtıcı saati', aux_starts: 'Isıtıcı çalışmaları',
+      hours_heating: 'Isıtma süresi', hours_dhw: 'Sıcak su süresi', hours_defrost: 'Defrost süresi',
       spread: 'Sıcaklık farkı', volume: 'Debi', heat_estimated: 'Isı gücü', power: 'Güç', heat_live: 'Isı gücü', compressor_speed: 'Kompresör',
       source_spread: 'Kaynak farkı', outdoor: 'Dış', dhw_top: 'Boyler', room: 'Oda', brine_pressure: 'Salamura basıncı', hc_pressure: 'Isıtma basıncı', hc_spread: 'Devre farkı', pv_share: 'Bugünkü güneş payı',
-      pv_boost_share: 'Isıtmada güneş fazlası payı', pv_production: 'Güneş üretimi', solar_thermal: 'Güneş kolektörü', cost: 'Maliyet', dhw_loss: 'Boyler bekleme kaybı',
+      pv_boost_share: 'Isıtmada güneş fazlası payı', pv_production: 'Güneş üretimi', solar_thermal: 'Güneş kolektörü', cost: 'Maliyet', dhw_loss: 'Boyler bekleme kaybı', last_heating_run: 'Son ısıtma çalışması',
     },
-    periods: { now: 'şimdi', today: 'bugün', yesterday: 'dün', week: 'hafta', month: 'ay', year: 'yıl', total: 'toplam' },
+    periods: { now: 'şimdi', today: 'bugün', yesterday: 'dün', week: 'hafta', month: 'ay', last_month: 'geçen ay', year: 'yıl', total: 'toplam' },
     modes: {
       idle: 'Beklemede', heating: 'Isıtma', dhw: 'Sıcak su', cooling: 'Soğutma', defrost: 'Defrost', blocked: 'Kilitli',
       frost: 'Don koruma', circulate: 'Sirkülasyon', off: 'Kapalı', legionella: 'Lejyonella', trailing: 'Ardıl çalışma',
@@ -2363,6 +2374,9 @@ const HFC_EDITOR = {
     tiles_custom_help: 'Off: default tiles. On: pick tiles and periods from what this installation provides; an empty list hides the row.',
     tiles_yaml: 'Some tiles have their own name, entity, price or action: edit them in YAML.',
     tile_entity: 'Add a Home Assistant entity as a tile', tile_entity_help: 'The tile goes to the end of the list. It can be named below.',
+    tiles_add_help: 'Add a value with "Add"; its period (today, month, 7 days …) is chosen in the fields below.',
+    tile_pick: 'Tile', tile_period: 'Period', period_trend: 'with trend',
+    tile_period_help: 'Pick a tile, then its period. 7 and 30 days show an arrow for the trend against as many days before.',
     tile_names: 'Names of the tiles', tile_name: 'Name: {tile}', tile_preview: 'Shows: {value}',
     price_fixed: 'Electricity price per kWh', price_entity: 'Electricity price entity',
     price_help: 'Enables the cost tile. With an entity that has long-term statistics (e.g. a dynamic tariff), the cost is billed per hour.',
@@ -2469,6 +2483,9 @@ const HFC_EDITOR = {
     tiles_custom_help: 'Aus: Standardkacheln. An: Kacheln und Zeiträume aus dem wählen, was diese Anlage liefert; eine leere Liste blendet die Zeile aus.',
     tiles_yaml: 'Einige Kacheln haben einen eigenen Namen, eine eigene Entität, einen Preis oder eine Aktion: im YAML bearbeiten.',
     tile_entity: 'Home-Assistant-Entität als Kachel hinzufügen', tile_entity_help: 'Die Kachel kommt ans Ende der Liste. Unten lässt sie sich benennen.',
+    tiles_add_help: 'Mit „Hinzufügen“ einen Wert wählen; den Zeitraum (heute, Monat, 7 Tage …) in den Feldern darunter.',
+    tile_pick: 'Kachel', tile_period: 'Zeitraum', period_trend: 'mit Trend',
+    tile_period_help: 'Kachel wählen, dann ihren Zeitraum. 7 und 30 Tage zeigen einen Pfeil für den Trend gegenüber gleich vielen Tagen davor.',
     tile_names: 'Namen der Kacheln', tile_name: 'Name: {tile}', tile_preview: 'Zeigt: {value}',
     price_fixed: 'Strompreis je kWh', price_entity: 'Strompreis-Entität',
     price_help: 'Schaltet die Kostenkachel frei. Mit einer Entität mit Langzeitstatistik (z. B. dynamischer Tarif) werden die Kosten stundengenau abgerechnet.',
@@ -2574,9 +2591,9 @@ const HFC_EDITOR = {
     assistant_title: 'Proponowane mapowanie encji',
     assistant_intro: 'Dokładne angielskie i niemieckie nazwy, jednostki oraz klasy urządzeń (device classes) są sprawdzane. Wybierz każdą propozycję, którą chcesz zapisać.',
     assistant_apply: 'Użyj wybranych propozycji', assistant_none: 'Nie znaleziono jednoznacznych propozycji na tym urządzeniu.',
-    sec_boiler: 'Kocioł / drugi generator ciepła', boiler_state: 'Kocioł włączony (włączony/wyłączony lub moc powyżej 0)', boiler_power: 'Moc kotła (W lub kW)', boiler_flow: 'Temperatura zasilania kotła (°C)',
+    sec_boiler: 'Kocioł / drugi generator ciepła', boiler_state: 'Kocioł załączony (załączony/wyłączony lub moc powyżej 0)', boiler_power: 'Moc kotła (W lub kW)', boiler_flow: 'Temperatura zasilania kotła (°C)',
     dhw_loss_sensor: 'Pomiar strat postojowych c.w.u. (°C)',
-    hc_mixer: 'Pozycja lub stopień otwarcia mieszacza (%, zgodnie z raportem)', hc_mixer_opening: 'Otwieranie silnika mieszacza (włączone/wyłączone)', hc_mixer_closing: 'Zamykanie silnika mieszacza (włączone/wyłączone)',
+    hc_mixer: 'Pozycja lub stopień otwarcia mieszacza (%, zgodnie z raportem)', hc_mixer_opening: 'Otwieranie silnika mieszacza (załączone/wyłączone)', hc_mixer_closing: 'Zamykanie silnika mieszacza (załączone/wyłączone)',
     hc_flow_label: 'Pokaż temperaturę zasilania obiegu', hc_return_label: 'Pokaż temperaturę powrotu obiegu', dew_point_margin: 'Minimalny margines punktu rosy (K)', series_buffer: 'Bufor szeregowy na powrocie', series_bypass: 'Bufor szeregowy z zaworem bocznikowym (wył.: obiegi pracują przy odszranianiu)', primary_pump: 'Pompa pierwotna', hc_name: 'Nazwa obiegu 1', hc2_name: 'Nazwa obiegu 2', hc3_name: 'Nazwa obiegu 3', hc4_name: 'Nazwa obiegu 4', hc5_name: 'Nazwa obiegu 5', hc6_name: 'Nazwa obiegu 6',
     sec_hc2: 'Obieg grzewczy 2', sec_hc3: 'Obieg grzewczy 3', sec_hc4: 'Obieg grzewczy 4', sec_hc5: 'Obieg grzewczy 5', sec_hc6: 'Obieg grzewczy 6', sec_details: 'Szczegóły: praca', sec_refrigerant: 'Szczegóły: obieg czynnika chłodniczego', sec_cutouts: 'Szczegóły: liczniki wyłączeń',
     controls: 'Szybkie sterowanie (przełącznik, przycisk, wybór, liczba…)', details_open: 'Szczegóły otwarte domyślnie',
@@ -2584,10 +2601,10 @@ const HFC_EDITOR = {
     sum_help: 'Suma tych encji',
     sec_advanced: 'Zaawansowane',
     tiles_custom: 'Własny wybór kafelków', tiles: 'Kafelki (przeciągnij, aby uporządkować)',
-    tiles_custom_help: 'Wył.: domyślnie kafelki. Wł.: wybierz kafelki i okresy spośród udostępnianych przez tę instalację; pusta lista ukrywa wiersz.',
+    tiles_custom_help: 'Wył.: domyślnie kafelki. Zał.: wybierz kafelki i okresy spośród udostępnianych przez tę instalację; pusta lista ukrywa wiersz.',
     tiles_yaml: 'Niektóre kafelki mają własną nazwę, encję, cenę lub akcję: edytuj je w YAML.',
     price_fixed: 'Cena energii elektrycznej za kWh', price_entity: 'Encja ceny energii elektrycznej',
-    price_help: 'Włącza kafelek kosztów. Z encją posiadającą statystyki długoterminowe (np. taryfa dynamiczna), koszty są naliczane godzinowo.',
+    price_help: 'Załącza kafelek kosztów. Z encją posiadającą statystyki długoterminowe (np. taryfa dynamiczna), koszty są naliczane godzinowo.',
     untested: 'nieprzetestowane',
     untested_help: 'Jeszcze nieprzetestowane na prawdziwej instalacji. Proszę zgłosić, czy działa na: github.com/Sturmi77/heatpump-hydraulic-card/issues (Opinie o presecie).',
     warn_title: 'Brak w karcie',
@@ -2599,7 +2616,7 @@ const HFC_EDITOR = {
     preset_help: 'Znalezione encje są wypełniane poniżej. Wybierz inną encję, aby zastąpić wartość, lub wyczyść pole, aby je ukryć.',
     from_energy: 'Puste: pobierane z panelu energii',
     errors: 'Encje błędów', error_ok_text: 'Stany tekstowe oznaczające brak błędu',
-    errors_help: 'Aktywne dla liczby różnej od 0 lub stanu włączonego. Tekst wymaga stanów braku błędu poniżej; stany: nieznany, niedostępny, wyłączony i puste są ignorowane.',
+    errors_help: 'Aktywne dla liczby różnej od 0 lub stanu załączonego. Tekst wymaga stanów braku błędu poniżej; stany: nieznany, niedostępny, wyłączony i puste są ignorowane.',
     error_ok_help: 'Rozdzielone przecinkami, bez rozróżniania wielkości liter; na przykład: No Error, OK. Każdy inny znany tekst wyświetli wtedy chybowy štítok.',
     total_cop_help: 'Całkowite ciepło, energia środowiskowa i energia elektryczna muszą obejmować ten sam przedział czasowy. Bez całkowitego ciepła COP używa energii środowiskowej plus energii elektrycznej.',
     language_help: 'Dodatkowe języki i niestandardowe etykiety są konfigurowane za pomocą tekstów w YAML; brakujące etykiety powracają do języka angielskiego.',
@@ -2614,8 +2631,8 @@ const HFC_EDITOR = {
     mode: 'Tryb pracy', status: 'Status / podstan', compressor: 'Sprężarka działa (binarna lub częstotliwość)', defrost: 'Odszranianie aktywne (binarne)', fan_speed: 'Prędkość wentylatora (obr./min lub binarna)', power: 'Moc elektryczna',
     heat: 'Moc grzewcza', flow: 'Temperatura na zasilaniu', return: 'Temperatura na powrocie', volume: 'Przepływ po stronie grzewczej', primary_pump_state: 'Pompa pierwotna działa (binarna; domyślnie: z przepływu)',
     source_volume: 'Przepływ po stronie źródła', source_in: 'Temperatura źródła / wlotu powietrza', outdoor: 'Temperatura zewnętrzna',
-    valve: 'Zawór przełączający c.w.u. (binarny lub Zbiornik/Pomieszczenie)', bypass_valve: 'Zawór bocznikowy bufora szeregowego (włączony = obejście; domyślnie: odszranianie)',
-    pv_boost: 'Tryb nadwyżki PV (włączony, lub moc powyżej 0)',
+    valve: 'Zawór przełączający c.w.u. (binarny lub Zbiornik/Pomieszczenie)', bypass_valve: 'Zawór bocznikowy bufora szeregowego (załączony = obejście; domyślnie: odszranianie)',
+    pv_boost: 'Tryb nadwyżki PV (załączony, lub moc powyżej 0)',
     sg_ready: 'SG-Ready / blokada taryfowa (1–4 lub tekst)',
     dhw_top: 'Zasobnik c.w.u. góra', dhw_middle: 'Zasobnik c.w.u. środek', dhw_bottom: 'Zasobnik c.w.u. dół', dhw_target: 'Temperatura docelowa c.w.u.', dhw_mode: 'Tryb c.w.u.',
     circulation: 'Pompa cyrkulacyjna', circulation_start: 'Początek okna cyrkulacji', circulation_end: 'Koniec okna cyrkulacji', circulation_schedule: 'Harmonogram cyrkulacji (następna zmiana)', buffer_top: 'Bufor góra', buffer_middle: 'Bufor środek', buffer_bottom: 'Bufor dół', buffer_mode: 'Tryb bufora',
@@ -2643,16 +2660,16 @@ const HFC_EDITOR = {
     valve_dhw_text: 'Stany zaworu dla ciepłej wody',
     valve_heating_text: 'Stany zaworu dla ogrzewania',
     valve_help: 'Rozdzielone przecinkami surowe stany encji zaworu, na przykład 0, 1 lub Tank. Aktualny stan: {state}.',
-    dhw_heater_top: 'Grzałka c.w.u. u góry aktywna (włączona/wyłączona lub W)',
-    dhw_heater_middle: 'Grzałka c.w.u. pośrodku aktywna (włączona/wyłączona lub W)',
-    dhw_heater_bottom: 'Grzałka c.w.u. na dole aktywna (włączona/wyłączona lub W)',
-    buffer_heater_top: 'Grzałka bufora u góry aktywna (włączona/wyłączona lub W)',
-    buffer_heater_middle: 'Grzałka bufora pośrodku aktywna (włączona/wyłączona lub W)',
-    buffer_heater_bottom: 'Grzałka bufora na dole aktywna (włączona/wyłączona lub W)',
+    dhw_heater_top: 'Grzałka c.w.u. u góry aktywna (załączona/wyłączona lub W)',
+    dhw_heater_middle: 'Grzałka c.w.u. pośrodku aktywna (załączona/wyłączona lub W)',
+    dhw_heater_bottom: 'Grzałka c.w.u. na dole aktywna (załączona/wyłączona lub W)',
+    buffer_heater_top: 'Grzałka bufora u góry aktywna (załączona/wyłączona lub W)',
+    buffer_heater_middle: 'Grzałka bufora pośrodku aktywna (załączona/wyłączona lub W)',
+    buffer_heater_bottom: 'Grzałka bufora na dole aktywna (załączona/wyłączona lub W)',
     size_pana_medium: '1 wentylator (3 do 9 kW)',
     size_pana_large: '2 wentylatory (T-CAP, 12 i 16 kW)', size_compact_medium: '1 wentylator', size_compact_large: '2 wentylatory', size_wide_medium: '4 do 7 kW', size_wide_large: '10 i 12 kW',
     more_fields: 'Więcej pól',
-    warn_disabled: 'Preset użyłby tych encji, ale w Home Assistant są one wyłączone: {list}. Włącz je w menu Ustawienia → Urządzenia i usługi → Encje.',
+    warn_disabled: 'Preset użyłby tych encji, ale w Home Assistant są one wyłączone: {list}. Załącz je w menu Ustawienia → Urządzenia i usługi → Encje.',
     checks_title: 'Sprawdź te pola',
     check_unit: '{field}: {entity} raportuje jednostkę {unit}, oczekiwano {expected}.',
     check_domain: '{field}: {entity} jest encją typu {domain}, oczekiwano {expected}.',
@@ -2672,13 +2689,13 @@ const HFC_EDITOR = {
     kind_percent: 'procent (%)',
     kind_counter: 'licznik bez jednostki',
     kind_ratio: 'liczba bez jednostki',
-    kind_speed: 'włączony/wyłączony, częstotliwość lub prędkość',
-    kind_onoff: 'włączony/wyłączony',
-    kind_onoff_power: 'włączony/wyłączony, stopień lub moc (W)',
-    kind_valve: 'włączony/wyłączony lub stan taki jak Zasobnik/Pomieszczenie',
+    kind_speed: 'załączony/wyłączony, częstotliwość lub prędkość',
+    kind_onoff: 'załączony/wyłączony',
+    kind_onoff_power: 'załączony/wyłączony, stopień lub moc (W)',
+    kind_valve: 'załączony/wyłączony lub stan taki jak Zasobnik/Pomieszczenie',
     kind_text: 'tekst stanu',
     all_entities: 'Pokaż wszystkie encje w selektorach',
-    all_entities_help: 'Wył.: pola pomiarowe oferują wyłącznie encje, których jednostka lub klasa urządzenia odpowiadają (°C, W, kWh, bar, l/h). Wł.: każda encja, przydatne dla czujników bez przypisanej jednostki.',
+    all_entities_help: 'Wył.: pola pomiarowe oferują wyłącznie encje, których jednostka lub klasa urządzenia odpowiadają (°C, W, kWh, bar, l/h). Zał.: każda encja, przydatne dla czujników bez przypisanej jednostki.',
   },
   
   // Slovak by Havinko1991 (#177): the editor labels; the card texts fall back to English.
@@ -2810,6 +2827,7 @@ const HFC_EDITOR = {
     kind_text: 'text stavu',
     all_entities: 'Zobraziť všetky entity vo výberoch',
     all_entities_help: 'Vypnuté: polia meraní ponúkajú iba entity, ktorých jednotka alebo trieda zariadenia sedí (°C, W, kWh, bar, l/h). Zapnuté: každá entita, vhodné pre senzory bez jednotky.',
+    src_exhaust: 'Odpadový vzduch (vetranie)', condenser: 'Kondenzátor', condenser_water: 'V tepelnom čerpadle (vodné potrubie do zásobníka)', condenser_tank: 'V kombinovanom zásobníku (bez vodného potrubia)', unit_vaillant_pro: 'Vaillant aroTHERM pro', spread_unit: 'Jednotka pre teplotné spády (rozdiely teplôt)', tile_entity: 'Pridať entitu Home Assistanta ako dlaždicu', tile_entity_help: 'Dlaždica sa pridá na koniec zoznamu. Nižšie ju môžete pomenovať.', tiles_add_help: 'Pridajte hodnotu tlačidlom "Pridať"; jej obdobie (dnes, mesiac, 7 dní …) sa vyberá v poliach nižšie.', tile_pick: 'Dlaždica', tile_period: 'Obdobie', period_trend: 's trendom', tile_period_help: 'Vyberte dlaždicu a potom jej obdobie. Pri 7 a 30 dňoch sa zobrazí šípka trendu v porovnaní s rovnakým počtom predchádzajúcich dní.', tile_names: 'Názvy dlaždíc', tile_name: 'Názov: {tile}', tile_preview: 'Zobrazuje: {value}', confirm_title: 'Skontrolujte svoju inštaláciu', confirm_intro: 'Integrácia tento údaj neposkytuje a odpoveď zmení schému. Náhľad okamžite zobrazí vašu voľbu; nič sa neuloží, kým nestlačíte Uložiť.', confirm_buffer: 'Je medzi tepelným čerpadlom a vykurovacími okruhmi akumulačná nádrž?', confirm_buffer_help: 'Akumulačná nádrž oddeľuje okruh tepelného čerpadla od vykurovacích okruhov. Zásobník teplej vody (bojler) sa nepočíta.', confirm_primary_pump: 'Beží čerpadlo hlásené integráciou aj počas ohrevu teplej vody?', confirm_primary_pump_help: 'Áno: ide o vlastné čerpadlo tepelného čerpadla pred trojcestným ventilom. Nie: ide o čerpadlo vykurovacieho okruhu.', confirm_circuits: 'Integrácia hlási vykurovacie okruhy {from} až {to}, ale chýba okruh {missing}. Zobraziť tieto okruhy?', confirm_circuits_help: 'Áno: karta začne okruhom {from}. Nie: ponechá okruh {missing} ako prvý.', confirm_yes: 'Áno', confirm_no: 'Nie', confirm_unknown: 'Neviem', system_pressure: 'Tlak vykurovacieho systému (bar), vykreslený na spiatočke tepelného čerpadla', dhw_enabled: 'Ohrev teplej vody zapnutý (stav "off" zastaví pravidlo ohrevu TÚV v predvoľbe)', dhw_once: 'Jednorazový ohrev teplej vody (zap/vyp)',
   },
   // Czech by Havinko1991 (#182): the editor labels; the card texts fall back to English.
   cs: {
@@ -2940,6 +2958,7 @@ const HFC_EDITOR = {
     kind_text: 'text stavu',
     all_entities: 'Zobrazit všechny entity ve výběrech',
     all_entities_help: 'Vypnuto: pole měření nabízejí pouze entity, jejichž jednotka nebo třída zařízení sedí (°C, W, kWh, bar, l/h). Zapnuto: každá entita, vhodné pro senzory bez jednotky.',
+    src_exhaust: 'Odváděný vzduch (větrání)', condenser: 'Kondenzátor', condenser_water: 'V tepelném čerpadle (vodní potrubí do zásobníku)', condenser_tank: 'V kombinovaném zásobníku (bez vodního potrubí)', unit_vaillant_pro: 'Vaillant aroTHERM pro', spread_unit: 'Jednotka pro teplotní spády (rozdíly teplot)', tile_entity: 'Přidat entitu Home Assistanta jako dlaždici', tile_entity_help: 'Dlaždice se přidá na konec seznamu. Níže ji můžete pojmenovat.', tiles_add_help: 'Přidejte hodnotu tlačítkem "Přidat"; její období (dnes, měsíc, 7 dní …) se vybírá v polích níže.', tile_pick: 'Dlaždice', tile_period: 'Období', period_trend: 's trendem', tile_period_help: 'Vyberte dlaždici a poté její období. U 7 a 30 dnů se zobrazí šipka trendu ve srovnání se stejným počtem předchozích dnů.', tile_names: 'Názvy dlaždic', tile_name: 'Název: {tile}', tile_preview: 'Zobrazuje: {value}', confirm_title: 'Zkontrolujte svou instalaci', confirm_intro: 'Integrace tento údaj neposkytuje a odpověď změní schéma. Náhled okamžitě zobrazí vaši volbu; nic se neuloží, dokud nestisknete Uložit.', confirm_buffer: 'Je mezi tepelným čerpadlem a topnými okruhy akumulační nádrž?', confirm_buffer_help: 'Akumulační nádrž odděluje okruh tepelného čerpadla od topných okruhů. Zásobník teplé vody (bojler) se nepočítá.', confirm_primary_pump: 'Běží čerpadlo hlášené integrací i během ohřevu teplé vody?', confirm_primary_pump_help: 'Ano: jde o vlastní čerpadlo tepelného čerpadla před trojcestným ventilem. Ne: jde o čerpadlo topného okruhu.', confirm_circuits: 'Integrace hlásí topné okruhy {from} až {to}, ale chybí okruh {missing}. Zobrazit tyto okruhy?', confirm_circuits_help: 'Ano: karta začne okruhem {from}. Ne: ponechá okruh {missing} jako první.', confirm_yes: 'Ano', confirm_no: 'Ne', confirm_unknown: 'Nevím', system_pressure: 'Tlak topného systému (bar), vykreslený na zpátečce tepelného čerpadla', dhw_enabled: 'Ohřev teplé vody zapnutý (stav "off" zastaví pravidlo ohřevu TUV v předvolbě)', dhw_once: 'Jednorázový ohřev teplé vody (zap/vyp)',
   },
   nl: {
     preset: 'Preset', prefix: 'Voorvoegsel (leeg = automatisch)', device: 'Apparaat (optioneel, beperkt de preset)',
@@ -3035,13 +3054,118 @@ const HFC_EDITOR = {
     sec_boiler: 'Ketel / tweede warmteopwekker', boiler_state: 'Ketel actief (aan/uit, of een vermogen boven 0)', boiler_power: 'Ketelvermogen (W of kW)', boiler_flow: 'Aanvoertemperatuur ketel (°C)',
     hc_mixer: 'Stand of aandeel mengklep (%, getoond zoals gemeld)', hc_mixer_opening: 'Mengklepmotor opent (aan/uit)', hc_mixer_closing: 'Mengklepmotor sluit (aan/uit)',
   },
+  // Lithuanian by Egidijus-hub (#519).
+  lt: {
+    preset: 'Šablonas (Preset)', prefix: 'Priešdėlis (tuščias = aptikti automatiškai)', device: 'Įrenginys (neprivaloma, apriboja šabloną)',
+    title: 'Pavadinimas', language: 'Kalba', power_threshold: 'Veikia virš (W)',
+    hc_type: 'Šilumos atidavimo būdas', power_sources: 'PV / baterija / tinklas', ps_auto: 'Energijos skydelis, jei nenustatyta žemiau',
+    ps_manual: 'Tik žemiau nurodyti jutikliai', source_type: 'Šilumos šaltinis', src_air: 'Oras',
+    src_brine: 'Gruntas (glikolis)', src_water: 'Gruntinis vanduo', src_exhaust: 'Šalinamas oras (rekuperacija)',
+    condenser: 'Kondensatorius', condenser_water: 'Šilumos siurblyje (vandens vamzdžiai į talpą)', condenser_tank: 'Kombinuotoje talpoje (be vandens linijos)',
+    hc_count: 'Šildymo kontūrai', hc2_type: '2 kontūro šildymo tipas', hc3_type: '3 kontūro šildymo tipas',
+    hc4_type: '4 kontūro šildymo tipas', hc5_type: '5 kontūro šildymo tipas', hc6_type: '6 kontūro šildymo tipas',
+    unit_style: 'Išorinio bloko brėžinys', unit_auto: 'Automatinis (pagal šabloną)', unit_generic: 'Standartinis (ventiliatorius)',
+    unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro',
+    unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW',
+    unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW',
+    unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR',
+    unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR',
+    unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono',
+    unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox',
+    unit_stiebel: 'Stiebel Eltron WPL-A', unit_size: 'Bloko brėžinio dydis', size_pana_medium: '1 ventiliatorius (3–9 kW)',
+    size_pana_large: '2 ventiliatoriai (T-CAP, 12 ir 16 kW)', size_compact_medium: '1 ventiliatorius', size_compact_large: '2 ventiliatoriai',
+    size_wide_medium: '4–7 kW', size_wide_large: '10 ir 12 kW', size_small: '3,5 / 5,5 kW (1 ventiliatorius, žemas)',
+    size_medium: '7,5 kW (1 ventiliatorius)', size_large: '10,5 / 12,5 kW (2 ventiliatoriai)', timeline: 'Darbo režimų laiko juosta',
+    timeline_hours: 'Laiko juostos ilgis (valandomis)', timeline_details: 'Ciklų detalės po laiko juosta', timeline_marks: 'Rodyti ženkliukus (pvz., Boost) kaip atskiras juostas',
+    layout: 'Išdėstymas', layout_default: 'Numatytasis', layout_compact: 'Kompaktiškas (siauri stulpeliai)',
+    layout_wide: 'Platus (plytelės šalia schemos)', layout_wall: 'Sieninis ekranas (didelis, valdikliai pasislepia)', animations: 'Animacijos',
+    animations_auto: 'Automatinės (pagal sistemos nustatymus)', animations_always: 'Visada', animations_off: 'Išjungtos',
+    flow_speed: 'Animacijos greitis', source_spread: 'Rodyti šaltinio temp. skirtumą', theme: 'Kortelės tema',
+    theme_auto: 'Automatinė (pagal skydelį)', theme_night: 'Naktinė', theme_contrast: 'Didelio kontrasto',
+    fullscreen: 'Viso ekrano mygtukas', diagnostic: 'Diagnostikos ataskaitos mygtukas', wall_timeout: 'Slėpti valdiklius po (sek., 0 = niekada)',
+    hc_flow_label: 'Rodyti kontūro padavimo temperatūrą', hc_return_label: 'Rodyti kontūro grįžtamąją temperatūrą', dew_point_margin: 'Minimali rasos taško atsarga (K)',
+    narrow_values: 'Palikti talpos papildomas reikšmes, KV tikslinę temp., grįžtamąją temp. ir srautus siaurose kortelėse', narrow_focus: 'Telefono režimas: didesnės pagrindinės reikšmės siaurose kortelėse, papildomos – vienoje eilutėje apačioje', flow_rate_unit: 'Srauto matavimo vienetas',
+    spread_unit: 'Temperatūrų skirtumo vienetas', buffer_values: 'Akumuliacinės talpos temperatūrų akcentavimas', buffer_values_default: 'Viršutinė reikšmė ryškesnė (numatytasis)',
+    buffer_values_equal: 'Visos sukonfigūruotos reikšmės vienodos', storage: 'Talpa', storage_separate: 'Atskiras karšto vandens boileris ir akumuliacinė talpa',
+    storage_combined: 'Kombinuota talpa (viena talpa, karšto vandens zona viršuje)', buffer: 'Lygiagreti akumuliacinė talpa (taip pat ir be jutiklių)', dhw_type: 'Karšto vandens ruošimas',
+    dhw_type_coil: 'Talpa su šilumokaičio gyvatuku', dhw_type_fresh_water: 'Šviežio vandens stotelė (ant akumuliacinės arba kombinuotos talpos)', dhw_type_tank_in_tank: 'Talpa talpoje (kombinuota talpa)',
+    series_buffer: 'Nuosekli akumuliacinė talpa grįžtamojoje linijoje', series_bypass: 'Nuosekli talpa su apėjimo vožtuvu (išjungta: kontūrai veikia atitirpinimo metu)', primary_pump: 'Pirminis siurblys',
+    hc_name: '1 kontūro pavadinimas', hc2_name: '2 kontūro pavadinimas', hc3_name: '3 kontūro pavadinimas',
+    hc4_name: '4 kontūro pavadinimas', hc5_name: '5 kontūro pavadinimas', hc6_name: '6 kontūro pavadinimas',
+    sec_hc2: '2 šildymo kontūras', sec_hc3: '3 šildymo kontūras', sec_hc4: '4 šildymo kontūras',
+    sec_hc5: '5 šildymo kontūras', sec_hc6: '6 šildymo kontūras', sec_details: 'Detalės: veikimas',
+    sec_refrigerant: 'Detalės: šaltnešio kontūras', sec_cutouts: 'Detalės: atjungimų skaitikliai', controls: 'Greitieji valdikliai (jungiklis, mygtukas, pasirinkimas, skaičius …)',
+    details_open: 'Detalės išskleistos pagal nutylėjimą', from_preset: 'Rasta pagal šabloną', more_fields: 'Daugiau laukų',
+    sum_help: 'Šių objektų suma', sec_advanced: 'Išplėstiniai nustatymai', tiles_custom: 'Pasirinktinės plytelės',
+    tiles: 'Plytelės (tempkite, kad surūšiuotumėte)', tiles_custom_help: 'Išjungta: numatytosios plytelės. Įjungta: pasirinkite plyteles ir laikotarpius iš jūsų sistemoje esančių duomenų; tuščias sąrašas paslepia eilutę.', tiles_yaml: 'Kai kurios plytelės turi savo pavadinimą, objektą, kainą ar veiksmą: redaguokite jas per YAML.',
+    tile_entity: 'Pridėti Home Assistant objektą kaip plytelę', tile_entity_help: 'Plytelė pridedama sąrašo gale. Ją galite pavadinti žemiau.', tiles_add_help: 'Pridėkite reikšmę paspaudę „Pridėti“; jos laikotarpis (šiandien, mėnuo, 7 dienos …) pasirenkamas laukuose žemiau.',
+    tile_pick: 'Plytelė', tile_period: 'Laikotarpis', period_trend: 'su tendencija',
+    tile_period_help: 'Pasirinkite plytelę, tada jos laikotarpį. 7 ir 30 dienų rodo tendencijos rodyklę, palyginti su tiek pat ankstesnių dienų.', tile_names: 'Plytelių pavadinimai', tile_name: 'Pavadinimas: {tile}',
+    tile_preview: 'Rodoma: {value}', price_fixed: 'Elektros kaina už kWh', price_entity: 'Elektros kainos objektas',
+    price_help: 'Įjungia kainos plytelę. Naudojant objektą su ilgalaike statistika (pvz., dinaminį tarifą), kaina skaičiuojama valandomis.', untested: 'neišbandyta', untested_help: 'Dar neišbandyta realioje sistemoje. Praneškite, ar veikia: ://github.com (Preset feedback).',
+    warn_title: 'Kortelėje trūksta', warn_running: 'Nėra darbo režimo, kompresoriaus, būsenos ar galios: kortelė negali nustatyti, ar šilumos siurblys veikia.', warn_power: 'Nėra elektros galios: nebus rodomas momentinis COP ir PV / baterijos / tinklo pasiskirstymas iš Energijos skydelio.',
+    warn_energy_sources: 'Energijos skydelis: nėra {sources} galios jutiklio; vien energijos skaitikliai negali parodyti momentinio srauto.', warn_temps: 'Nėra padavimo ar grįžtamosios temperatūros: nebus rodomas skirtumas ir apskaičiuota šiluminė galia.', warn_heat: 'Nėra šiluminės galios ir srauto: nebus rodomas momentinis COP.',
+    warn_valve: 'Trišakis vožtuvas perduoda skaičių ir neturi vožtuvo būsenų: kortelė 1 traktuoja kaip karštą vandenį. Jei šiame vožtuve 1 reiškia šildymą, nustatykite jo būsenas skiltyje „Išplėstiniai nustatymai“.', warn_map_entities: '{maps} yra skiltyje „entities“, kur kortelė to nepaiso. YAML kode tai turi būti pagrindiniame kortelės konfigūracijos lygyje.', warn_disabled: 'Šablonas naudotų šiuos objektus, bet jie išjungti Home Assistant: {list}. Įjunkite juos Nustatymai → Įrenginiai ir paslaugos → Objektai.',
+    checks_title: 'Patikrinkite šiuos laukus', check_unit: '{field}: {entity} perduoda {unit}, o tikėtasi {expected}.', check_domain: '{field}: {entity} yra {domain} tipo objektas, o tikėtasi {expected}.',
+    check_state: '{field}: {entity} perduoda „{state}“, o tikėtasi {expected}.', check_counter: '{field}: {entity} yra skaitiklis (tik didėja), o tikėtasi {expected}.', check_same: '{field}: {entity} taip pat naudojamas laukui {other}; šie du laukai matuoja skirtingus dalykus.',
+    check_air: '{field}: {entity} nustatytas, bet šilumos šaltinis yra oras. Kortelė nebraižo grunto ar gręžinio kontūro; išvalykite lauką arba pakeiskite šilumos šaltinį.', check_setting: '{field}: {entity} yra nustatymas ({domain}), o ne tai, ką šilumos siurblys daro dabar. Pasirinktas režimas, pvz., „Tik šildymas“, rodomas kaip budėjimas; palikite lauką tuščią arba naudokite esamo veikimo jutiklį.', check_today: '{field}: {entity} perduoda {value} – daugiau nei telpa į vieną dieną. Ar tai ne bendrasis skaitiklis?',
+    kind_temperature: 'temperatūros (°C)', kind_offset: 'temperatūrų skirtumo (K)', kind_power: 'galios (W arba kW)',
+    kind_energy: 'energijos (kWh)', kind_pressure: 'slėgio (bar)', kind_flowrate: 'srauto (l/h, l/min arba m³/h)',
+    kind_hours: 'trukmės (val.)', kind_percent: 'procentų (%)', kind_counter: 'skaičiaus be vieneto',
+    kind_ratio: 'skaičiaus be vieneto', kind_speed: 'įjungta/išjungta, dažnio arba apsukų', kind_onoff: 'įjungta/išjungta',
+    kind_onoff_power: 'įjungta/išjungta, pakopos arba galios (W)', kind_valve: 'įjungta/išjungta arba būsenos, pvz., Tank/Room', kind_text: 'būsenos teksto',
+    all_entities: 'Rodyti visus objektus pasirinkimo sąrašuose', all_entities_help: 'Išjungta: matavimo laukuose siūlomi tik tinkamo vieneto ar klasės objektai (°C, W, kWh, bar, l/h). Įjungta: visi objektai (jutikliams be matavimo vieneto).', assistant_device: 'Rasti objektus šiame šilumos siurblio įrenginyje',
+    assistant_device_help: 'Galima tik tada, kai nerastas joks palaikomas šablonas. Pasiūlymai neišsaugomi, kol jų nepasirenkate ir nepatvirtinate.', assistant_title: 'Siūlomas objektų susiejimas', assistant_intro: 'Tikrinami tikslūs angliški ir vokiški pavadinimai, vienetai ir įrenginių klasės. Pažymėkite visus pasiūlymus, kuriuos norite išsaugoti.',
+    assistant_apply: 'Naudoti pasirinktus pasiūlymus', assistant_none: 'Šiame įrenginyje vienareikšmių pasiūlymų nerasta.', confirm_title: 'Patikrinkite savo sistemą',
+    confirm_intro: 'Integracija šios informacijos nepateikia, o atsakymas pakeičia brėžinį. Peržiūra iš karto parodo jūsų pasirinkimą; niekas neišsaugoma, kol nepaspaudžiate „Išsaugoti“.', confirm_buffer: 'Ar tarp šilumos siurblio ir šildymo kontūrų yra akumuliacinė talpa?', confirm_buffer_help: 'Akumuliacinė talpa atskiria šilumos siurblio kontūrą nuo šildymo kontūrų. Karšto vandens boileris nesiskaito.',
+    confirm_primary_pump: 'Ar integracijos rodomas siurblys taip pat veikia šildant karštą vandenį?', confirm_primary_pump_help: 'Taip: tai paties šilumos siurblio cirkuliacinis siurblys prieš trišakį vožtuvą. Ne: tai šildymo kontūro siurblys.', confirm_circuits: 'Integracija rodo šildymo kontūrus nuo {from} iki {to}, bet nėra {missing} kontūro. Rodyti šiuos kontūrus?',
+    confirm_circuits_help: 'Taip: kortelė pradeda nuo {from} kontūro. Ne: pirmiausia palieka {missing} kontūrą.', confirm_yes: 'Taip', confirm_no: 'Ne',
+    confirm_unknown: 'Nežinau', preset_help: 'Rasti objektai užpildyti žemiau. Pasirinkite kitą objektą, jei norite pakeisti, arba išvalykite lauką, kad paslėptumėte.', from_energy: 'Tuščia: imama iš Energijos skydelio',
+    errors: 'Klaidų objektai', error_ok_text: 'Teksto būsenos, reiškiančios, kad klaidų nėra', valve_dhw_text: 'Vožtuvo būsenos karštam vandeniui',
+    valve_heating_text: 'Vožtuvo būsenos šildymui', valve_help: 'Kableliais atskirtos vožtuvo objekto būsenos, pvz., 0, 1 arba Tank. Dabartinė būsena: {state}.', errors_help: 'Aktyvu, kai skaičius nelygus 0 arba būsena „on“. Tekstui reikia žemiau esančių būsenų be klaidų; unknown, unavailable, off ir tuščios reikšmės ignoruojamos.',
+    error_ok_help: 'Atskirtos kableliais, neskiriant didžiųjų ir mažųjų raidžių, pvz.: No Error, OK. Bet koks kitas žinomas tekstas parodys klaidos ženkliuką.', total_cop_help: 'Bendra šiluma, aplinkos energija ir elektra turi apimti tą patį laikotarpį. Be bendros šilumos, COP skaičiuojamas sudedant aplinkos energiją ir elektrą.', language_help: 'Papildomos kalbos ir pasirinktiniai užrašai konfigūruojami per „texts“ YAML kode; trūkstami užrašai rodomi anglų kalba.',
+    detected: 'Aptikta', entities_found: 'objektai (-ų)', also_detected: 'Taip pat čia aptikta:',
+    not_detected: 'Nerasta šiame Home Assistant – patikrinkite integraciją, priešdėlį arba pasirinkite kitą šabloną', program: 'Šildymo programa (eco, night, party, holiday)', solar_collector: 'Saulės kolektoriaus temperatūra (°C)',
+    solar_pump: 'Veikia saulės kolektoriaus siurblys (on/off)', source_out: 'Šaltinio išėjimo temperatūra (°C: ištekantis glikolis arba gręžinio vanduo)', heater: 'Veikia rezervinis / linijinis šilumos siurblio tenas (on/off, pakopa 1–3 arba W)',
+    dhw_heater: 'Veikia karšto vandens tenas (on/off arba W)', buffer_heater: 'Veikia akumuliacinės talpos tenas (on/off arba W)', dhw_heater_top: 'Veikia viršutinis karšto vandens tenas (on/off arba W)',
+    dhw_heater_middle: 'Veikia vidurinis karšto vandens tenas (on/off arba W)', dhw_heater_bottom: 'Veikia apatinis karšto vandens tenas (on/off arba W)', buffer_heater_top: 'Veikia viršutinis akumuliacinės talpos tenas (on/off arba W)',
+    buffer_heater_middle: 'Veikia vidurinis akumuliacinės talpos tenas (on/off arba W)', buffer_heater_bottom: 'Veikia apatinis akumuliacinės talpos tenas (on/off arba W)', hc_underfloor: 'Grindinis šildymas',
+    hc_radiator: 'Plokštiniai radiatoriai', hc_column: 'Sekcijiniai radiatoriai', brine_pressure_min: 'Glikolio slėgio įspėjimas žemiau',
+    brine_pressure_crit: 'Kritinis glikolio slėgis žemiau', brine_pressure_max: 'Glikolio slėgio įspėjimas virš', hc_pressure_min: 'Šildymo slėgio įspėjimas žemiau',
+    hc_pressure_crit: 'Kritinis šildymo slėgis žemiau', hc_pressure_max: 'Šildymo slėgio įspėjimas virš', sec_hp: 'Šilumos siurblys',
+    sec_boiler: 'Katilas / antrasis šilumos šaltinis', sec_storage: 'Talpa', sec_hc: 'Šildymo kontūras ir namas',
+    sec_power: 'Energijos šaltiniai', sec_stats: 'Statistika', mode: 'Darbo režimas (būsenos tekstas)',
+    status: 'Būsena / sub-būsena (tekstas)', compressor: 'Veikia kompresorius (on/off arba dažnis / apsukos virš 0)', defrost: 'Aktyvus atitirpinimas (on/off)',
+    fan_speed: 'Ventiliatoriaus apsukos (rpm arba on/off)', power: 'Šilumos siurblio elektros galia (W arba kW)', heat: 'Šiluminė galia (kW arba W)',
+    system_pressure: 'Šildymo sistemos slėgis (bar), rodomas prie šilumos siurblio grįžtamosios linijos', flow: 'Šilumos siurblio padavimo temperatūra (°C)', return: 'Šilumos siurblio grįžtamoji temperatūra (°C)',
+    volume: 'Šilumos siurblio kontūro srautas (l/h arba l/min, pirminis siurblys)', primary_pump_state: 'Veikia pirminis siurblys (on/off; numatytasis: pagal srautą)', boiler_state: 'Veikia katilas (on/off arba galia virš 0)',
+    boiler_power: 'Katilo galia (W arba kW)', boiler_flow: 'Katilo padavimo temperatūra (°C)', source_volume: 'Glikolio arba gręžinio kontūro srautas (l/h arba l/min, netaikoma orui)',
+    source_in: 'Šaltinio įėjimo temperatūra (°C: įtekantis oras, glikolis arba gręžinio vanduo)', outdoor: 'Lauko temperatūra (°C)', valve: 'Trišakis vožtuvas į karštą vandenį (on/off arba būsena, pvz., Tank/Room)',
+    bypass_valve: 'Nuoseklios talpos apėjimo vožtuvas (on = apėjimas; numatytasis: atitirpinimas)', pv_boost: 'PV pertekliaus režimas (on arba galia virš 0)', sg_ready: 'SG-Ready / tinklo blokavimo būsena (1–4 arba tekstas)',
+    dhw_enabled: 'Karštas vanduo įjungtas (būsena „off“ sustabdo šablono karšto vandens taisyklę)', dhw_once: 'Vienkartinis karšto vandens pašildymas (on/off)', dhw_top: 'Karšto vandens boilerio viršus (°C)',
+    dhw_middle: 'Karšto vandens boilerio vidurys (°C)', dhw_bottom: 'Karšto vandens boilerio apačia (°C)', dhw_target: 'Karšto vandens tikslinė temperatūra (°C)',
+    dhw_mode: 'Karšto vandens režimas (būsenos tekstas)', circulation: 'Veikia cirkuliacinis siurblys (on/off)', circulation_start: 'Cirkuliacijos lango pradžia',
+    circulation_end: 'Cirkuliacijos lango pabaiga', circulation_schedule: 'Cirkuliacijos tvarkaraštis (kitas pakeitimas)', dhw_loss_sensor: 'Karšto vandens budėjimo nuostolių matavimas (°C)',
+    buffer_top: 'Akumuliacinės talpos viršus (°C)', buffer_middle: 'Akumuliacinės talpos vidurys (°C)', buffer_bottom: 'Akumuliacinės talpos apačia (°C)',
+    buffer_mode: 'Akumuliacinės talpos režimas (būsenos tekstas)', hc_flow: 'Kontūro padavimo temperatūra (°C)', hc_return: 'Kontūro grįžtamoji temperatūra (°C)',
+    hc_setpoint: 'Kontūro tikslinė padavimo temperatūra (°C)', hc_mode: 'Kontūro režimas (būsenos tekstas)', hc_pump: 'Veikia kontūro siurblys (on/off)',
+    hc_volume: 'Šildymo kontūro srautas (l/h arba l/min, kontūro siurblys)', hc_curve_offset: 'Šildymo kreivės poslinkis (K)', hc_mixer: 'Pamaišymo vožtuvo padėtis arba dalis (%, rodoma kaip pateikiama)',
+    hc_mixer_opening: 'Pamaišymo vožtuvo pavara atsidaro (on/off)', hc_mixer_closing: 'Pamaišymo vožtuvo pavara užsidaro (on/off)', hc_pressure: 'Šildymo kontūro slėgis (bar)',
+    brine_pressure: 'Glikolio kontūro slėgis (bar)', cutout_high_pressure: 'Aukšto slėgio atjungimai (įvykių skaičius, ne slėgis)', cutout_low_pressure: 'Žemo slėgio atjungimai (įvykių skaičius, ne slėgis)',
+    cutout_temperature: 'Temperatūros atjungimai (įvykių skaičius, ne temperatūra)', room: 'Kambario temperatūra (°C)', room_target: 'Tikslinė kambario temperatūra (°C)',
+    room_humidity: 'Kambario drėgmė (%)', dew_point: 'Rasos taškas (°C, neprivaloma)', env_energy: 'Bendra aplinkos energija (kWh)',
+    pv: 'Galia iš saulės elektrinės PV (W)', battery: 'Galia iš akumuliatoriaus (W)', grid: 'Galia iš tinklo (W)',
+    cop_heating_today: 'Šildymo COP šiandien', cop_dhw_today: 'Karšto vandens COP šiandien', energy_today: 'Energija šiandien (kWh)',
+    pv_share_today: 'PV dalis šiandien (%)', starts_today: 'Kompresoriaus paleidimai šiandien',
+  },
   tr: {
     preset: 'Ön ayar', prefix: 'Önek (boş = otomatik bul)', device: 'Cihaz (isteğe bağlı, ön ayarı sınırlar)',
     title: 'Başlık', language: 'Dil', power_threshold: 'Çalışıyor sayılır, üstünde (W)', hc_type: 'Isıtıcı yüzey',
     power_sources: 'Güneş / batarya / şebeke', ps_auto: 'Enerji panosu, aşağıda verilmedikçe', ps_manual: 'Yalnız aşağıdaki sensörler',
-    source_type: 'Isı kaynağı', src_air: 'Hava', src_brine: 'Toprak (salamura)', src_water: 'Yeraltı suyu',
+    source_type: 'Isı kaynağı', src_air: 'Hava', src_brine: 'Toprak (salamura)', src_water: 'Yeraltı suyu', src_exhaust: 'Egzoz havası (havalandırma)',
+    condenser: 'Kondenser', condenser_water: 'Isı pompasında (depoya su hatları)', condenser_tank: 'Kombine depoda (su hattı yok)',
     hc_count: 'Isıtma devreleri', hc2_type: '2. devre ısıtıcısı', hc3_type: '3. devre ısıtıcısı', hc4_type: '4. devre ısıtıcısı', hc5_type: '5. devre ısıtıcısı', hc6_type: '6. devre ısıtıcısı',
-    unit_style: 'Ünite çizimi', unit_auto: 'Otomatik (ön ayardan)', unit_generic: 'Genel (fan)',
+    unit_style: 'Ünite çizimi', unit_auto: 'Otomatik (ön ayardan)', unit_generic: 'Genel (fan)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
     unit_size: 'Ünite çiziminin boyutu', size_pana_medium: '1 fan (3 - 9 kW)', size_pana_large: '2 fan (T-CAP, 12 ve 16 kW)', size_compact_medium: '1 fan', size_compact_large: '2 fan', size_wide_medium: '4 - 7 kW', size_wide_large: '10 ve 12 kW', size_small: '3,5 / 5,5 kW (1 fan, alçak)', size_medium: '7,5 kW (1 fan)', size_large: '10,5 / 12,5 kW (2 fan)',
     timeline: 'Çalışma modu zaman çizelgesi', timeline_hours: 'Zaman çizelgesi uzunluğu (saat)', timeline_details: 'Zaman çizelgesi altında çalışma ayrıntıları', timeline_marks: 'Rozetleri (ör. Boost) ek şerit olarak göster',
     layout: 'Yerleşim', layout_default: 'Varsayılan', layout_compact: 'Sıkışık (dar sütunlar)', layout_wide: 'Geniş (kutucuklar şemanın yanında)', layout_wall: 'Duvar ekranı (büyük, kontroller gizlenir)',
@@ -3049,7 +3173,7 @@ const HFC_EDITOR = {
     flow_speed: 'Animasyon hızı', source_spread: 'Kaynak farkını göster',
     theme: 'Kart teması', theme_auto: 'Otomatik (pano)', theme_night: 'Gece', theme_contrast: 'Yüksek kontrast', fullscreen: 'Tam ekran düğmesi', diagnostic: 'Tanı raporu düğmesi',
     wall_timeout: 'Kontrolleri gizle (saniye, 0 = asla)',
-    hc_flow_label: 'Devre gidiş sıcaklığını göster', hc_return_label: 'Devre dönüş sıcaklığını göster', dew_point_margin: 'En az çiy noktası payı (K)', narrow_values: 'Dar kartlarda tank alt değerleri, sıcak su hedefi, devre dönüşü ve debiler kalsın', narrow_focus: 'Telefon odağı: dar kartlarda ana değerler büyük, ikincil değerler altta tek satır', flow_rate_unit: 'Debi birimi', buffer_values: 'Tampon sıcaklığı vurgusu', buffer_values_default: 'Üst değer öne çıkar (varsayılan)', buffer_values_equal: 'Tüm değerler eşit', storage: 'Depolama', storage_separate: 'Ayrı boyler ve tampon tank', storage_combined: 'Kombine depo (tek tank, sıcak su bölgesi üstte)', buffer: 'Paralel tampon tank (sensörsüz de)', dhw_type: 'Sıcak su hazırlama', dhw_type_coil: 'Serpantinli boyler', dhw_type_fresh_water: 'Taze su istasyonu (tampon veya kombine depo üzerinde)', dhw_type_tank_in_tank: 'Tank içinde tank (kombine depo)', series_buffer: 'Dönüşte seri tampon', series_bypass: 'Baypas vanalı seri tampon (kapalı: devreler defrostta çalışır)', primary_pump: 'Birincil pompa', hc_name: '1. devre adı', hc2_name: '2. devre adı', hc3_name: '3. devre adı', hc4_name: '4. devre adı', hc5_name: '5. devre adı', hc6_name: '6. devre adı',
+    hc_flow_label: 'Devre gidiş sıcaklığını göster', hc_return_label: 'Devre dönüş sıcaklığını göster', dew_point_margin: 'En az çiy noktası payı (K)', narrow_values: 'Dar kartlarda tank alt değerleri, sıcak su hedefi, devre dönüşü ve debiler kalsın', narrow_focus: 'Telefon odağı: dar kartlarda ana değerler büyük, ikincil değerler altta tek satır', flow_rate_unit: 'Debi birimi', spread_unit: 'Sıcaklık farkları için birim', buffer_values: 'Tampon sıcaklığı vurgusu', buffer_values_default: 'Üst değer öne çıkar (varsayılan)', buffer_values_equal: 'Tüm değerler eşit', storage: 'Depolama', storage_separate: 'Ayrı boyler ve tampon tank', storage_combined: 'Kombine depo (tek tank, sıcak su bölgesi üstte)', buffer: 'Paralel tampon tank (sensörsüz de)', dhw_type: 'Sıcak su hazırlama', dhw_type_coil: 'Serpantinli boyler', dhw_type_fresh_water: 'Taze su istasyonu (tampon veya kombine depo üzerinde)', dhw_type_tank_in_tank: 'Tank içinde tank (kombine depo)', series_buffer: 'Dönüşte seri tampon', series_bypass: 'Baypas vanalı seri tampon (kapalı: devreler defrostta çalışır)', primary_pump: 'Birincil pompa', hc_name: '1. devre adı', hc2_name: '2. devre adı', hc3_name: '3. devre adı', hc4_name: '4. devre adı', hc5_name: '5. devre adı', hc6_name: '6. devre adı',
     sec_hc2: '2. ısıtma devresi', sec_hc3: '3. ısıtma devresi', sec_hc4: '4. ısıtma devresi', sec_hc5: '5. ısıtma devresi', sec_hc6: '6. ısıtma devresi', sec_details: 'Ayrıntılar: çalışma', sec_refrigerant: 'Ayrıntılar: soğutucu devresi', sec_cutouts: 'Ayrıntılar: kesme sayaçları',
     controls: 'Hızlı kontroller (anahtar, düğme, seçim, sayı …)', details_open: 'Ayrıntılar açık başlasın',
     from_preset: 'Ön ayar buldu', more_fields: 'Diğer alanlar',
@@ -3059,6 +3183,9 @@ const HFC_EDITOR = {
     tiles_custom_help: 'Kapalı: varsayılan kutucuklar. Açık: bu kurulumun sağladıklarından kutucuk ve dönem seçin; boş liste satırı gizler.',
     tiles_yaml: 'Bazı kutucukların kendi adı, varlığı, fiyatı veya eylemi var: bunları YAML ile düzenleyin.',
     tile_entity: 'Bir Home Assistant varlığını kutucuk olarak ekle', tile_entity_help: 'Kutucuk listenin sonuna eklenir. Aşağıda adlandırılabilir.',
+    tiles_add_help: '"Ekle" ile bir değer seçin; dönemi (bugün, ay, 7 gün …) aşağıdaki alanlarda seçilir.',
+    tile_pick: 'Kutucuk', tile_period: 'Dönem', period_trend: 'eğilimle',
+    tile_period_help: 'Bir kutucuk, ardından dönemini seçin. 7 ve 30 gün, önceki aynı sayıda güne göre eğilimi bir okla gösterir.',
     tile_names: 'Kutucukların adları', tile_name: 'Ad: {tile}', tile_preview: 'Gösterir: {value}',
     price_fixed: 'kWh başına elektrik fiyatı', price_entity: 'Elektrik fiyatı varlığı',
     price_help: 'Maliyet kutucuğunu açar. Uzun süreli istatistiği olan bir varlıkla (ör. dinamik tarife) maliyet saat saat hesaplanır.',
@@ -3123,13 +3250,14 @@ const HFC_EDITOR = {
     hc_pressure_min: 'Isıtma basıncı uyarı, altında', hc_pressure_crit: 'Isıtma basıncı kritik, altında', hc_pressure_max: 'Isıtma basıncı uyarı, üstünde',
     sec_hp: 'Isı pompası', sec_boiler: 'Kombi / ikinci ısı üreticisi', sec_storage: 'Depolama', sec_hc: 'Isıtma devresi ve ev', sec_power: 'Güç kaynakları', sec_stats: 'İstatistikler',
     mode: 'Çalışma modu (durum metni)', status: 'Durum / alt durum (metin)', compressor: 'Kompresör çalışıyor (açık/kapalı ya da 0 üstü frekans / hız)', defrost: 'Defrost etkin (açık/kapalı)', fan_speed: 'Fan hızı (rpm ya da açık/kapalı)', power: 'Isı pompasının elektrik gücü (W veya kW)',
-    heat: 'Isı gücü (kW veya W)', flow: 'Isı pompası gidiş sıcaklığı (°C)', return: 'Isı pompası dönüş sıcaklığı (°C)', volume: 'Isı pompası devresinin debisi (l/h veya l/min, birincil pompa)', primary_pump_state: 'Birincil pompa çalışıyor (açık/kapalı; varsayılan: debiden)',
+    heat: 'Isı gücü (kW veya W)', system_pressure: 'Isıtma sisteminin basıncı (bar), ısı pompası dönüşünde çizilir', flow: 'Isı pompası gidiş sıcaklığı (°C)', return: 'Isı pompası dönüş sıcaklığı (°C)', volume: 'Isı pompası devresinin debisi (l/h veya l/min, birincil pompa)', primary_pump_state: 'Birincil pompa çalışıyor (açık/kapalı; varsayılan: debiden)',
     boiler_state: 'Kombi çalışıyor (açık/kapalı ya da 0 üstü güç)', boiler_power: 'Kombi gücü (W veya kW)', boiler_flow: 'Kombi gidiş sıcaklığı (°C)',
     source_volume: 'Salamura veya kuyu devresinin debisi (l/h veya l/min, hava için değil)', source_in: 'Kaynak giriş sıcaklığı (°C: hava, salamura veya kuyu suyu girişi)', outdoor: 'Dış sıcaklık (°C)',
     valve: 'Üç yollu vana sıcak suya (açık/kapalı ya da Tank/Room gibi bir durum)', bypass_valve: 'Seri tampon baypas vanası (açık = baypas; varsayılan: defrost)',
     pv_boost: 'Güneş fazlası modu (açık ya da 0 üstü güç)',
     sg_ready: 'SG-Ready / şebeke kilidi durumu (1–4 veya metin)',
     dhw_top: 'Boyler üst (°C)', dhw_middle: 'Boyler orta (°C)', dhw_bottom: 'Boyler alt (°C)', dhw_target: 'Sıcak su hedefi (°C)', dhw_mode: 'Sıcak su modu (durum metni)',
+    dhw_enabled: 'Sıcak su açık ("off" durumu ön ayarın sıcak su kuralını durdurur)', dhw_once: 'Tek seferlik sıcak su ısıtma (açık/kapalı)',
     circulation: 'Sirkülasyon pompası çalışıyor (açık/kapalı)', circulation_start: 'Sirkülasyon penceresi başlangıcı', circulation_end: 'Sirkülasyon penceresi bitişi', circulation_schedule: 'Sirkülasyon programı (sonraki değişim)', dhw_loss_sensor: 'Boyler bekleme kaybı ölçümü (°C)', buffer_top: 'Tampon üst (°C)', buffer_middle: 'Tampon orta (°C)', buffer_bottom: 'Tampon alt (°C)', buffer_mode: 'Tampon modu (durum metni)',
     hc_flow: 'Devre gidiş sıcaklığı (°C)', hc_return: 'Devre dönüş sıcaklığı (°C)', hc_setpoint: 'Devre gidiş hedefi (°C)',
     hc_mode: 'Devre modu (durum metni)', hc_pump: 'Devre pompası çalışıyor (açık/kapalı)', hc_volume: 'Isıtma devresinin debisi (l/h veya l/min, devre pompası)', hc_curve_offset: 'Isıtma eğrisi kaydırma (K)', hc_mixer: 'Karışım vanası konumu veya payı (%, bildirildiği gibi)', hc_mixer_opening: 'Karışım vanası motoru açıyor (açık/kapalı)', hc_mixer_closing: 'Karışım vanası motoru kapatıyor (açık/kapalı)', hc_pressure: 'Isıtma devresi basıncı (bar)', brine_pressure: 'Salamura devresi basıncı (bar)',
@@ -3220,7 +3348,7 @@ const HFC_KINDS = {
   counter: { domains: ['sensor', 'number', 'input_number', 'counter'], numeric: true },
   ratio: { domains: ['sensor', 'number', 'input_number'], numeric: true },
   speed: { extra: ['hz', 'rpm', '1/min', 'min⁻¹', 'rps', '%'], domains: ['binary_sensor', 'switch', 'input_boolean', 'sensor'], onoff: true },
-  onoff: { extra: ['%'], domains: ['binary_sensor', 'switch', 'input_boolean', 'sensor'], onoff: true },
+  onoff: { extra: ['%'], domains: ['binary_sensor', 'switch', 'input_boolean', 'sensor', 'calendar'], onoff: true },
   onoff_power: { extra: ['w', 'kw', '%'], domains: ['binary_sensor', 'switch', 'input_boolean', 'sensor'], onoff: true },
   valve: { domains: ['binary_sensor', 'switch', 'input_boolean', 'sensor', 'select', 'input_select'], onoff: true },
   text: { domains: ['sensor', 'select', 'input_select', 'binary_sensor', 'switch', 'climate', 'water_heater', 'input_text', 'text'] },
@@ -3682,7 +3810,13 @@ class HeatpumpFlowCard extends HTMLElement {
         // Tile selection (editor only): a sortable list of the tiles this installation can fill.
         ...(tiles ? [{ name: 'tiles_custom', selector: { boolean: {} } }] : []),
         ...(tiles && Array.isArray(config.tiles)
-          ? [{ name: 'tiles', selector: { select: { multiple: true, reorder: true, mode: 'dropdown', options: tiles.options } } },
+          ? [{ name: 'tiles', selector: { select: { multiple: true, reorder: true, mode: 'dropdown', options: tiles.choices || tiles.options } } },
+            // Second step (#481): the period of a chosen statistic; 7 and 30 days add the trend.
+            ...(tiles.steps?.length ? [{ type: 'grid', name: '', schema: [
+              { name: 'tile_pick', selector: { select: { mode: 'dropdown', options: tiles.steps.map((s) => ({ value: s.value, label: s.label })) } } },
+              { name: 'tile_period', selector: { select: { mode: 'dropdown', options: (tiles.periodWords[tiles.focus?.key] || [])
+                .map((p) => ({ value: p.value, label: HFC_ROLLING[p.value] ? `${p.word} · ${L.period_trend}` : p.word })) } } },
+            ] }] : []),
             { name: 'tile_entity', selector: { entity: {} } },
             // Names of the tiles that show an entity or a card value (#481).
             ...(tiles.names.length ? [{ type: 'expandable', name: 'tile_names', flatten: true, title: L.tile_names,
@@ -5758,9 +5892,11 @@ class HeatpumpFlowCard extends HTMLElement {
     const shown = new Set();
     // The cost tile needs a price (global `price`).
     const hasPrice = config.price !== undefined && config.price !== null && config.price !== '';
+    const steps = new Set();
     Object.keys(HFC_TILES).filter((k) => k !== 'cost' || hasPrice).forEach((key) => {
       const periods = probe._tilePeriods(key);
       periodsOf[key] = periods;
+      if (periods.length > 1) steps.add(key);
       periods.forEach((p) => {
         options.push({ value: periods.length === 1 ? key : `${key}:${p}`, label: probe._tileLabel(key, p, I) });
         const id = probe._tileSource(key, p)?.id;
@@ -5826,7 +5962,37 @@ class HeatpumpFlowCard extends HTMLElement {
     const defaults = Array.isArray(presetDefaults)
       ? presetDefaults.map((t) => HeatpumpFlowCard._tileSpec(t)).filter((s) => s?.key && periodsOf[s.key]?.length).map((s) => valueOf(s.key, s.period))
       : ['cop_heating', 'cop_dhw', 'energy', 'starts', 'spread', 'volume', 'heat_estimated'].filter((k) => periodsOf[k].length).map((k) => valueOf(k));
-    return { options, value, raw, names, yaml, defaults, extra };
+    // Two steps (#481, beta.1 feedback): the add list of the editor (`choices`) names every statistic with several periods once
+    // (`add:<key>`), and its period is chosen afterwards in a field of its own, where 7 and 30 days say that they bring the trend. A
+    // list of every statistic in every period had 274 entries on a Lambda. `options` keeps every statistic and period.
+    const named = new Set();
+    const choices = [];
+    options.forEach((o) => {
+      const [k, p] = o.value.split(':');
+      if (!p || !steps.has(k) || !HFC_TILES[k]) { choices.push(o); return; }
+      if (!named.has(k)) { named.add(k); choices.push({ value: `add:${k}`, label: probe._tileLabel(k, null, I) }); }
+      // A chosen tile stays an option, so its chip keeps its name.
+      if (value.includes(o.value)) choices.push(o);
+    });
+    // Second step: the chosen statistics with more than one period, and the words of their periods.
+    const chosen = value.map((v) => v.split(':')).filter(([k, p]) => p && steps.has(k) && HFC_TILES[k])
+      .map(([k, p]) => ({ value: `${k}:${p}`, key: k, period: p, label: probe._tileLabel(k, p, I) }));
+    const periodWords = Object.fromEntries([...steps].map((k) => [k, periodsOf[k].map((p) => ({ value: p, word: String(I.periods[p] ?? I.rolling[p] ?? p) }))]));
+    return { options, choices, value, raw, names, yaml, defaults, extra, periodsOf, steps: chosen, periodWords, default: (key) => probe._tileDefault(key) };
+  }
+
+  // Editor, first step (#481): a statistic from the add list comes with its usual period, or with the first one not chosen yet, so a
+  // second chip of the same statistic is possible; the second step then changes its period.
+  static _tilesAdded(tiles, selected) {
+    let added = null;
+    const list = [];
+    selected.forEach((v) => {
+      if (!String(v).startsWith('add:')) { list.push(v); return; }
+      const key = v.slice(4); const periods = tiles.periodsOf[key] || [];
+      const p = [tiles.default(key), ...periods].find((q) => q && periods.includes(q) && !selected.includes(`${key}:${q}`) && !list.includes(`${key}:${q}`));
+      if (p) { added = `${key}:${p}`; list.push(added); }
+    });
+    return { list, added };
   }
 
   // Editor: the tile list to store for the selected option values. A tile that stays is kept as it stands in the configuration, with
@@ -8805,14 +8971,18 @@ class HeatpumpFlowCard extends HTMLElement {
       // The shared trunk carries the water before it splits. An explicitly drawn, unmeasured buffer decouples the circuits, so
       // heat-pump temperatures are not copied to its circuit side; own circuit sensors still colour that side below.
       const measuredBuffer = !P.configuredBuffer || ['buffer_top', 'buffer_middle', 'buffer_bottom'].some((k) => this._has(k));
-      stroke('hc-trunk-vl', this._vlColor(measuredBuffer ? pick(this._n('buffer_top'), tCommonFlow) : NaN)); stroke('hc-trunk-rl', this._rlColor(measuredBuffer ? pick(this._n('buffer_bottom'), tRet) : NaN));
+      // Without a buffer the circuits carry the heat pump's water: while it defrosts, the trunk and a circuit without a mixer keep the
+      // colour of the flow instead of jumping back to the temperature of their sensor (#524). A buffer or a mixer can still deliver
+      // warmer water, so they keep their own colour.
+      const thawing = defrost && !P.buffer;
+      stroke('hc-trunk-vl', thawing ? cFlow : this._vlColor(measuredBuffer ? pick(this._n('buffer_top'), tCommonFlow) : NaN)); stroke('hc-trunk-rl', this._rlColor(measuredBuffer ? pick(this._n('buffer_bottom'), tRet) : NaN));
       for (const { n, mode: cMode, on: hcOn, pump: hcPump } of F.circuits) {
         const k = (key) => this._hk(n, key);
         const s = n === 1 ? '' : String(n);
         // Without circuit sensors fall back to the buffer / main loop temperatures.
         const tHc = pick(this._n(k('flow')), ...(measuredBuffer ? [this._n('buffer_top'), tCommonFlow] : []));
         const tHcR = pick(this._n(k('return')), ...(measuredBuffer ? [this._n('buffer_bottom'), tRet] : []));
-        const cHc = cMode === 'cooling' ? hfcVar('defrost') : this._vlColor(tHc);
+        const cHc = cMode === 'cooling' ? hfcVar('defrost') : thawing && !this._hasMixer(n) ? cFlow : this._vlColor(tHc);
         stroke(`hc-vl${s}`, cHc); stroke(`hc-body${s}`, cHc); stroke(`hc-rl${s}`, this._rlColor(tHcR));
         if (n > 1) { stroke(`hc-up${s}`, cHc); stroke(`hc-down${s}`, this._rlColor(tHcR)); }
         if (this._hasMixer(n)) this._updateMixer(n, hcOn, this._rlColor(tHcR));
@@ -9366,7 +9536,7 @@ HeatpumpFlowCard.styles = `
   .ctl select, .ctl input { font: inherit; color: inherit; background: transparent; border: none; outline: none; max-width: 11em; }
   .ctl input { width: 3.5em; }
   .ctl em { font-style: normal; color: var(--hfc-muted); }
-  .ctl select option { color: #000; }
+  .ctl select option { color: var(--primary-text-color, #000); background: var(--card-background-color, var(--ha-card-background, #fff)); }
   .drawer { margin: 6px 4px 0; }
   .drawer-toggle { font: inherit; font-size: .9em; color: var(--hfc-muted); background: none; border: none; cursor: pointer; padding: 4px 0; display: inline-flex; align-items: center; gap: 4px; }
   .drawer-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s; }
@@ -9804,6 +9974,8 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     this._presetErrorOk = r.preset?.error_ok || [];
     const tiles = HeatpumpFlowCard._tileOptions(this._config, r, this._hass);
     this._tiles = tiles;
+    // Second step: the tile whose period the fields show, the one just added or picked, else the last one.
+    tiles.focus = tiles.steps.find((s) => s.value === this._tileFocus) || tiles.steps[tiles.steps.length - 1] || null;
     // Valve states (#126): the preset map with the configuration on top, shown as two lists of raw states.
     const valveId = r.entities.valve;
     const valveState = valveId ? this._hass.states[valveId]?.state : undefined;
@@ -9889,7 +10061,8 @@ class HeatpumpFlowCardEditor extends HTMLElement {
         return `${r.preset.tested ? status : `${status} ${L.untested_help}`}${also}`;
       }
       if (s.name === 'tiles_custom') return L.tiles_custom_help;
-      if (s.name === 'tiles') return tiles.yaml ? L.tiles_yaml : '';
+      if (s.name === 'tiles') return tiles.yaml ? `${L.tiles_add_help} ${L.tiles_yaml}` : L.tiles_add_help;
+      if (s.name === 'tile_period') return L.tile_period_help;
       if (s.name === 'tile_entity') return L.tile_entity_help;
       const named = tiles.names.find((t) => t.field === s.name);
       if (named) return named.preview ? L.tile_preview.replace('{value}', named.preview) : '';
@@ -9923,6 +10096,8 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     if (custom) {
       data.tiles = tiles.value;
       data.tile_entity = this._tilePicked || '';
+      data.tile_pick = tiles.focus?.value || '';
+      data.tile_period = tiles.focus?.period || '';
       tiles.names.forEach((t) => { data[t.field] = t.name; });
     }
     this._priceShown = custom;
@@ -10037,7 +10212,21 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     if (Object.keys(ents).length) config.entities = ents; else delete config.entities;
     // Tiles: off = default tiles; switched on = start from the default set; tiles with own options stay as in YAML.
     const picked = value.tile_entity && value.tile_entity !== this._tilePicked ? value.tile_entity : '';
-    delete config.tiles_custom; delete config.tile_entity;
+    delete config.tiles_custom; delete config.tile_entity; delete config.tile_pick; delete config.tile_period;
+    // Two steps (#481): a statistic from the add list gets its period; picking a tile shows its period; a new period replaces the
+    // period of that tile in its place.
+    let selected = Array.isArray(value.tiles) ? value.tiles : null;
+    if (selected && this._tiles) {
+      const { list, added } = HeatpumpFlowCard._tilesAdded(this._tiles, selected);
+      selected = list;
+      const shown = this._tiles.focus;
+      if (added) this._tileFocus = added;
+      else if (value.tile_pick && value.tile_pick !== shown?.value) this._tileFocus = value.tile_pick;
+      else if (shown && value.tile_period && value.tile_period !== shown.period) {
+        const next = `${shown.key}:${value.tile_period}`; const at = selected.indexOf(shown.value);
+        if (at >= 0 && !selected.includes(next)) { selected = selected.map((v, n) => (n === at ? next : v)); this._tileFocus = next; }
+      }
+    }
     Object.keys(config).filter((k) => /^tile_name_\d+$/.test(k)).forEach((k) => { delete config[k]; });
     delete config.price_fixed; delete config.price_entity;
     if (this._priceShown) {
@@ -10047,7 +10236,7 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     }
     if (!value.tiles_custom) delete config.tiles;
     else if (!Array.isArray(this._config.tiles)) config.tiles = this._tiles.defaults;
-    else config.tiles = Array.isArray(value.tiles) ? HeatpumpFlowCard._tilesToStore(this._tiles, value.tiles, value, picked) : this._config.tiles;
+    else config.tiles = selected ? HeatpumpFlowCard._tilesToStore(this._tiles, selected, value, picked) : this._config.tiles;
     // The entity picker keeps showing its choice while the form passes the same empty value: it takes the entity once, then is emptied.
     if (picked) {
       this._tilePicked = picked;
