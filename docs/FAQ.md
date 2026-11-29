@@ -36,6 +36,10 @@ The preview shows your answer at once; nothing is saved until you press *Save*, 
 
 Tiles for today, the week, the month or the year read the period from the long-term statistics of a total counter. Home Assistant keeps those statistics only for sensors with a `state_class`; check the attributes of the counter under *Developer tools → States*. Energy counters need `total` or `total_increasing`. Start and hour counters also work with `measurement` (myPyllant reports them that way): since they only count up, the card takes the period from their highest and lowest value. Without a `state_class`, map a counter of the period itself, or a total counter that has one, with `tile_sources` ([Stat tiles](CONFIGURATION.md#stat-tiles)). A newly mapped counter fills its periods as Home Assistant collects statistics.
 
+## How do I get a tile with a trend arrow?
+
+In the editor, switch on *Own tile selection*, choose a statistic with *Add* (for example *COP total*), then set its *Period* below the list to *7 days · with trend* or *30 days · with trend*. The arrow compares with as many days before: ▲ or ▼ with the change, ▶ below 3 %. *COP vs. weather* compares the last 7 days with what was usual at the same outdoor temperatures. These tiles read the daily long-term statistics of a total counter (`state_class: total_increasing`), so they appear once there are about twice as many days of statistics as the window; without them the period is not offered ([Rolling windows and trends](CONFIGURATION.md#stat-tiles)). In YAML: `tiles: [cop_total:7d, energy:30d, cop_weather]`.
+
 ## Which sensor does the hot-water standby-loss tile need? Watts?
 
 No watts and no loss sensor: the tile shows the cool-down of the tank in K/h and computes it itself from the recorder history. It needs a plain temperature sensor in the tank (`dhw_top`, or `dhw_loss_sensor` when `dhw_top` is an estimated value) and an operating-mode or compressor entity, so it can tell standby from charging. Over the last 48 hours it fits the standby windows of at least 3 hours and leaves out charging, draw-off and the heater rod. A sensor that already reports °C/h cannot be fed into the tile. It is a temperature measure, not an energy: kWh would need the tank volume ([Stat tiles](CONFIGURATION.md#stat-tiles)).
@@ -60,7 +64,17 @@ Switches, buttons, scripts, selects, numbers, climate and water heater entities 
 
 ## The card always shows "ready", although the heat pump runs
 
-`mode` maps a select with the chosen operating mode ("Heat only", "Auto"), not what the heat pump does now. Clear `mode` where the preset needs none, or map a sensor of the current operation; the editor flags a select there ([Troubleshooting](../README.md#troubleshooting)).
+`mode` maps a select with the chosen operating mode ("Heat only", "Auto"), or the valve position, not what the heat pump does now. Clear `mode` where the preset needs none, or map a sensor of the current operation; the editor flags a select there ([Troubleshooting](../README.md#troubleshooting)).
+
+With your own `mode`, `mode_map` translates its states into the card's modes: the state your entity reports on the left, the card's mode on the right (`heating`, `dhw`, `cooling`, `defrost`, `idle`, `blocked`, `frost`, `circulate`, `off`). The other way round the card never sees `heating`, and the water stands:
+
+```yaml
+mode_map:
+  heat_compressor_active: heating
+  hwc_compressor_active: dhw
+  deicing_active: defrost
+  standby: idle
+```
 
 ## The card looks like an old version, or options are missing
 
