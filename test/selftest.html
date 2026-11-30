@@ -8208,6 +8208,12 @@
     check(texts.join() === 'Wilo Atmos PICO,Wilo Yonos PARA,Wilo Yonos PICO' && [...card.shadowRoot.querySelectorAll('.pump-name')].every((t) => t.dataset.fit),
       `configured names stand under the primary, charging and circulation pump with a width budget (${texts.join()})`);
     card.remove();
+    // A house with one row per circuit reaches lower: the circulation pump's name moves below it instead of under its wall.
+    const rows = { ...circ, room: 'sensor.room', hc2_flow: 'sensor.hc_flow', hc2_room: 'sensor.room' };
+    card = mount({ ...cfg, hc_count: 2, circulation_pump_name: 'Wilo Star-Z NOVA', entities: rows }, hassOf(st('Room', { 'binary_sensor.circ': 'on', 'sensor.room': ['21', '°C'] }))); await wait(20);
+    const below = card.shadowRoot.querySelector('.pump-name');
+    check(card._hcCount === 2 && below && +below.getAttribute('y') > 262, `with two circuits the circulation pump's name stands below the house (y ${below?.getAttribute('y')})`);
+    card.remove();
     card = mount({ ...cfg, primary_pump: false, hc_pump_name: 'MA1', entities: ids }, hassOf(st('Room'))); await wait(20);
     check([...card.shadowRoot.querySelectorAll('.pump-name')].map((t) => t.textContent).join() === 'MA1', 'hc_pump_name names the circuit pump');
     card.remove();
