@@ -6994,7 +6994,7 @@ class HeatpumpFlowCard extends HTMLElement {
       <g class="tap" ${de(e[k('pump')] ? k('pump') : k('mode'))}>
         ${this._circuitPump(n) ? `<circle class="pump" cx="720" cy="360" r="16"/>
         <g class="impeller" id="impeller${s}"><path d="M720 348 L726 360 L714 360Z M720 372 L714 360 L726 360Z" class="imp"/></g>
-        ${this._pumpName(n === 1 ? 'hc_pump_name' : `hc${n}_pump_name`, 688, 416, 'start', this._mixerSvg(n) ? 66 : 100)}` : ''}
+        ${this._pumpName(n === 1 ? 'hc_pump_name' : `hc${n}_pump_name`, 688, this._mixerSvg(n) ? 411.5 : 416, 'start', this._mixerSvg(n) ? 66 : 100)}` : ''}
         <text class="tank-title" id="t-hc-title${s}" x="880" y="302" text-anchor="middle" data-fit="230" data-avoid="t-hc${s}" data-alt="990 end; 990 end fit">${title}</text>
         <text class="small" id="t-hc-mode${s}" x="880" y="524" text-anchor="middle"></text>
       </g>
