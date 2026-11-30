@@ -107,7 +107,7 @@ let lang = ['en', 'de', 'nl'].includes(q.get('lang')) ? q.get('lang') : 'en';
 if (q.get('embed') === '1') document.body.classList.add('embed');
 let layout = ['default', 'compact', 'wide', 'wall'].includes(q.get('layout')) ? q.get('layout') : 'default';
 let theme = ['auto', 'night', 'contrast'].includes(q.get('theme')) ? q.get('theme') : 'auto';
-const unitKeys = ['auto', 'generic', 'lambda', 'vaillant-small', 'vaillant-medium', 'vaillant-large', 'panasonic', 'panasonic-large', 'viessmann', 'bosch', 'bosch-large', 'bosch_cs8800i', 'bosch_compact', 'bosch_compact-large', 'bosch_square', 'bosch_tall', 'bosch_tall_silent', 'buderus', 'buderus-large', 'buderus_compact', 'buderus_compact-large', 'buderus_tall', 'buderus_tall_indoor', 'buderus_tall_silent', 'saunier', 'samsung', 'wolf', 'kronoterm', 'alpha_innotec', 'stiebel'];
+const unitKeys = ['auto', 'generic', 'lambda', 'vaillant-small', 'vaillant-medium', 'vaillant-large', 'panasonic', 'panasonic-large', 'viessmann', 'bosch', 'bosch-large', 'bosch_cs8800i', 'bosch_compact', 'bosch_compact-large', 'bosch_square', 'bosch_tall', 'bosch_tall_silent', 'buderus', 'buderus-large', 'buderus_compact', 'buderus_compact-large', 'buderus_tall', 'buderus_tall_indoor', 'buderus_tall_silent', 'nefit', 'saunier', 'samsung', 'wolf', 'kronoterm', 'alpha_innotec', 'stiebel'];
 let unit = unitKeys.includes(q.get('unit')) ? q.get('unit') : 'auto';
 let palette = q.get('palette') === 'teal' ? 'teal' : 'default';
 const palettes = { teal: { '--hfc-heat': '#14b8a6', '--hfc-hot': '#e11d48', '--hfc-flow-cold': '#5eead4', '--hfc-flow-hot': '#e11d48', '--hfc-tank-cold': '#6366f1', '--hfc-tank-hot': '#f43f5e', '--hfc-pv': '#eab308' } };

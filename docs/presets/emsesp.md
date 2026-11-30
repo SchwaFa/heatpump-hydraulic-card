@@ -51,4 +51,6 @@ Without a heat output sensor, the heat output is estimated from flow rate × spr
 
 Do not map whole-house PV production, battery power or grid import directly to `pv`, `battery` and `grid`: explicit entities are interpreted as the part of the heat pump's consumption supplied by that source. Leave those overrides empty with `power_sources: auto` to let the card split the mapped heat-pump power by the current Energy-dashboard supply mix. Use `power_sources: manual` only when the mapped source sensors already measure the heat pump's individual shares.
 
+**Outdoor-unit drawing:** the preset draws `bosch` and does not pick a drawing from the device. EMS-ESP gives the boiler device the model text of its product id, and one product id covers several casings: a Nefit EnviLine reports `ProductID:172` with the model "Enviline, Compress 6000AW, Hybrid 3000-7000iAW, SupraEco/Geo 5xx, WLW196i/WSW196i" and the manufacturer Buderus (EMS-ESP 3.8.6, #349). Owners of an EnviLine set `unit_style: nefit`, owners of a Logatherm WLW196i AR `unit_style: buderus_tall`.
+
 The preset draws the hydraulic components, not the casing of an indoor unit. An integrated small buffer is represented by its mapped buffer sensor and the buffer symbol; a vendor-specific indoor-unit enclosure is a separate drawing feature.

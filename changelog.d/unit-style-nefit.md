@@ -1,0 +1,1 @@
+- New outdoor-unit drawing `unit_style: nefit` for the Nefit EnviLine: a tall silver-grey casing under a cap with a dark upper panel and a large fan of five broad blades behind a round grille. It is set by hand; `preset: emsesp` keeps its automatic drawing, because EMS-ESP reports one product id for several casings. Contributed by sebastiaan001.
