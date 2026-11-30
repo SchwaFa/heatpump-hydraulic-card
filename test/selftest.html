@@ -8118,6 +8118,39 @@
       `#524: a mixer, a buffer and normal running keep the circuit's own colour (${JSON.stringify({ mixed, buffered, running })})`);
   }
 
+
+  // 32. unit_style nefit (Nefit EnviLine): only set by hand. EMS-ESP names product id 172 "Enviline, Compress 6000AW, Hybrid
+  // 3000-7000iAW, SupraEco/Geo 5xx, WLW196i/WSW196i" for several casings, so the preset keeps its automatic drawing. The drawing
+  // has five broad sickle blades behind an open grille; the other drawings keep their blades.
+  {
+    const ems = setups.find((s) => s.name === 'Buderus / Bosch');
+    const draw = async (extra, scenario) => {
+      const card = mount({ ...ems.config, ...extra }, hassOf(toStates(ems.states(scenario)), ems.registry)); await wait(20);
+      const sr = card.shadowRoot; const fan = sr.getElementById('fan'); const hub = fan?.querySelector('.hub');
+      const out = { ok: ok(card), unit: card._unitKey(), fans: sr.querySelectorAll('.fan').length, blades: fan?.querySelectorAll('.blade').length || 0,
+        rings: sr.querySelectorAll('.fan .spin-ring').length, fanOn: !!fan?.classList.contains('on'), snowOn: !!sr.getElementById('snow')?.classList.contains('on'),
+        nefit: sr.querySelectorAll('.nef-frame').length, blade: fan?.querySelector('.blade')?.getAttribute('d') || '',
+        centre: hub ? `M${(+hub.getAttribute('cx')).toFixed(1)} ${(+hub.getAttribute('cy')).toFixed(1)}` : '' };
+      card.remove(); return out;
+    };
+    check(HFC_UNIT_STYLES.includes('nefit'), 'nefit is a unit_style');
+    const auto = await draw({}, 'heat');
+    check(auto.ok && auto.unit === 'bosch' && !auto.nefit, `EMS-ESP without unit_style keeps the bosch drawing (${auto.unit})`);
+    for (const scenario of ['heat', 'idle', 'defrost']) {
+      const n = await draw({ unit_style: 'nefit' }, scenario); const b = await draw({}, scenario);
+      check(n.ok && n.unit === 'nefit' && n.nefit === 1 && n.fans === 1 && n.blades === 5 && !n.rings,
+        `nefit ${scenario}: the casing and one fan with five blades behind an open grille (${JSON.stringify(n)})`);
+      check(n.fanOn === b.fanOn && n.snowOn === b.snowOn, `nefit ${scenario}: fan and snowflake follow the same states as the automatic drawing`);
+    }
+    const tall = await draw({ unit_style: 'buderus_tall' }, 'heat'); const nef = await draw({ unit_style: 'nefit' }, 'heat');
+    const startOf = (d) => d.split('C')[0].trim();
+    check(tall.blades === 3 && startOf(tall.blade) === tall.centre && startOf(nef.blade) !== nef.centre,
+      `the broad blades stay with nefit: buderus_tall keeps three blades from the centre (${startOf(tall.blade)} at ${tall.centre}, nefit ${startOf(nef.blade)})`);
+    const label = C._formSchema({ unit_style: 'nefit' }).schema.flatMap(function keys(x) { return x.schema ? x.schema.flatMap(keys) : [x]; })
+      .find((x) => x.name === 'unit_style')?.selector.select.options.find((o) => o.value === 'nefit')?.label;
+    check(label === 'Nefit EnviLine', `the editor lists the drawing as Nefit EnviLine (${label})`);
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';

@@ -54,7 +54,7 @@ Everything on this page can also be set in the card editor, except where it says
 | `brine_pressure_min`, `brine_pressure_crit`, `brine_pressure_max` | Optional brine-pressure thresholds in bar. Below `crit` is critical; below `min` or above `max` is a warning. |
 | `hc_pressure_min`, `hc_pressure_crit`, `hc_pressure_max` | Optional heating-pressure thresholds in bar, with the same warning/critical logic, for `system_pressure` and `hc_pressure`. |
 | `dew_point_margin` | Minimum safe difference between circuit flow and dew point while cooling, in K (default `2`, range 0–10). Below it the cooling label warns about condensation risk. |
-| `unit_style` | Drawing of the outdoor unit: `auto` (default, uses the preset style), `generic`, `lambda`, `viessmann`, `vaillant`, `vaillant_pro`, `saunier`, `bosch`, `panasonic`, `samsung`, `wolf`, `kronoterm`, `alpha_innotec` or `stiebel`. Ground and groundwater sources keep their loop symbol. See [Outdoor-unit style coverage](#outdoor-unit-style-coverage). |
+| `unit_style` | Drawing of the outdoor unit: `auto` (default, uses the preset style), `generic`, `lambda`, `viessmann`, `vaillant`, `vaillant_pro`, `saunier`, `bosch`, `panasonic`, `samsung`, `wolf`, `kronoterm`, `alpha_innotec`, `stiebel` or `nefit`. Ground and groundwater sources keep their loop symbol. See [Outdoor-unit style coverage](#outdoor-unit-style-coverage). |
 | `unit_size` | Vaillant aroTHERM plus class: `small` (3.5 and 5.5 kW, one fan, low), `medium` (7.5 kW, one fan, default) or `large` (10.5 and 12.5 kW, two fans). Panasonic: `medium` (one fan) or `large` (two fans: T-CAP, 12 and 16 kW, H generation from 9 kW); left out, the HeishaMon preset takes it from the model the heat pump reports (`…_main_heat_pump_model`). |
 | `timeline` | `true` shows a strip with the operating mode of the last hours under the schematic (needs the `mode` entity, or the `compressor` and optionally the `valve`, and the Home Assistant history). A mapped `sg_ready` state splits the strip into utility-lock, raised-target and forced-operation periods. |
 | `timeline_hours` | Length of the timeline in hours, 3 to 72 (default 24). |
@@ -369,6 +369,8 @@ Each `unit_style`, the unit its drawing is based on, the brands it covers and wh
 - `kronoterm`: Kronoterm ADAPT, for Kronoterm ADAPT and ADAPT 2 air/water units (louvred front); brine and water units keep the loop symbol. With `preset: kronoterm`.
 - `alpha_innotec`: Alpha Innotec Hybrox, for Alpha Innotec air units with a Luxtronik controller; Novelan, Roth, Siemens, Elco and the other Luxtronik brands share the controller, not the casing. With `preset: luxtronik` (air units).
 - `stiebel`: Stiebel Eltron WPL-A, for Stiebel Eltron WPL-A and comparable Tecalor air units with a WPM controller; LWZ integral units use `generic` (also with `preset: thz`). With `preset: stiebel_isg` (air units).
+
+- `nefit`: Nefit EnviLine, the tall silver-grey casing with a cap, a dark upper panel and a large fan of five broad blades behind a round grille. Set by hand: EMS-ESP reports one product id (172) for the EnviLine, Compress 6000 AW, Hybrid 3000-7000i AW, SupraEco and Logatherm WLW196i/WSW196i, so `preset: emsesp` keeps `bosch`.
 
 These are deliberately simplified original drawings without manufacturer logos. Related brands can share an integration even when their enclosures differ; set `unit_style` explicitly whenever the automatic family drawing does not match the installed unit.
 
