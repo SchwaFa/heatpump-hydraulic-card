@@ -5694,9 +5694,10 @@ class HeatpumpFlowCard extends HTMLElement {
             ${this._pumpName('dhw_pump_name', 398, 164, 'end', 150)}</g>` : ''}
           ${
     // Circulation: hot water leaves the top of the tank for the taps in the house and comes back lower through the pump.
-    P.circLine ? `${pipePair('circ-vl', 'M640 150 H720')}${pipePair('circ-rl', 'M720 210 H640')}
-          <g class="tap" ${de(this._circulationKey())}><circle class="pump" cx="684" cy="210" r="13"/>
-            <g class="impeller" id="impeller-circ" style="transform-origin:684px 210px"><path d="M684 200 L689 210 L679 210Z M684 220 L679 210 L689 210Z" class="imp"/></g>
+    // Both pipes enter the house below its room values, which grow on narrow cards.
+    P.circLine ? `${pipePair('circ-vl', 'M640 214 H720')}${pipePair('circ-rl', 'M720 233 H640')}
+          <g class="tap" ${de(this._circulationKey())}><circle class="pump" cx="684" cy="233" r="11"/>
+            <g class="impeller" id="impeller-circ" style="transform-origin:684px 233px"><path d="M684 224 L688.5 233 L679.5 233Z M684 242 L679.5 233 L688.5 233Z" class="imp"/></g>
             ${this._pumpName('circulation_pump_name', 650, 78, 'start', 150)}</g>` : ''}
           ${pipePair('vl-buf', 'M420 268 V338 Q420 360 442 360 H520', P.dhw && !P.station)}`}
           ${P.buffer ? '' : P.series ? this._seriesSvg() : `${pipePair('byp-vl', 'M520 360 H640')}${pipePair('byp-rl', 'M640 495 H520')}`}
