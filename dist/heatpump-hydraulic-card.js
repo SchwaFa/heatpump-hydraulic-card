@@ -5698,7 +5698,7 @@ class HeatpumpFlowCard extends HTMLElement {
     P.circLine ? `${pipePair('circ-vl', 'M640 214 H720')}${pipePair('circ-rl', 'M720 233 H640')}
           <g class="tap" ${de(this._circulationKey())}><circle class="pump" cx="684" cy="233" r="11"/>
             <g class="impeller" id="impeller-circ" style="transform-origin:684px 233px"><path d="M684 224 L688.5 233 L679.5 233Z M684 242 L679.5 233 L688.5 233Z" class="imp"/></g>
-            ${this._pumpName('circulation_pump_name', 672, 256, 'start', 150)}</g>` : ''}
+            ${this._pumpName('circulation_pump_name', 672, 256, 'start', 150, ' data-avoid="t-outdoor" data-alt="672 start fit"')}</g>` : ''}
           ${pipePair('vl-buf', 'M420 268 V338 Q420 360 442 360 H520', P.dhw && !P.station)}`}
           ${P.buffer ? '' : P.series ? this._seriesSvg() : `${pipePair('byp-vl', 'M520 360 H640')}${pipePair('byp-rl', 'M640 495 H520')}`}
           ${showHc ? Array.from({ length: this._hcCount }, (_, n) => this._circuitSvg(n + 1)
@@ -7085,9 +7085,9 @@ class HeatpumpFlowCard extends HTMLElement {
   get _sourceType() { return this._config?.source_type || this._presetDefaults().source_type || 'air'; }
   // Name near a pump: the configured name (a model, a terminal such as MA1); without one the pump stays unnamed. The circuit pump's
   // name stands below the circuit flow label and ends before a mixer's bypass; the circulation pump's below the house.
-  _pumpName(key, x, y, anchor = 'middle', fit = 100) {
+  _pumpName(key, x, y, anchor = 'middle', fit = 100, layout = '') {
     const own = this._config[key];
-    return own ? `<text class="pump-name" x="${x}" y="${y}" text-anchor="${anchor}" data-fit="${fit}">${this._esc(own)}</text>` : '';
+    return own ? `<text class="pump-name" x="${x}" y="${y}" text-anchor="${anchor}" data-fit="${fit}"${layout}>${this._esc(own)}</text>` : '';
   }
   _circuitPump(n) { return !(n === 1 && this._hcCount === 1 && this._primaryPump() && !this._parts.buffer && (!this._e.hc_pump || this._sharedPump())); }
 
