@@ -231,6 +231,9 @@
     const count = config.hc_count || 1;
     out.hc_name = 'Fußbodenheizung Erdgeschoss';
     for (let n = 2; n <= count; n++) out[`hc${n}_name`] = `Heizkörper Obergeschoss ${n}`;
+    // Long pump names (#493) under every pump that is drawn, with the charging pump on the hot-water flow.
+    out.dhw_pump = true;
+    for (const key of HFC_PUMP_NAMES) out[key] = 'Wilo Yonos PARA RS 25/7.5 RKC';
     return out;
   };
   // Waits until the schematic stops changing (cheaper than `settled`, for cases that are only checked, not recorded).
