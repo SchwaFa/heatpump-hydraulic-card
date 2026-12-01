@@ -32,6 +32,7 @@
         "custom_components/bosch_buderus_heating/heat_generator_models.json",
         "custom_components/bosch_buderus_heating/heat_generator_sensor.py",
         "custom_components/bosch_buderus_heating/heat_generator.py",
+        "docs/schemas/heat-generator-sensor.v1.json",
         "custom_components/bosch_buderus_heating/observations.py",
         "custom_components/bosch_buderus_heating/strings.json",
         "custom_components/bosch_buderus_heating/translations/en.json",
