@@ -241,9 +241,7 @@ const HFC_PRESETS = {
         mode,
         status: r('heatSources:hs1:refrigerant:status'),
         // Controller signals (`local_only:signals:<signal>`) follow the gateway's signal list; the resource paths stay the base.
-        // An iCom heat pump reports neither a compressor status nor a speed: there its modulation above 0 % is the running state (#467).
-        compressor: s('local_only:signals:SRC.CUHP.HMI.CompressorActive') || r('heatSources:hs1:refrigerant:compressorActualSpeed')
-          || (mode ? undefined : modulation),
+        compressor: s('local_only:signals:SRC.CUHP.HMI.CompressorActive') || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
         valve: s('local_only:signals:SRC.CUHP.HP1.DHWValve'),
         power: compressorPower ? { sum: [compressorPower, heaterPower] } : undefined,
         // Despite its name the compressor's heat output, not its electric power (it matches the heat meter).
@@ -274,7 +272,9 @@ const HFC_PRESETS = {
         system_pressure: s('gateway:system_pressure', 'heatSources:systemPressure'),
         room: r(`${hc}:roomtemperature`),
         room_target: r(`${hc}:currentRoomSetpoint`),
-        compressor_speed: modulation || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
+        // An iCom heat pump (no compressor or refrigerant circuit status, #467) gets no running state: its gateway reports a
+        // modulation of 0 % also while the heat pump runs, and the card would take it as the speed that delimits the runs.
+        compressor_speed: mode ? modulation || r('heatSources:hs1:refrigerant:compressorActualSpeed') : undefined,
         hot_gas: r('heatSources:hs1:refrigerant:hotGasTemp'),
         suction_temp: r('heatSources:hs1:refrigerant:suctionGasTemp'),
         liquid_temp: r('heatSources:hs1:refrigerant:liquidPipeHeatingTemp'),

@@ -2294,8 +2294,8 @@
     check(r.ready && r.entities.flow === idOf(f, 'gateway:supply_temperature') && r.entities.outdoor === idOf(f, 'gateway:outdoor_temperature')
       && r.entities.dhw_top === idOf(f, 'gateway:hot_water_temperature') && r.entities.model === idOf(f, 'heat_generator'),
       'Home Comfort a heat pump is recognised by the heat generator sensor alone (plant_kind heat_pump, contract 1)');
-    check(!r.entities.mode && !r.entities.status && r.entities.compressor === idOf(f, 'gateway:modulation'),
-      'the heat generator sensor gives no running state of its own; on iCom the modulation does (#467)');
+    check(!r.entities.mode && !r.entities.status && !r.entities.compressor && !r.entities.compressor_speed,
+      'the heat generator sensor gives no running state; on iCom the modulation is not taken either, it reads 0 % while running (#467)');
     check(C.getStubConfig(hassFor(f)).preset === 'bosch_buderus_heating', 'a new card for such a gateway gets the preset');
     check(C.getStubConfig(compact(generatorTk(icom()))).preset === 'bosch_buderus_heating', 'the preset is offered from the compact registry by the heat generator sensor');
     check(C.getStubConfig(compact(icom())).preset !== 'bosch_buderus_heating', 'the compact registry needs the translation key of the heat generator sensor');
@@ -2351,8 +2351,8 @@
     check(rr.ready && Object.entries(r.entities).every(([k, v]) => [].concat(rr.entities[k])[0] === [].concat(v)[0].replace(/^(\w+)\./, '$1.renamed_')),
       'renamed entity ids map the same resources');
 
-    // The iCom part (#467), as the gateway in #467 reports it: no live power and no compressor speed, the running state from the
-    // modulation, the electric heater from its status, and the energy as period values instead of counters.
+    // The iCom part (#467), as the gateway in #467 reports it: no live power and no compressor speed, a modulation that stays at
+    // 0 % while the heat pump runs (so no running state), the electric heater from its status, and the energy as period values.
     const withLocal = (...keys) => keys.flatMap((key) => [key, `local_only:${key}`]);
     const real = (modulation = 42, heater = 'off') => {
       const g = drop(icom(), ...withLocal('heatSources:compressor:powerElecActual', 'heatSources:eHeater:powerElecActual',
@@ -2375,8 +2375,8 @@
       return g;
     };
     const g = real(); const gr = resolve(g); const recId = (key) => idOf(g, `recordings:heatSources:total:energyMonitoring:${key}`);
-    check(gr.ready && !gr.entities.mode && gr.entities.compressor === idOf(g, 'gateway:modulation') && !gr.entities.power,
-      'Home Comfort iCom: the modulation is the running state, no power is mapped');
+    check(gr.ready && !gr.entities.mode && !gr.entities.compressor && !gr.entities.compressor_speed && !gr.entities.power,
+      'Home Comfort iCom: no running state from the modulation, no speed, no power');
     check(gr.entities.heater === idOf(g, 'heatSources:Source:eHeater:status') && HFC_PRESETS.bosch_buderus_heating.heater_off.includes('off'),
       'Home Comfort iCom: the electric heater from its status, off means off');
     check(gr.tiles.energy.month === recId('electricity:current_month') && gr.tiles.energy.last_month === recId('electricity:previous_month')
@@ -2387,15 +2387,18 @@
       'Home Comfort iCom: heat, electric heater and environmental energy from the period values');
     check(!Object.values(gr.tiles).some((t) => Object.values(t || {}).some((id) => /previous_year|consumedEnergy|:compressor:/.test(g.registry[id]?.unique_id || ''))),
       'Home Comfort iCom: last year, the energy consumed and the compressor alone are not taken');
-    // On the card: running while the modulation is above 0, the heater on while its status names what it heats, the COP of a period
-    // from heat and electricity, and the default tiles of yesterday in place of today's.
+    // On the card: no run signal, the heater on while its status names what it heats, the COP of a period from heat and
+    // electricity, and the default tiles of yesterday in place of today's.
     const cardOf = async (fixture, extra = {}) => {
       const c = mount({ preset: 'bosch_buderus_heating', power_sources: 'manual', ...extra }, hassFor(fixture)); await wait(20);
-      const out = { heater: c._level('heater'), cop: c._tileSource('cop_total', 'month'), tiles: c._tileList() };
+      const ids = c._timelineIds();
+      const out = { heater: c._level('heater'), cop: c._tileSource('cop_total', 'month'), tiles: c._tileList(),
+        runs: JSON.stringify(ids || null).includes(idOf(fixture, 'gateway:modulation')) };
       c.remove(); return out;
     };
     let o = await cardOf(real(42, 'dhw'));
     check(o.heater === 1 && !!o.cop?.ratio, `Home Comfort iCom: heater on while it heats, COP of the month from the period values (${o.heater}, ${JSON.stringify(o.cop)})`);
+    check(!o.runs, 'Home Comfort iCom: the modulation does not delimit the runs of the timeline');
     check(JSON.stringify(o.tiles.slice(0, 3)) === JSON.stringify(['cop_total:yesterday', 'energy:yesterday', 'heat:yesterday']),
       `Home Comfort iCom: the default tiles take yesterday where today has no source (${JSON.stringify(o.tiles)})`);
     o = await cardOf(real(0, 'off'));
