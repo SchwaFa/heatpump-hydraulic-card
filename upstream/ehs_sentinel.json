@@ -1,9 +1,10 @@
 {
   "preset": "ehs_sentinel",
   "reviewed": {
-    "date": "2026-11-17",
-    "version": "v2.2.2",
-    "note": "Built from the NASA repository and the entity naming (sensor.py, message_processor._normalize_name, coordinator.device_info) of v2.2.2, checked against the installation and cross-match of #403."
+    "date": "2026-12-02",
+    "at": "2026-12-02T11:33:54Z",
+    "version": "v2.2.5",
+    "note": "v2.2.3: NASA_OUTDOOR_MAINEEV1-5 are sensors instead of numbers, which the preset expects, so eev maps now; v2.2.4 target flow None instead of 0 at start; v2.2.5 address class fix (#536)."
   },
   "unmapped": {
     "hc_flow": "The NASA bus reports the water outlet of the indoor unit; a zone outlet (0x42D8) exists only with a mixing kit and is not mapped.",

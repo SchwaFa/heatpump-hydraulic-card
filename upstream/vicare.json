@@ -1,9 +1,10 @@
 {
   "preset": "vicare",
   "reviewed": {
-    "date": "2026-11-17",
+    "date": "2026-12-02",
+    "at": "2026-12-02T11:33:48Z",
     "version": null,
-    "note": "HA dev to c44bb0c checked: heat production sensors (heat_production_current, heat_production_heating_today, heat_production_dhw_today, core #192458) now mapped as heat and the heat tiles for today; renamed PyViCare program temperature getters (internal), battery states and Vitoset water softener sensors. No key the preset uses changed."
+    "note": "core 47f6ca9, 44b9602, 3263178 add sensors only (internal pumps, DHW legionella protection, boiler target temperature); the keys of the preset are unchanged (#544). The internal pump sensors are candidates for the pumps in 0.22."
   },
   "unmapped": {
     "hc_return": "ViCare has no return temperature per heating circuit; return_temperature belongs to the heat generator.",
