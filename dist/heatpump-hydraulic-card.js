@@ -42,9 +42,19 @@ const HFC_SCRIPT_URL = (() => {
 //   defaults(entities, hass)   → { unit_style, unit_size, buffer, primary_pump, source_type, condenser, dhw_type } the installation
 //                                reports; the card configuration wins
 // ctx.key(platform, domain, translation_key) finds entities via the entity registry (language-independent),
-// ctx.match(regex, platform) finds the first entity id matching a pattern, ctx.state(entity_id) reads a current state.
+// ctx.match(regex, platform) finds the first entity id matching a pattern, ctx.state(entity_id) reads a current state,
+// ctx.attr(entity_id, name) one attribute of it.
 // PointT uses stable resource keys in unique_id; entity ids can be translated or renamed.
 // Keep gateway identifiers inside the resolver, never in the saved preset prefix or diagnostic report.
+// Home Comfort 0.9.3 and newer: the attributes of the heat generator sensor are a versioned interface for cards
+// (contract_version, docs/schemas/heat-generator-sensor.v1.json of the integration). From contract 1 on, plant_kind says what the
+// plant is (heat_pump, hybrid, boiler, ventilation, none or null), also while the sensor's state is unknown. A heat pump or a hybrid
+// system counts; a cascade does not, as its gateway totals cannot be assigned to one heat pump (see the cascade rule below).
+function hfcPointTHeatPump(ctx, id) {
+  const version = ctx.attr(id, 'contract_version');
+  return typeof version === 'number' && version >= 1 && ['heat_pump', 'hybrid'].includes(ctx.attr(id, 'plant_kind'))
+    && ctx.attr(id, 'cascade') !== true;
+}
 function hfcPointT(ctx) {
   if ('_pointt' in ctx) return ctx._pointt;
   ctx._pointt = null;
@@ -59,14 +69,19 @@ function hfcPointT(ctx) {
   // A reading only the local access provides has the key `local_only:<resource path>` (Home Comfort 0.9.0); a reading the
   // cloud offers keeps the resource key. `plain` compares both forms of the same resource.
   const plain = (key) => key.replace(/^local_only:/, '');
-  const anchored = (test) => [...new Set(rows.filter((e) => selected.has(e.gateway) && e.id.startsWith('sensor.') && test(plain(e.key)))
+  const anchored = (test) => [...new Set(rows.filter((e) => selected.has(e.gateway) && e.id.startsWith('sensor.') && test(plain(e.key), e.id))
     .map((e) => e.gateway))];
   // The cloud's compressor status marks a heat pump. A gateway with the local access alone has no such resource; there the
   // heat pump type or the refrigerant circuit status of its heat source does. The second anchor only applies when no
   // gateway reports a compressor status, so a cloud installation resolves as before.
   const byStatus = anchored((key) => key === 'heatSources:compressor:status');
-  const gateways = byStatus.length ? byStatus
+  const byResource = byStatus.length ? byStatus
     : anchored((key) => /^heatSources:hs[^:]+:(?:heatPumpType|refrigerant:status)$/.test(key));
+  // A gateway that reports none of these resources (an iCom heat pump, #467) is recognised by the plant kind of its heat
+  // generator sensor (hfcPointTHeatPump). This third anchor only applies when neither of the first two finds a gateway, so
+  // installations that resolve today, also with an integration before that sensor's interface, resolve exactly as before.
+  const gateways = byResource.length ? byResource
+    : anchored((key, id) => key === 'heat_generator' && hfcPointTHeatPump(ctx, id));
   // An explicit device is required when several gateways report a compressor.
   if (gateways.length !== 1 || ctx.idx.hp !== 1) return null;
   const own = rows.filter((e) => e.gateway === gateways[0]);
@@ -193,8 +208,12 @@ const HFC_PRESETS = {
     entity_registry: true,
     // The compact registry suffices to offer this preset in a new card. Resource mappings
     // wait for the full local registry, loaded only when this preset is selected.
+    // The heat generator sensor of a heat pump or hybrid system counts as well (hfcPointTHeatPump), for gateways without those.
     detect: (ctx) => hfcPointT(ctx) || ['compressor_status', 'heat_pump_type', 'refrigerant_status']
-      .some((tk) => ctx.key('bosch_buderus_heating', 'sensor', tk)) ? '' : undefined,
+      .some((tk) => ctx.key('bosch_buderus_heating', 'sensor', tk))
+      || ctx.ids.some((id) => id.startsWith('sensor.') && ctx.registry[id]?.platform === 'bosch_buderus_heating'
+        && ctx.registry[id].translation_key === 'heat_generator' && !ctx.registry[id].disabled_by
+        && (!ctx.device || ctx.registry[id].device_id === ctx.device) && hfcPointTHeatPump(ctx, id)) ? '' : undefined,
     ready: (ctx) => !!hfcPointT(ctx),
     // A new card shows the further heating circuits the gateway reports (hc_count); a card configuration with hc_count wins.
     auto_circuits: true,
@@ -3700,6 +3719,8 @@ class HeatpumpFlowCard extends HTMLElement {
       match: (re, platform) => ids.find((e) => re.test(e) && (!reg[e] || !platform || reg[e].platform === platform) && onDevice(e)),
       state: (id) => states[id]?.state,
       unit: (id) => states[id]?.attributes?.unit_of_measurement,
+      // One attribute of an entity's current state.
+      attr: (id, name) => states[id]?.attributes?.[name],
       // The device of an entity (model, name), as far as Home Assistant shows it.
       deviceOf: (id) => hass?.devices?.[reg[id]?.device_id],
     };

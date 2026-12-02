@@ -2268,6 +2268,89 @@
     check((await show(cloudSetup, { hc_count: 1 })).ok && (await show(cloudSetup, { hc_count: 2 })).ok, 'hc_count in the configuration works as before');
   }
 
+  // Home Comfort 0.9.3: the heat generator sensor's interface (contract_version, plant_kind) anchors a heat pump whose gateway
+  // reports no compressor status, heat pump type or refrigerant circuit status (an iCom heat pump, #467, #487). The resources stay
+  // the first anchors; the sensor counts only for a heat pump or a hybrid system of contract 1 or later.
+  {
+    const cfg = { preset: 'bosch_buderus_heating', power_sources: 'manual', tiles: [] };
+    const contract = (attributes = {}) => ({ state: 'unknown', attributes: { friendly_name: 'Heat generator', heat_generators: [], source: null,
+      outdoor_unit: null, table_version: 1, known: false, heat_source_type: null, contract_version: 1, state_basis: null,
+      plant_kind: 'heat_pump', plant_kind_evidence: ['reported_heat_source_type'], fuel: null, cascade: false, components: [],
+      components_source: null, components_table_version: null, heat_pump_type: null, ...attributes } });
+    const keyOf = (f, id) => f.registry[id].unique_id.slice(f.registry[id].unique_id.indexOf(':') + 1);
+    const idOf = (f, key, domain = 'sensor') => Object.keys(f.registry).find((id) => id.startsWith(`${domain}.`) && keyOf(f, id) === key);
+    const drop = (f, ...keys) => { keys.forEach((key) => { const id = idOf(f, key); delete f.states[id]; delete f.registry[id]; }); return f; };
+    // The cloud alone without the three resources the preset anchored on so far, with the heat generator sensor of contract 1.
+    const icom = (attributes, gateway = 'demo-icom', suffix = '') => drop(pointtSetup('heat', gateway, suffix, 'cloud', contract(attributes)),
+      'heatSources:compressor:status', 'heatSources:hs1:heatPumpType');
+    const hassFor = (f) => hassOf(toStates(f.states), f.registry);
+    const resolve = (f, extra = {}) => C._resolve({ ...cfg, ...extra }, hassFor(f));
+    const compact = (f) => hassOf(toStates(f.states), Object.fromEntries(Object.entries(f.registry).map(([id, { unique_id, ...e }]) => [id, e])));
+    const generatorTk = (f) => { f.registry[idOf(f, 'heat_generator')].translation_key = 'heat_generator'; return f; };
+
+    const f = icom(); const r = resolve(f);
+    check(!['compressor_status', 'heat_pump_type', 'refrigerant_status'].some((tk) => Object.values(f.registry).some((e) => e.translation_key === tk))
+      && !Object.values(f.registry).some((e) => /:(?:compressor:status|heatPumpType|refrigerant:status)$/.test(e.unique_id)), 'the iCom fixture has none of the earlier anchors');
+    check(r.ready && r.entities.flow === idOf(f, 'gateway:supply_temperature') && r.entities.outdoor === idOf(f, 'gateway:outdoor_temperature')
+      && r.entities.dhw_top === idOf(f, 'gateway:hot_water_temperature') && r.entities.model === idOf(f, 'heat_generator'),
+      'Home Comfort a heat pump is recognised by the heat generator sensor alone (plant_kind heat_pump, contract 1)');
+    check(!r.entities.mode && !r.entities.status && !r.entities.compressor, 'the heat generator sensor gives no running state of its own');
+    check(C.getStubConfig(hassFor(f)).preset === 'bosch_buderus_heating', 'a new card for such a gateway gets the preset');
+    check(C.getStubConfig(compact(generatorTk(icom()))).preset === 'bosch_buderus_heating', 'the preset is offered from the compact registry by the heat generator sensor');
+    check(C.getStubConfig(compact(icom())).preset !== 'bosch_buderus_heating', 'the compact registry needs the translation key of the heat generator sensor');
+    check(resolve(icom({ plant_kind: 'hybrid' })).ready, 'plant_kind hybrid anchors as well');
+    check(resolve(icom({ contract_version: 2 })).ready, 'a later contract version anchors as well');
+    for (const kind of ['boiler', 'ventilation', 'none', null, undefined, 'heatpump']) {
+      check(!resolve(icom({ plant_kind: kind })).ready, `plant_kind ${kind} is no heat pump anchor`);
+      const stub = C.getStubConfig(compact(generatorTk(icom({ plant_kind: kind }))));
+      check(stub.preset !== 'bosch_buderus_heating', `plant_kind ${kind} does not offer the preset from the compact registry`);
+    }
+    for (const version of [undefined, null, 0, '1', true]) {
+      check(!resolve(icom({ contract_version: version })).ready, `contract_version ${JSON.stringify(version) ?? 'missing'} is no anchor`);
+    }
+    const before = icom(); delete before.states[idOf(before, 'heat_generator')].attributes.contract_version;
+    check(!resolve(before).ready, 'a heat generator sensor of an integration before the interface (no contract_version) is no anchor');
+    check(!resolve(icom({ cascade: true })).ready, 'a reported cascade needs manual mappings, as with the resource anchors');
+    const disabled = icom(); disabled.registry[idOf(disabled, 'heat_generator')].disabled_by = 'user';
+    check(!resolve(disabled).ready, 'a disabled heat generator sensor is no anchor');
+    const gone = icom(); gone.states[idOf(gone, 'heat_generator')] = { state: 'unavailable', attributes: {} };
+    check(!resolve(gone).ready, 'an unavailable heat generator sensor without attributes is no anchor');
+    check(resolve(icom({ state_basis: 'component_type' })).ready && resolve(icom()).ready, 'the anchor does not depend on the state of the sensor');
+
+    // Installations that resolve today resolve exactly as before, with or without the sensor.
+    const cloud = pointtSetup('heat'); const cloudResult = resolve(cloud);
+    const withSensor = pointtSetup('heat', 'demo-pointt', '', 'cloud', contract({ plant_kind: 'boiler' }));
+    const withResult = resolve(withSensor);
+    check(cloudResult.ready && withResult.ready && cloudResult.entities.mode === idOf(cloud, 'heatSources:compressor:status'),
+      'Home Comfort without the heat generator sensor the compressor status still anchors');
+    check(JSON.stringify(Object.keys(withResult.entities).filter((k) => k !== 'model').map((k) => [k, keyOf(withSensor, [].concat(withResult.entities[k])[0])]))
+      === JSON.stringify(Object.keys(cloudResult.entities).map((k) => [k, keyOf(cloud, [].concat(cloudResult.entities[k])[0])])),
+      'a heat generator sensor that names no heat pump changes nothing where a resource anchors');
+    const local = pointtSetup('heat', 'demo-pointt', '', 'local');
+    check(resolve(local).ready && resolve(local).entities.mode === idOf(local, 'local_only:heatSources:hs1:refrigerant:status'),
+      'the local access alone still anchors on the refrigerant circuit status');
+    // Several gateways: a resource anchor keeps its gateway as before; the gateway of the sensor alone only when its device is selected.
+    const other = pointtSetup('heat', 'cloud-gateway', 'cloud_'); const second = icom(undefined, 'icom-gateway', 'icom_');
+    const pair = { states: { ...other.states, ...second.states }, registry: { ...other.registry, ...second.registry } };
+    const unselected = resolve(pair);
+    check(unselected.ready && Object.values(unselected.entities).flat().every((id) => id.includes('cloud_')), 'a compressor status still selects its gateway next to an iCom gateway');
+    const chosen = resolve(pair, { device: 'device-icom-gateway' });
+    check(chosen.ready && Object.values(chosen.entities).flat().every((id) => id.includes('icom_')), 'a selected iCom gateway resolves by its heat generator sensor');
+    const twoIcom = icom(undefined, 'icom-a', 'a_'); const icomB = icom(undefined, 'icom-b', 'b_');
+    const both = { states: { ...twoIcom.states, ...icomB.states }, registry: { ...twoIcom.registry, ...icomB.registry } };
+    check(!resolve(both).ready && resolve(both, { device: 'device-icom-b' }).ready, 'two iCom gateways require the device selection');
+
+    // Entity ids that follow new names (Home Comfort 0.9.3): the unique ids stay, so the preset maps the same resources.
+    const renamed = { states: {}, registry: {} };
+    Object.keys(f.registry).forEach((id) => {
+      const to = id.replace(/^(\w+)\./, '$1.renamed_');
+      renamed.states[to] = f.states[id]; renamed.registry[to] = f.registry[id];
+    });
+    const rr = resolve(renamed);
+    check(rr.ready && Object.entries(r.entities).every(([k, v]) => [].concat(rr.entities[k])[0] === [].concat(v)[0].replace(/^(\w+)\./, '$1.renamed_')),
+      'renamed entity ids map the same resources');
+  }
+
   // Home Comfort 0.9.1: the outdoor-unit drawing, the buffer cylinder and the primary pump from the heat generator sensor; the
   // operating settings of the circuit and the DHW circuit; the DHW heater, circulation and SG Ready signals.
   {
