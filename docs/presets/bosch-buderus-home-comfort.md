@@ -119,6 +119,20 @@ A gateway that reports none of these three resources, for example an iCom heat p
 
 The sensor only says what the plant is; it gives no running state. On an iCom heat pump the preset therefore maps what the gateway reports under the resource keys above (temperatures, hot water, modulation; starts and working time as detail lines) and leaves the operating state empty.
 
+### iCom heat pumps
+
+An iCom gateway reports no compressor status, no compressor speed and no live electric power (`/heatSources/compressor/powerElecActual` and `/heatSources/eHeater/powerElecActual` answer 404 there, #467). Where neither the compressor status nor the refrigerant circuit status exists, the preset therefore takes:
+
+- the running state from the modulation (*Actual modulation*, above 0 % = running);
+- the electric heater from its status (*Auxiliary heater status*: `off`, or what it heats, such as `heating` or `dhw`, which counts as on);
+- the energy tiles from the period values of the energy monitoring (Home Comfort 0.9.3): *Total – Heat produced*, *Total – Electricity* (compressor plus electric heater), *Total – Electric heater electricity* and *Total – Environmental energy* for yesterday, this month, last month and this year; the COP of these periods follows from heat and electricity. The previous year has no period in the card. *Total – Energy consumed* is not taken, as the integration keeps it apart from the electricity. Without counters the default tiles show yesterday instead of today.
+
+The card shows no power, no live COP and no PV / battery / grid split on such a gateway. These rules apply only where the gateway reports no compressor or refrigerant circuit status, so a cloud or local heat pump keeps its mapping. The period values were confirmed against the Bosch app on a Compress 6000 AWM in #467; this mapping is checked with the automated tests and synthetic data.
+
+### Entity ids after Home Comfort 0.9.3
+
+Integration 0.9.3 moved many entity ids once to its new names (for example `…_hc_1_boost` to `…_heating_circuit_1_boost`), and lists each change in the repair notice `entity_ids_renamed`. The preset does not depend on entity ids, so it keeps its mapping. A card configuration that names entities by hand (`entities`, `controls`, `details`, tiles, actions) needs the new ids; Home Assistant does not update dashboards.
+
 Only this preset requests `config/entity_registry/list`. The card and editor share the request within the same Home Assistant connection. The result is refreshed when the frontend entity registry changes; ordinary state updates do not repeat it. This adds no requests to the cloud or the gateway. Gateway identifiers stay in the local resolver and are not written into the card configuration or its diagnostic report.
 
 For state updates, the card and editor share a cache of this integration's enabled entity ids. They check whether those states are present without enumerating every state in Home Assistant. Added or removed entities, renamed entities and changed registry metadata refresh the mappings, including when the number of available entities stays the same.
