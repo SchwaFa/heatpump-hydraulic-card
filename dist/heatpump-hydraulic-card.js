@@ -5693,9 +5693,11 @@ class HeatpumpFlowCard extends HTMLElement {
             <g class="impeller" id="impeller-dhw" style="transform-origin:420px 160px"><path d="M420 148 L426 160 L414 160Z M420 172 L414 160 L426 160Z" class="imp"/></g>
             ${this._pumpName('dhw_pump_name', 398, 164, 'end', 150)}</g>` : ''}
           ${
-    // Circulation: hot water leaves the top of the tank for the taps in the house and comes back lower through the pump.
-    // Both pipes enter the house below its room values, which grow on narrow cards.
-    P.circLine ? `${pipePair('circ-vl', 'M640 214 H720')}${pipePair('circ-rl', 'M720 233 H640')}
+    // Circulation: hot water leaves the top of the tank, level with the charging flow on the left, for the taps in the house and
+    // comes back low through the pump. A solar loop occupies the right side of the tank below the top, so with it the flow
+    // leaves just above the return. Both pipes enter the house below its room values, which grow on narrow cards. The return
+    // meets the rounded bottom corner of the tank, so it runs on under the tank, which is drawn later and covers its end.
+    P.circLine ? `${pipePair('circ-vl', P.solar ? 'M640 214 H720' : 'M640 80 H690 Q700 80 700 90 V204 Q700 214 710 214 H720')}${pipePair('circ-rl', 'M720 233 H614')}
           <g class="tap" ${de(this._circulationKey())}><circle class="pump" cx="684" cy="233" r="11"/>
             <g class="impeller" id="impeller-circ" style="transform-origin:684px 233px"><path d="M684 224 L688.5 233 L679.5 233Z M684 242 L679.5 233 L688.5 233Z" class="imp"/></g>
             ${this._pumpName('circulation_pump_name', 672, this._houseRows() ? 276 : 256, 'start', 150, ' data-avoid="t-outdoor" data-alt="672 start fit"')}</g>` : ''}
