@@ -723,10 +723,26 @@ const HFC_PRESETS = {
     },
     // Daily energy per device and mode ("Consumed Electrical Energy Heating", "Heat Generated Domestic Hot Water" …), of the
     // heat pump before the hydraulic station, as for `power`.
+    // myPyllant numbers these sensors by their position in the API data (unique id `…_<da_index>_<de_index>`) and names them from the
+    // current data. When that order changes, an entity id keeps the old name and shows another sensor: on the installation in #502
+    // `…_heat_generated_domestic_hot_water` is named "Earned Environment Energy Heating" and the hot-water heat moved to `…_2`.
+    // So the name decides; the entity id is the fallback for a sensor without a name, never for one named otherwise.
     tiles: (p, i, ctx) => {
-      const find = HFC_PRESETS.vaillant.find(p, ctx);
       const hp = HFC_PRESETS.vaillant.hpDevice(p, ctx) ?? '\\d+';
-      const d = (suffix) => find('sensor', `device_${hp}_(?!hydraulic_station)[^.]*_${suffix}`) || find('sensor', `device_\\d+.*_${suffix}`);
+      const prefixes = [p, ...(HFC_PRESETS.vaillant.oneHome(ctx) ? ['[^.]+'] : [])];
+      const mine = (re) => ctx.ids.filter((id) => re.test(id) && (!ctx.registry[id] || ctx.registry[id].platform === 'mypyllant')
+        && (!ctx.device || ctx.registry[id]?.device_id === ctx.device));
+      const pick = (device, suffix) => {
+        const want = suffix.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+        const named = (id) => { const n = ctx.registry[id]?.name || ctx.friendlyName(id); return n ? n === want || n.endsWith(` ${want}`) : undefined; };
+        for (const pre of prefixes) {
+          const hit = mine(new RegExp(`^sensor\\.${pre}_${device}$`)).find((id) => named(id) === true)
+            || mine(new RegExp(`^sensor\\.${pre}_${device}_${suffix}(?:_\\d+)?$`)).find((id) => named(id) !== false);
+          if (hit) return hit;
+        }
+        return undefined;
+      };
+      const d = (suffix) => pick(`device_${hp}_(?!hydraulic_station)[^.]*`, suffix) || pick('device_\\d+[^.]*', suffix);
       const counters = HFC_PRESETS.vaillant.counters(p, ctx);
       return {
         energy_heating: { today: d('consumed_electrical_energy_heating') }, energy_dhw: { today: d('consumed_electrical_energy_domestic_hot_water') },
@@ -3721,6 +3737,7 @@ class HeatpumpFlowCard extends HTMLElement {
       unit: (id) => states[id]?.attributes?.unit_of_measurement,
       // One attribute of an entity's current state.
       attr: (id, name) => states[id]?.attributes?.[name],
+      friendlyName: (id) => states[id]?.attributes?.friendly_name,
       // The device of an entity (model, name), as far as Home Assistant shows it.
       deviceOf: (id) => hass?.devices?.[reg[id]?.device_id],
     };
@@ -4549,8 +4566,10 @@ class HeatpumpFlowCard extends HTMLElement {
     try { found = typeof r.preset?.defaults === 'function' ? r.preset.defaults(r.entities, hass) || {} : {}; } catch (err) { found = {}; }
     const stored = HeatpumpFlowCard._storageOf(config, found);
     const foundBuffer = typeof config.buffer !== 'boolean' && stored.storage !== 'combined' && !config.series_buffer && found.buffer === true;
+    // A buffer from entities, as the card draws it: only an entity that exists counts, not a mapped id that is not found (#502).
+    const bufferEntities = ['buffer_top', 'buffer_mode'].some((k) => r.entities[k] && hass.states[r.entities[k]]);
     const sharedPump = !!r.preset?.shared_pump && hfcHcCount(config) === 1 && !!r.entities.hc_pump && (ownPump === undefined || ownPump === null)
-      && stored.storage !== 'combined' && config.buffer !== true && !foundBuffer && !['buffer_top', 'buffer_mode'].some((k) => r.entities[k]);
+      && stored.storage !== 'combined' && config.buffer !== true && !foundBuffer && !bufferEntities;
     // Power sources (#357): each PV, battery and grid source of the Energy dashboard with its power sensor and value. A source
     // without a power sensor makes its share the remainder, and a battery with the opposite sign moves its share to PV.
     const energyLines = (() => {
@@ -4601,7 +4620,7 @@ class HeatpumpFlowCard extends HTMLElement {
       `Source type: ${config.source_type || (found.source_type ? `${found.source_type}, read from the installation` : 'air')}`,
       `Heating circuits: ${hfcHcCount(config)}`,
       // The hydraulic options decide what the schematic draws, so a report of a storage or flow problem needs them.
-      `Storage: ${stored.storage} · hot water: ${stored.dhw}${stored.condenser === 'tank' ? ` · condenser: tank${config.condenser ? '' : ', read from the installation'}` : ''} · parallel buffer: ${stored.storage === 'combined' ? 'combined storage' : config.buffer ? 'yes, configured' : foundBuffer ? 'yes, from the heat generator' : ['buffer_top', 'buffer_mode'].some((k) => r.entities[k]) ? 'yes, from entities' : 'no'} · series buffer: ${config.series_buffer ? (config.series_bypass === false ? 'yes, no bypass valve' : 'yes') : 'no'} · primary pump: ${sharedPump && config.primary_pump !== false ? 'yes, the circuit pump of the preset (one circuit, no buffer)' : stored.condenser !== 'tank' && (config.primary_pump ?? ((!!r.preset?.primary_pump && found.primary_pump !== false) || found.primary_pump === true)) ? 'yes' : 'no'}`,
+      `Storage: ${stored.storage} · hot water: ${stored.dhw}${stored.condenser === 'tank' ? ` · condenser: tank${config.condenser ? '' : ', read from the installation'}` : ''} · parallel buffer: ${stored.storage === 'combined' ? 'combined storage' : config.buffer ? 'yes, configured' : foundBuffer ? 'yes, from the heat generator' : bufferEntities ? 'yes, from entities' : 'no'} · series buffer: ${config.series_buffer ? (config.series_bypass === false ? 'yes, no bypass valve' : 'yes') : 'no'} · primary pump: ${sharedPump && config.primary_pump !== false ? 'yes, the circuit pump of the preset (one circuit, no buffer)' : stored.condenser !== 'tank' && (config.primary_pump ?? ((!!r.preset?.primary_pump && found.primary_pump !== false) || found.primary_pump === true)) ? 'yes' : 'no'}`,
       `Layout: ${config.layout || 'default'}`,
       // Where runs and the running state come from (#365).
       `Runs from: ${(() => {

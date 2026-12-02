@@ -4414,6 +4414,33 @@
     check(e.cop_heating_today === 'sensor.acc_device_1_heating_device_heating_energy_efficiency', `#502: without the system value the heat pump is the device with the highest efficiency (${e.cop_heating_today})`);
     e = resolve({ ...base, 'sensor.home_device_0_heating_device_heating_energy_efficiency': '1.0', 'sensor.home_device_1_arotherm_heating_energy_efficiency': '3.6' }).entities;
     check(e.cop_heating_today === 'sensor.home_device_1_arotherm_heating_energy_efficiency' && e.hc_flow === 'sensor.home_circuit_0_current_flow_temperature', `#502: one prefix as before (${e.cop_heating_today})`);
+    // #502 beta test: myPyllant numbers its daily energy sensors by their position in the API data and names them from the current data.
+    // After the order changed, `…_heat_generated_domestic_hot_water` is named "Earned Environment Energy Heating" and the hot-water
+    // heat is `…_2`. The name decides, from the registry or else the friendly name; a sensor named otherwise is never taken.
+    const envId = 'sensor.haus_device_1_heating_device_heat_generated_domestic_hot_water'; const dhwHeatId = `${envId}_2`;
+    const moved = { ...hybrid, [envId]: ['30300.0', 'Wh'], [dhwHeatId]: ['1200.0', 'Wh'] };
+    const movedReg = { ...reg(moved), [envId]: { platform: 'mypyllant', name: 'Earned Environment Energy Heating' },
+      [dhwHeatId]: { platform: 'mypyllant', name: 'Heat Generated Domestic Hot Water' },
+      'sensor.haus_device_1_heating_device_heat_generated_heating': { platform: 'mypyllant', name: 'Heat Generated Heating' } };
+    r = C._resolve({ preset: 'vaillant' }, hassOf(toStates(moved), movedReg));
+    check(r.tiles.heat_dhw?.today === dhwHeatId && r.tiles.heat_heating?.today === 'sensor.haus_device_1_heating_device_heat_generated_heating'
+      && r.tiles.energy_heating?.today === 'sensor.haus_device_1_heating_device_consumed_electrical_energy_heating',
+    `#502: the daily energy sensor whose name matches, not the one whose entity id kept an old name (${r.tiles.heat_dhw?.today})`);
+    const friendly = toStates(moved);
+    friendly[envId].attributes.friendly_name = 'Haus Device 1 aroTHERM pro Earned Environment Energy Heating';
+    friendly[dhwHeatId].attributes.friendly_name = 'Haus Device 1 aroTHERM pro Heat Generated Domestic Hot Water';
+    r = C._resolve({ preset: 'vaillant' }, hassOf(friendly, reg(moved)));
+    check(r.tiles.heat_dhw?.today === dhwHeatId, `#502: without a registry name the friendly name decides (${r.tiles.heat_dhw?.today})`);
+    const { [dhwHeatId]: _heat, ...onlyEnv } = moved;
+    r = C._resolve({ preset: 'vaillant' }, hassOf(toStates(onlyEnv), movedReg));
+    check(!r.tiles.heat_dhw?.today, `#502: a sensor named otherwise does not stand in for the hot-water heat (${r.tiles.heat_dhw?.today})`);
+    r = C._resolve({ preset: 'vaillant' }, hassOf(toStates(hybrid), reg(hybrid)));
+    check(r.tiles.heat_heating?.today === 'sensor.haus_device_1_heating_device_heat_generated_heating', 'without names the entity id still finds the daily energy');
+    // The preset maps the buffer sensors by their exact id although this installation has none; the card draws no buffer, and the
+    // diagnostic report follows the card instead of reading the mapped id as a buffer.
+    const hybridHass = hassOf(toStates(hybrid), reg(hybrid));
+    check(C._resolve({ preset: 'vaillant' }, hybridHass).entities.buffer_top && /parallel buffer: no\b/.test(C._diagnosticReport({ preset: 'vaillant' }, hybridHass)),
+      '#502: a mapped buffer sensor that does not exist is no buffer in the diagnostic report');
 
     // Device counters and water pressure (#120): the heat pump is the device with a power sensor, the hydraulic station's
     // counters are its backup heater; the ids of the installation in #120 (station listed first).
