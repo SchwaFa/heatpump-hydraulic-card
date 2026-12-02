@@ -1,9 +1,10 @@
 {
   "preset": "samsung",
   "reviewed": {
-    "date": "2026-11-17",
+    "date": "2026-12-02",
+    "at": "2026-12-02T11:33:49Z",
     "version": "2026.10.0",
-    "note": "Only the README changed (FSV info reads, read backlog, COP accuracy note). Nothing for the preset."
+    "note": "Only the dashboard image of the README changed (bbc9f36, #543)."
   },
   "unmapped": {
     "hc_return": "The NASA bus reports the return of the heat pump (0x4236), not one per circuit.",

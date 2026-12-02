@@ -1,9 +1,10 @@
 {
   "preset": "emsesp",
   "reviewed": {
-    "date": "2026-11-22",
+    "date": "2026-12-02",
+    "at": "2026-12-02T11:33:54Z",
     "version": "v3.9.1",
-    "note": "dev to 29d6bc7 checked (#469): EEBUS power limit entities (boiler, new), Simplified Chinese texts, wwDiffTemp as a relative temperature, a write fix for #3456, RC30_N thermostat fix, a settings backup in emsdevice.cpp. No entity the preset maps changed."
+    "note": "hpoperatingmode of BC400/UI800 now reads off/auto/heating/cooling (f3b1f8b); the preset does not use it. Other commits: active faults, lastcode, thermostat clock, CV200 (#537)."
   },
   "unmapped": {
     "hc_return": "EMS-ESP reports per circuit the flow temperature of the mixer module (MM100) and the thermostat values, no return."
