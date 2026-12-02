@@ -2294,7 +2294,8 @@
     check(r.ready && r.entities.flow === idOf(f, 'gateway:supply_temperature') && r.entities.outdoor === idOf(f, 'gateway:outdoor_temperature')
       && r.entities.dhw_top === idOf(f, 'gateway:hot_water_temperature') && r.entities.model === idOf(f, 'heat_generator'),
       'Home Comfort a heat pump is recognised by the heat generator sensor alone (plant_kind heat_pump, contract 1)');
-    check(!r.entities.mode && !r.entities.status && !r.entities.compressor, 'the heat generator sensor gives no running state of its own');
+    check(!r.entities.mode && !r.entities.status && r.entities.compressor === idOf(f, 'gateway:modulation'),
+      'the heat generator sensor gives no running state of its own; on iCom the modulation does (#467)');
     check(C.getStubConfig(hassFor(f)).preset === 'bosch_buderus_heating', 'a new card for such a gateway gets the preset');
     check(C.getStubConfig(compact(generatorTk(icom()))).preset === 'bosch_buderus_heating', 'the preset is offered from the compact registry by the heat generator sensor');
     check(C.getStubConfig(compact(icom())).preset !== 'bosch_buderus_heating', 'the compact registry needs the translation key of the heat generator sensor');
@@ -2349,6 +2350,61 @@
     const rr = resolve(renamed);
     check(rr.ready && Object.entries(r.entities).every(([k, v]) => [].concat(rr.entities[k])[0] === [].concat(v)[0].replace(/^(\w+)\./, '$1.renamed_')),
       'renamed entity ids map the same resources');
+
+    // The iCom part (#467), as the gateway in #467 reports it: no live power and no compressor speed, the running state from the
+    // modulation, the electric heater from its status, and the energy as period values instead of counters.
+    const withLocal = (...keys) => keys.flatMap((key) => [key, `local_only:${key}`]);
+    const real = (modulation = 42, heater = 'off') => {
+      const g = drop(icom(), ...withLocal('heatSources:compressor:powerElecActual', 'heatSources:eHeater:powerElecActual',
+        'heatSources:hs1:refrigerant:compressorActualSpeed', 'gateway:total_electricity', 'gateway:total_heat_produced', 'gateway:environmental_energy',
+        'heatSources:emon:totalConsumption:eheater', 'gateway:heating_electricity', 'gateway:heating_heat_produced', 'gateway:hot_water_electricity',
+        'gateway:hot_water_heat_produced'));
+      g.states[idOf(g, 'gateway:modulation')].state = String(modulation);
+      g.states[idOf(g, 'heatSources:Source:eHeater:status')].state = heater;
+      const generator = g.registry[idOf(g, 'heat_generator')];
+      const add = (key, value) => {
+        const id = `sensor.icom_${key.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+        g.states[id] = { state: String(value), attributes: { unit_of_measurement: 'kWh', device_class: 'energy' } };
+        g.registry[id] = { platform: generator.platform, device_id: generator.device_id, unique_id: `${generator.unique_id.split(':')[0]}:${key}` };
+      };
+      const rec = 'recordings:heatSources:total:energyMonitoring';
+      [['yesterday', 1], ['current_month', 30], ['previous_month', 60], ['current_year', 600], ['previous_year', 900]].forEach(([p, k]) => {
+        add(`${rec}:outputProduced:${p}`, 3 * k); add(`${rec}:electricity:${p}`, k); add(`${rec}:eheater:${p}`, k / 10);
+        add(`${rec}:compressor:${p}`, k * 0.9); add(`${rec}:consumedEnergy:${p}`, k); add(`${rec}:environmentalEnergy:${p}:calculated`, 2 * k);
+      });
+      return g;
+    };
+    const g = real(); const gr = resolve(g); const recId = (key) => idOf(g, `recordings:heatSources:total:energyMonitoring:${key}`);
+    check(gr.ready && !gr.entities.mode && gr.entities.compressor === idOf(g, 'gateway:modulation') && !gr.entities.power,
+      'Home Comfort iCom: the modulation is the running state, no power is mapped');
+    check(gr.entities.heater === idOf(g, 'heatSources:Source:eHeater:status') && HFC_PRESETS.bosch_buderus_heating.heater_off.includes('off'),
+      'Home Comfort iCom: the electric heater from its status, off means off');
+    check(gr.tiles.energy.month === recId('electricity:current_month') && gr.tiles.energy.last_month === recId('electricity:previous_month')
+      && gr.tiles.energy.yesterday === recId('electricity:yesterday') && gr.tiles.energy.year === recId('electricity:current_year') && !gr.tiles.energy.total,
+      'Home Comfort iCom: electricity from the period values (compressor plus heater), not the energy consumed');
+    check(gr.tiles.heat.month === recId('outputProduced:current_month') && gr.tiles.energy_aux.month === recId('eheater:current_month')
+      && gr.tiles.env_energy.month === recId('environmentalEnergy:current_month:calculated'),
+      'Home Comfort iCom: heat, electric heater and environmental energy from the period values');
+    check(!Object.values(gr.tiles).some((t) => Object.values(t || {}).some((id) => /previous_year|consumedEnergy|:compressor:/.test(g.registry[id]?.unique_id || ''))),
+      'Home Comfort iCom: last year, the energy consumed and the compressor alone are not taken');
+    // On the card: running while the modulation is above 0, the heater on while its status names what it heats, the COP of a period
+    // from heat and electricity, and the default tiles of yesterday in place of today's.
+    const cardOf = async (fixture, extra = {}) => {
+      const c = mount({ preset: 'bosch_buderus_heating', power_sources: 'manual', ...extra }, hassFor(fixture)); await wait(20);
+      const out = { heater: c._level('heater'), cop: c._tileSource('cop_total', 'month'), tiles: c._tileList() };
+      c.remove(); return out;
+    };
+    let o = await cardOf(real(42, 'dhw'));
+    check(o.heater === 1 && !!o.cop?.ratio, `Home Comfort iCom: heater on while it heats, COP of the month from the period values (${o.heater}, ${JSON.stringify(o.cop)})`);
+    check(JSON.stringify(o.tiles.slice(0, 3)) === JSON.stringify(['cop_total:yesterday', 'energy:yesterday', 'heat:yesterday']),
+      `Home Comfort iCom: the default tiles take yesterday where today has no source (${JSON.stringify(o.tiles)})`);
+    o = await cardOf(real(0, 'off'));
+    check(o.heater === 0, 'Home Comfort iCom: heater off');
+    const cloudTiles = await cardOf(pointtSetup('heat'));
+    check(JSON.stringify(cloudTiles.tiles.slice(0, 3)) === JSON.stringify(['cop_total:today', 'energy:today', 'heat:today']),
+      `Home Comfort with counters keeps the default tiles of today (${JSON.stringify(cloudTiles.tiles)})`);
+    check(!resolve(pointtSetup('heat')).entities.heater && Object.values(resolve(pointtSetup('heat')).tiles.energy).length === 1,
+      'Home Comfort with a compressor status: no heater from the status, the counters stay the tile sources');
   }
 
   // Home Comfort 0.9.1: the outdoor-unit drawing, the buffer cylinder and the primary pump from the heat generator sensor; the
@@ -5793,7 +5849,7 @@
     check(def.length === 2 && !def.some((l) => /COP/.test(l)), `#413: default tiles of the preset instead of the default row (${def.join(', ')})`);
     check(own.length === 1 && none === 'none', `#413: own tiles and an empty list still win (${own.join(', ')} / ${none})`);
     check(opts.defaults.join() === 'spread,volume', `#413: the editor starts the own selection from the preset's default tiles (${opts.defaults.join()})`);
-    const bad = Object.entries(HFC_PRESETS).flatMap(([name, p]) => (p.default_tiles || []).map((t) => [name, C._tileSpec(t)]).filter(([, t]) => !HFC_TILES[t?.key]).map(([name, t]) => `${name}:${t?.key}`));
+    const bad = Object.entries(HFC_PRESETS).flatMap(([name, p]) => (p.default_tiles || []).flat().map((t) => [name, C._tileSpec(t)]).filter(([, t]) => !HFC_TILES[t?.key]).map(([name, t]) => `${name}:${t?.key}`));
     check(!bad.length && Array.isArray(HFC_PRESETS.bosch_buderus_heating.default_tiles), `#413: every default tile of a preset is a catalog tile, Bosch/Buderus has them (${bad.join(', ') || 'ok'})`);
     // The demo "Bosch/Buderus Home Comfort" without its `tiles`: catalog tiles from the gateway's totals, not only spread and flow rate.
     const hc = setups.find((x) => x.name === 'Bosch/Buderus Home Comfort');

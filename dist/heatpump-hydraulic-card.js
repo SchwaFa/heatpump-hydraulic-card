@@ -221,6 +221,8 @@ const HFC_PRESETS = {
     compressor_over_idle: true,
     // The additional values depend on their readings: one that starts to report is added within a minute.
     dynamic: true,
+    // The electric heater's status on iCom gateways (#467): every other text is what it heats, so it runs.
+    heater_off: ['off'],
     entities: (p, i, ctx) => {
       const pointt = hfcPointT(ctx); if (!pointt) return {};
       const s = (...keys) => pointt.find('sensor', ...keys);
@@ -233,16 +235,22 @@ const HFC_PRESETS = {
       // Electric power of the compressor and the auxiliary heater; without the compressor's own power there is none.
       const compressorPower = r('heatSources:compressor:powerElecActual');
       const heaterPower = r('heatSources:eHeater:powerElecActual');
+      const mode = r('heatSources:compressor:status', 'heatSources:hs1:refrigerant:status');
+      const modulation = s('gateway:modulation', 'heatSources:actualModulation');
       return {
-        mode: r('heatSources:compressor:status', 'heatSources:hs1:refrigerant:status'),
+        mode,
         status: r('heatSources:hs1:refrigerant:status'),
         // Controller signals (`local_only:signals:<signal>`) follow the gateway's signal list; the resource paths stay the base.
-        compressor: s('local_only:signals:SRC.CUHP.HMI.CompressorActive') || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
+        // An iCom heat pump reports neither a compressor status nor a speed: there its modulation above 0 % is the running state (#467).
+        compressor: s('local_only:signals:SRC.CUHP.HMI.CompressorActive') || r('heatSources:hs1:refrigerant:compressorActualSpeed')
+          || (mode ? undefined : modulation),
         valve: s('local_only:signals:SRC.CUHP.HP1.DHWValve'),
         power: compressorPower ? { sum: [compressorPower, heaterPower] } : undefined,
         // Despite its name the compressor's heat output, not its electric power (it matches the heat meter).
         heat: s('local_only:signals:SRC.CUHP.HP1.CompressorPower'),
-        heater: heaterPower,
+        // On an iCom heat pump (no compressor status, no electric power, #467) the electric heater's status: `off`, or what it heats
+        // (`heating`, `dhw` …), see heater_off. Other gateways keep the heater as before.
+        heater: heaterPower || (mode ? undefined : r('heatSources:Source:eHeater:status')),
         flow: tc1 || supply,
         return: s('gateway:return_temperature', 'heatSources:returnTemperature'),
         volume: r('heatSources:hs1:pumpVolumeFlow') || s('local_only:signals:SRC.SystemPumpVolumeFlow'),
@@ -266,7 +274,7 @@ const HFC_PRESETS = {
         system_pressure: s('gateway:system_pressure', 'heatSources:systemPressure'),
         room: r(`${hc}:roomtemperature`),
         room_target: r(`${hc}:currentRoomSetpoint`),
-        compressor_speed: s('gateway:modulation', 'heatSources:actualModulation') || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
+        compressor_speed: modulation || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
         hot_gas: r('heatSources:hs1:refrigerant:hotGasTemp'),
         suction_temp: r('heatSources:hs1:refrigerant:suctionGasTemp'),
         liquid_temp: r('heatSources:hs1:refrigerant:liquidPipeHeatingTemp'),
@@ -286,18 +294,32 @@ const HFC_PRESETS = {
     errors: (p, i, ctx) => [hfcPointT(ctx)?.find('binary_sensor', 'system_fault')].filter(Boolean),
     // The gateway reports totals only, so the default row (COP and energy of today from own entities) stays empty except for spread
     // and flow rate (#413). Without `tiles` the card shows these catalog tiles instead; the periods come from the statistics.
-    default_tiles: ['cop_total:today', 'energy:today', 'heat:today', 'starts:today', 'spread', 'volume'],
+    // An iCom heat pump has no counters, only period values (#467): there the tiles of yesterday take the place of today's.
+    default_tiles: [['cop_total:today', 'cop_total:yesterday'], ['energy:today', 'energy:yesterday'], ['heat:today', 'heat:yesterday'],
+      'starts:today', 'spread', 'volume'],
     tiles: (p, i, ctx) => {
       const pointt = hfcPointT(ctx); if (!pointt) return {};
       const t = (...keys) => ({ total: pointt.find('sensor', ...keys) });
+      // A heat pump behind an iCom gateway records its energy only as period values (Home Comfort 0.9.3, docs/recordings.md of the
+      // integration): yesterday, this and last month, this and last year; the card has no period for last year. They are taken only
+      // where the counter is missing, so the periods of every other gateway still come from the statistics of its counter.
+      const periods = { yesterday: 'yesterday', month: 'current_month', last_month: 'previous_month', year: 'current_year' };
+      const tp = (recording, ...keys) => {
+        const total = pointt.find('sensor', ...keys);
+        if (total) return { total };
+        return Object.fromEntries(Object.entries(periods)
+          .map(([period, key]) => [period, pointt.find('sensor', `recordings:heatSources:total:energyMonitoring:${recording.replace('{p}', key)}`)])
+          .filter(([, id]) => id));
+      };
       return {
-        energy: t('gateway:total_electricity', 'heatSources:emon:totalConsumption:total_electricity'),
+        // The electricity of the iCom recordings is compressor plus electric heater; the gateway's "energy consumed" is kept apart.
+        energy: tp('electricity:{p}', 'gateway:total_electricity', 'heatSources:emon:totalConsumption:total_electricity'),
         energy_heating: t('gateway:heating_electricity', 'heatSources:emon:chConsumption:total_electricity'),
         energy_dhw: t('gateway:hot_water_electricity', 'heatSources:emon:dhwConsumption:total_electricity'),
         energy_cooling: t('heatSources:emon:coolingConsumption:total_electricity'),
-        energy_aux: t('heatSources:emon:totalConsumption:eheater'),
-        env_energy: t('gateway:environmental_energy', 'heatSources:emon:totalConsumption:environmental_energy'),
-        heat: t('gateway:total_heat_produced', 'heatSources:emon:totalConsumption:outputProduced'),
+        energy_aux: tp('eheater:{p}', 'heatSources:emon:totalConsumption:eheater'),
+        env_energy: tp('environmentalEnergy:{p}:calculated', 'gateway:environmental_energy', 'heatSources:emon:totalConsumption:environmental_energy'),
+        heat: tp('outputProduced:{p}', 'gateway:total_heat_produced', 'heatSources:emon:totalConsumption:outputProduced'),
         heat_heating: t('gateway:heating_heat_produced', 'heatSources:emon:chConsumption:outputProduced'),
         heat_dhw: t('gateway:hot_water_heat_produced', 'heatSources:emon:dhwConsumption:outputProduced'),
         heat_cooling: t('heatSources:emon:coolingConsumption:outputProduced'),
@@ -6007,7 +6029,9 @@ class HeatpumpFlowCard extends HTMLElement {
     // Switching the own selection on starts from the preset's default tiles (#413), else from the default row.
     const presetDefaults = HFC_PRESETS[config.preset]?.default_tiles;
     const defaults = Array.isArray(presetDefaults)
-      ? presetDefaults.map((t) => HeatpumpFlowCard._tileSpec(t)).filter((s) => s?.key && periodsOf[s.key]?.length).map((s) => valueOf(s.key, s.period))
+      ? presetDefaults.map((t) => (Array.isArray(t) ? t.map((a) => HeatpumpFlowCard._tileSpec(a))
+        .find((s) => s?.key && periodsOf[s.key]?.length && (!s.period || periodsOf[s.key].includes(s.period))) : HeatpumpFlowCard._tileSpec(t)))
+        .filter((s) => s?.key && periodsOf[s.key]?.length).map((s) => valueOf(s.key, s.period))
       : ['cop_heating', 'cop_dhw', 'energy', 'starts', 'spread', 'volume', 'heat_estimated'].filter((k) => periodsOf[k].length).map((k) => valueOf(k));
     // Two steps (#481, beta.1 feedback): the add list of the editor (`choices`) names every statistic with several periods once
     // (`add:<key>`), and its period is chosen afterwards in a field of its own, where 7 and 30 days say that they bring the trend. A
@@ -6678,7 +6702,12 @@ class HeatpumpFlowCard extends HTMLElement {
   // The tile list: `tiles` of the configuration, else the preset's `default_tiles` (#413), else null for the default row.
   _tileList() {
     if (Array.isArray(this._config.tiles)) return this._config.tiles;
-    return Array.isArray(this._preset?.default_tiles) ? this._preset.default_tiles : null;
+    if (!Array.isArray(this._preset?.default_tiles)) return null;
+    // A list in the preset's default tiles offers alternatives: the first that has a source counts (Home Comfort on iCom, #467).
+    return this._preset.default_tiles.map((raw) => (Array.isArray(raw) ? raw.find((t) => {
+      const spec = HeatpumpFlowCard._tileSpec(t);
+      return spec?.key && this._tileSource(spec.key, spec.period ?? this._tileDefault(spec.key));
+    }) ?? raw[0] : raw));
   }
 
   // Tiles from the `tiles` option (or the preset's default tiles), in their order: catalog keys (with period) and free entities.
