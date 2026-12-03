@@ -8320,6 +8320,25 @@
     check(label === 'Nefit EnviLine', `the editor lists the drawing as Nefit EnviLine (${label})`);
   }
 
+
+  // 34. Details drawer: operating hours in h like the tiles (#349 follow-up). EMS-ESP counts the compressor run time in minutes,
+  // which the drawer showed as "1,205,339 min" under "Compressor hours"; other units convert with the tiles' rule as well.
+  {
+    const drawer = async (unitH, unitAux, h = '1205339', aux = '7200') => {
+      const st = toStates({ 'sensor.run': [h, unitH], 'sensor.rod': [aux, unitAux], 'sensor.starts': ['4338', ''] });
+      const card = mount({ entities: { hours: 'sensor.run', aux_hours: 'sensor.rod', starts_total: 'sensor.starts' } }, hassOf(st)); await wait(20);
+      const rows = Object.fromEntries(card._drawerRows().flatMap(([, list]) => list).map(([id, , , value]) => [id, value()]));
+      card.remove(); return rows;
+    };
+    const min = await drawer('min', 's');
+    check(min.hours === '20,089 h' && min.aux_hours === '2.0 h' && min.starts_total === '4,338',
+      `minutes and seconds are shown in hours, starts stay a count (${min.hours} / ${min.aux_hours} / ${min.starts_total})`);
+    const h = await drawer('h', 'd', '19574', '1.5');
+    check(h.hours === '19,574 h' && h.aux_hours === '36.0 h', `hours stay hours, days become hours (${h.hours} / ${h.aux_hours})`);
+    const gone = await drawer('min', 's', 'unavailable');
+    check(!('hours' in gone) && gone.aux_hours === '2.0 h', 'an unavailable counter is left out of the drawer');
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
