@@ -1,1 +1,0 @@
-- Vaillant (myPyllant): the daily energy tiles choose their sensors by name, so a hot-water heat tile no longer shows the environment energy of heating when myPyllant reordered its sensors and an entity id kept an old name (#502). The diagnostic report counts a buffer from entities only when the mapped entity exists, as the drawing does.

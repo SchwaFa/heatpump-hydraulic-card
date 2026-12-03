@@ -24,7 +24,7 @@ The percentage says how complete a preset is, not how well it was tested: see th
 | [`lambda`](#lambda) | 100 % | – | `hc_pump` | 27 of 49 | 25 of 32 | yes | – | de, en |
 | [`vicare`](#vicare) | 76 % | `power`, `dhw_target`, `hc_flow` | `hc_return`, `room` | 20 of 49 | 18 of 32 | – | – | de, en |
 | [`open3e`](#open3e) | 92 % | `volume` | `hc_return` | 20 of 49 | 15 of 32 | – | – | – |
-| [`vaillant`](#vaillant) | 100 % | – | `heat`, `return`, `volume`, `hc_return`, `hc_pump` | 11 of 49 | 11 of 32 | yes | – | de, en |
+| [`vaillant`](#vaillant) | 100 % | – | `heat`, `return`, `volume`, `hc_return`, `hc_pump` | 11 of 49 | 5 of 32 | yes | – | de, en |
 | [`emsesp`](#emsesp) | 100 % | – | `hc_return` | 22 of 49 | 20 of 32 | – | – | – |
 | [`heishamon`](#heishamon) | 92 % | `hc_pump` | `hc_return` | 20 of 49 | 17 of 32 | yes | – | – |
 | [`wolf`](#wolf) | 100 % | – | `hc_return` | 10 of 49 | 6 of 32 | yes | – | de, en |
@@ -49,7 +49,7 @@ English is the reference. A text without a translation shows in English.
 | Polski (`pl`) | 91 % (19 missing) | 90 % (30 missing) |
 | Slovenčina (`sk`) | 100 % | 100 % |
 | Čeština (`cs`) | 100 % | 100 % |
-| Nederlands (`nl`) | 91 % (19 missing) | 90 % (30 missing) |
+| Nederlands (`nl`) | 100 % | 100 % |
 | Lietuvių (`lt`) | 100 % | 100 % |
 | Türkçe (`tr`) | 100 % | 100 % |
 
@@ -120,7 +120,7 @@ Not mapped:
 
 ### vaillant
 
-Vaillant (myPyllant). Core fields 100 %, stat tiles: `cop_heating`, `cop_dhw`, `energy_heating`, `energy_dhw`, `heat_heating`, `heat_dhw`, `starts`, `hours`, `hours_per_start`, `aux_hours`, `aux_starts`.
+Vaillant (myPyllant). Core fields 100 %, stat tiles: `starts`, `hours`, `hours_per_start`, `aux_hours`, `aux_starts`.
 
 | Area | Mapped | Shown without its own entity | Not mapped, with reason | Open |
 |---|---|---|---|---|
