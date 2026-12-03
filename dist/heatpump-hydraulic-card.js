@@ -3578,6 +3578,8 @@ const HFC_COLORS = {
   'flow-dash': 'rgba(255,255,255,.9)', anthracite: '#3b4148', casing: '#e6e9ec',
 };
 const hfcVar = (name) => `var(--hfc-${name}, ${HFC_COLORS[name]})`;
+// Default range of the tank colour scale; `buffer_scale` and `dhw_scale` replace it per tank (#545).
+const HFC_TANK_SCALE = [20, 58];
 // Home Assistant's power units normalized to watts. The exact spelling decides first, so MW (megawatt) and mW (milliwatt) stay
 // distinct; other spellings (kw, KW, w, as 0.15 accepted them) are read case-insensitively. A lower-case "mw" is ambiguous and
 // is not read. The editor checks use the same table, so a unit the card cannot read is named there.
@@ -4062,6 +4064,13 @@ class HeatpumpFlowCard extends HTMLElement {
     if (config.buffer_values !== undefined && config.buffer_values !== null && !HFC_BUFFER_VALUES.includes(config.buffer_values)) {
       throw new Error(`buffer_values must be one of: ${HFC_BUFFER_VALUES.join(', ')}`);
     }
+    ['buffer_scale', 'dhw_scale'].forEach((key) => {
+      const v = config[key];
+      if (v === undefined || v === null) return;
+      if (!Array.isArray(v) || v.length !== 2 || !v.every((n) => typeof n === 'number' && Number.isFinite(n)) || !(v[0] < v[1])) {
+        throw new Error(`${key} must be two numbers [low, high] with low below high, for example [18, 35]`);
+      }
+    });
     if (config.animations !== undefined && config.animations !== null && !HFC_ANIMATIONS.includes(config.animations)) {
       throw new Error(`animations must be one of: ${HFC_ANIMATIONS.join(', ')}`);
     }
@@ -5201,11 +5210,13 @@ class HeatpumpFlowCard extends HTMLElement {
     const f = Math.min(Math.max((t - lo) / (hi - lo), 0), 1);
     return `color-mix(in oklch, ${hfcVar(hot)} ${Math.round(f * 100)}%, ${hfcVar(cold)})`;
   }
-  // Tank scale in four steps (cold, cool, warm, hot), each step mixed in oklch.
-  _tankColor(t) {
+  // Tank scale in four steps (cold, cool, warm, hot), each step mixed in oklch. `scale` is the [low, high] range of
+  // `buffer_scale` or `dhw_scale` (#545), 20 to 58 by default; it is read in the tank sensors' own unit, like the default.
+  _tankColor(t, scale = HFC_TANK_SCALE) {
     if (!Number.isFinite(t)) return 'var(--disabled-text-color, #9e9e9e)';
     const stops = ['tank-cold', 'tank-cool', 'tank-warm', 'tank-hot'];
-    const x = Math.min(Math.max((t - 20) / (58 - 20), 0), 1) * (stops.length - 1);
+    const [lo, hi] = scale;
+    const x = Math.min(Math.max((t - lo) / (hi - lo), 0), 1) * (stops.length - 1);
     const i = Math.min(Math.floor(x), stops.length - 2);
     return `color-mix(in oklch, ${hfcVar(stops[i + 1])} ${Math.round((x - i) * 100)}%, ${hfcVar(stops[i])})`;
   }
@@ -9283,9 +9294,10 @@ class HeatpumpFlowCard extends HTMLElement {
       // A lower sensor says nothing reliable about the water above it. Keep an unmeasured upper zone neutral instead of
       // painting the whole tank with a cool middle/bottom value (#215). With a measured top, the old two-point fallback stays.
       const bot = this._has('dhw_bottom') ? this._n('dhw_bottom') : Number.isFinite(middle) ? middle : top - 5;
-      this._$('g-dhw-top').setAttribute('stop-color', this._tankColor(top));
-      if (this._has('dhw_middle')) this._$('g-dhw-middle')?.setAttribute('stop-color', this._tankColor(middle));
-      this._$('g-dhw-bottom').setAttribute('stop-color', this._tankColor(bot));
+      const dhwScale = this._config.dhw_scale || HFC_TANK_SCALE;
+      this._$('g-dhw-top').setAttribute('stop-color', this._tankColor(top, dhwScale));
+      if (this._has('dhw_middle')) this._$('g-dhw-middle')?.setAttribute('stop-color', this._tankColor(middle, dhwScale));
+      this._$('g-dhw-bottom').setAttribute('stop-color', this._tankColor(bot, dhwScale));
       this._txt('t-dhw-top', hasTop ? this._t(top) : '');
       this._txt('t-dhw-middle', this._has('dhw_middle') ? this._t(this._n('dhw_middle')) : '');
       // Each value stands at the height of its sensor, so it needs no position word.
@@ -9301,9 +9313,10 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (P.buffer) {
       const top = this._n('buffer_top'); const bot = this._has('buffer_bottom') ? this._n('buffer_bottom') : top - 5;
-      this._$('g-buf-top').setAttribute('stop-color', this._tankColor(top));
-      if (this._has('buffer_middle')) this._$('g-buf-middle')?.setAttribute('stop-color', this._tankColor(this._n('buffer_middle')));
-      this._$('g-buf-bottom').setAttribute('stop-color', this._tankColor(bot));
+      const bufScale = this._config.buffer_scale || HFC_TANK_SCALE;
+      this._$('g-buf-top').setAttribute('stop-color', this._tankColor(top, bufScale));
+      if (this._has('buffer_middle')) this._$('g-buf-middle')?.setAttribute('stop-color', this._tankColor(this._n('buffer_middle'), bufScale));
+      this._$('g-buf-bottom').setAttribute('stop-color', this._tankColor(bot, bufScale));
       // A combined storage or explicitly configured buffer may have no sensor in its heating zone: it stays neutral and empty.
       this._txt('t-buf-top', this._has('buffer_top') ? this._t(top) : '');
       this._txt('t-buf-middle', this._has('buffer_middle') ? this._t(this._n('buffer_middle')) : '');
