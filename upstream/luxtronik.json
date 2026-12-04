@@ -1,10 +1,10 @@
 {
   "preset": "luxtronik",
   "reviewed": {
-    "date": "2026-11-24",
-    "at": "2026-11-24T05:56:53Z",
-    "version": "2026.11.18",
-    "note": "main to 01b93fe checked again (#484, reported once more because the watch counted from the start of the review day): the inverter silent mode switch, its program select and its schedule texts do not concern the preset; the air inverter model list moved to const.py with the same models. Findings of 2026-11-22 (#472) stand: compressor_speed in rpm and fan_speed mapped, fan_control_signal left out."
+    "date": "2026-12-02",
+    "at": "2026-12-02T11:33:51Z",
+    "version": "2026.12.01",
+    "note": "Energy management child device for EVU, Smart Grid and power limitation (0e50256): entity ids and unique ids stay, the entities change their device as the DHW, cooling and ventilation sub-devices did before, which matters only for a card with `device`. Mixing circuit entities only for configured circuits (64a9c7f), water heater fixes. 2026.12.01: the LD9V loses fan_speed (the preset already leaves its fan control signal out), Status 1 changes its states (the preset reads Status) (#541)."
   },
   "sources": [
     {

@@ -1,9 +1,10 @@
 {
   "preset": "lambda",
   "reviewed": {
-    "date": "2026-11-17",
-    "version": "V3.7.2",
-    "note": "V3.7.2 checked: Lambda Cockpit only (several heating circuits, compressor starts today as a cockpit tile, unit conversion), climate entities on the native_* temperature interface. compressor_start_cycling_daily is already mapped as starts_today; nothing changed for the preset."
+    "date": "2026-12-02",
+    "at": "2026-12-02T11:33:52Z",
+    "version": "V3.7.5",
+    "note": "V3.7.3 to V3.7.5: cockpit, PV surplus encoding, modbus_register attribute on register sensors, daily counter reset; the entities of the preset are unchanged (#540)."
   },
   "unmapped": {
     "hc_pump": "The heating-circuit registers of the Lambda Modbus interface (5000 + 100n) have no pump state."

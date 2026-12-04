@@ -2268,6 +2268,148 @@
     check((await show(cloudSetup, { hc_count: 1 })).ok && (await show(cloudSetup, { hc_count: 2 })).ok, 'hc_count in the configuration works as before');
   }
 
+  // Home Comfort 0.9.3: the heat generator sensor's interface (contract_version, plant_kind) anchors a heat pump whose gateway
+  // reports no compressor status, heat pump type or refrigerant circuit status (an iCom heat pump, #467, #487). The resources stay
+  // the first anchors; the sensor counts only for a heat pump or a hybrid system of contract 1 or later.
+  {
+    const cfg = { preset: 'bosch_buderus_heating', power_sources: 'manual', tiles: [] };
+    const contract = (attributes = {}) => ({ state: 'unknown', attributes: { friendly_name: 'Heat generator', heat_generators: [], source: null,
+      outdoor_unit: null, table_version: 1, known: false, heat_source_type: null, contract_version: 1, state_basis: null,
+      plant_kind: 'heat_pump', plant_kind_evidence: ['reported_heat_source_type'], fuel: null, cascade: false, components: [],
+      components_source: null, components_table_version: null, heat_pump_type: null, ...attributes } });
+    const keyOf = (f, id) => f.registry[id].unique_id.slice(f.registry[id].unique_id.indexOf(':') + 1);
+    const idOf = (f, key, domain = 'sensor') => Object.keys(f.registry).find((id) => id.startsWith(`${domain}.`) && keyOf(f, id) === key);
+    const drop = (f, ...keys) => { keys.forEach((key) => { const id = idOf(f, key); delete f.states[id]; delete f.registry[id]; }); return f; };
+    // The cloud alone without the three resources the preset anchored on so far, with the heat generator sensor of contract 1.
+    const icom = (attributes, gateway = 'demo-icom', suffix = '') => drop(pointtSetup('heat', gateway, suffix, 'cloud', contract(attributes)),
+      'heatSources:compressor:status', 'heatSources:hs1:heatPumpType');
+    const hassFor = (f) => hassOf(toStates(f.states), f.registry);
+    const resolve = (f, extra = {}) => C._resolve({ ...cfg, ...extra }, hassFor(f));
+    const compact = (f) => hassOf(toStates(f.states), Object.fromEntries(Object.entries(f.registry).map(([id, { unique_id, ...e }]) => [id, e])));
+    const generatorTk = (f) => { f.registry[idOf(f, 'heat_generator')].translation_key = 'heat_generator'; return f; };
+
+    const f = icom(); const r = resolve(f);
+    check(!['compressor_status', 'heat_pump_type', 'refrigerant_status'].some((tk) => Object.values(f.registry).some((e) => e.translation_key === tk))
+      && !Object.values(f.registry).some((e) => /:(?:compressor:status|heatPumpType|refrigerant:status)$/.test(e.unique_id)), 'the iCom fixture has none of the earlier anchors');
+    check(r.ready && r.entities.flow === idOf(f, 'gateway:supply_temperature') && r.entities.outdoor === idOf(f, 'gateway:outdoor_temperature')
+      && r.entities.dhw_top === idOf(f, 'gateway:hot_water_temperature') && r.entities.model === idOf(f, 'heat_generator'),
+      'Home Comfort a heat pump is recognised by the heat generator sensor alone (plant_kind heat_pump, contract 1)');
+    check(!r.entities.mode && !r.entities.status && !r.entities.compressor && !r.entities.compressor_speed,
+      'the heat generator sensor gives no running state; on iCom the modulation is not taken either, it reads 0 % while running (#467)');
+    check(C.getStubConfig(hassFor(f)).preset === 'bosch_buderus_heating', 'a new card for such a gateway gets the preset');
+    check(C.getStubConfig(compact(generatorTk(icom()))).preset === 'bosch_buderus_heating', 'the preset is offered from the compact registry by the heat generator sensor');
+    check(C.getStubConfig(compact(icom())).preset !== 'bosch_buderus_heating', 'the compact registry needs the translation key of the heat generator sensor');
+    check(resolve(icom({ plant_kind: 'hybrid' })).ready, 'plant_kind hybrid anchors as well');
+    check(resolve(icom({ contract_version: 2 })).ready, 'a later contract version anchors as well');
+    for (const kind of ['boiler', 'ventilation', 'none', null, undefined, 'heatpump']) {
+      check(!resolve(icom({ plant_kind: kind })).ready, `plant_kind ${kind} is no heat pump anchor`);
+      const stub = C.getStubConfig(compact(generatorTk(icom({ plant_kind: kind }))));
+      check(stub.preset !== 'bosch_buderus_heating', `plant_kind ${kind} does not offer the preset from the compact registry`);
+    }
+    for (const version of [undefined, null, 0, '1', true]) {
+      check(!resolve(icom({ contract_version: version })).ready, `contract_version ${JSON.stringify(version) ?? 'missing'} is no anchor`);
+    }
+    const before = icom(); delete before.states[idOf(before, 'heat_generator')].attributes.contract_version;
+    check(!resolve(before).ready, 'a heat generator sensor of an integration before the interface (no contract_version) is no anchor');
+    check(!resolve(icom({ cascade: true })).ready, 'a reported cascade needs manual mappings, as with the resource anchors');
+    const disabled = icom(); disabled.registry[idOf(disabled, 'heat_generator')].disabled_by = 'user';
+    check(!resolve(disabled).ready, 'a disabled heat generator sensor is no anchor');
+    const gone = icom(); gone.states[idOf(gone, 'heat_generator')] = { state: 'unavailable', attributes: {} };
+    check(!resolve(gone).ready, 'an unavailable heat generator sensor without attributes is no anchor');
+    check(resolve(icom({ state_basis: 'component_type' })).ready && resolve(icom()).ready, 'the anchor does not depend on the state of the sensor');
+
+    // Installations that resolve today resolve exactly as before, with or without the sensor.
+    const cloud = pointtSetup('heat'); const cloudResult = resolve(cloud);
+    const withSensor = pointtSetup('heat', 'demo-pointt', '', 'cloud', contract({ plant_kind: 'boiler' }));
+    const withResult = resolve(withSensor);
+    check(cloudResult.ready && withResult.ready && cloudResult.entities.mode === idOf(cloud, 'heatSources:compressor:status'),
+      'Home Comfort without the heat generator sensor the compressor status still anchors');
+    check(JSON.stringify(Object.keys(withResult.entities).filter((k) => k !== 'model').map((k) => [k, keyOf(withSensor, [].concat(withResult.entities[k])[0])]))
+      === JSON.stringify(Object.keys(cloudResult.entities).map((k) => [k, keyOf(cloud, [].concat(cloudResult.entities[k])[0])])),
+      'a heat generator sensor that names no heat pump changes nothing where a resource anchors');
+    const local = pointtSetup('heat', 'demo-pointt', '', 'local');
+    check(resolve(local).ready && resolve(local).entities.mode === idOf(local, 'local_only:heatSources:hs1:refrigerant:status'),
+      'the local access alone still anchors on the refrigerant circuit status');
+    // Several gateways: a resource anchor keeps its gateway as before; the gateway of the sensor alone only when its device is selected.
+    const other = pointtSetup('heat', 'cloud-gateway', 'cloud_'); const second = icom(undefined, 'icom-gateway', 'icom_');
+    const pair = { states: { ...other.states, ...second.states }, registry: { ...other.registry, ...second.registry } };
+    const unselected = resolve(pair);
+    check(unselected.ready && Object.values(unselected.entities).flat().every((id) => id.includes('cloud_')), 'a compressor status still selects its gateway next to an iCom gateway');
+    const chosen = resolve(pair, { device: 'device-icom-gateway' });
+    check(chosen.ready && Object.values(chosen.entities).flat().every((id) => id.includes('icom_')), 'a selected iCom gateway resolves by its heat generator sensor');
+    const twoIcom = icom(undefined, 'icom-a', 'a_'); const icomB = icom(undefined, 'icom-b', 'b_');
+    const both = { states: { ...twoIcom.states, ...icomB.states }, registry: { ...twoIcom.registry, ...icomB.registry } };
+    check(!resolve(both).ready && resolve(both, { device: 'device-icom-b' }).ready, 'two iCom gateways require the device selection');
+
+    // Entity ids that follow new names (Home Comfort 0.9.3): the unique ids stay, so the preset maps the same resources.
+    const renamed = { states: {}, registry: {} };
+    Object.keys(f.registry).forEach((id) => {
+      const to = id.replace(/^(\w+)\./, '$1.renamed_');
+      renamed.states[to] = f.states[id]; renamed.registry[to] = f.registry[id];
+    });
+    const rr = resolve(renamed);
+    check(rr.ready && Object.entries(r.entities).every(([k, v]) => [].concat(rr.entities[k])[0] === [].concat(v)[0].replace(/^(\w+)\./, '$1.renamed_')),
+      'renamed entity ids map the same resources');
+
+    // The iCom part (#467), as the gateway in #467 reports it: no live power and no compressor speed, a modulation that stays at
+    // 0 % while the heat pump runs (so no running state), the electric heater from its status, and the energy as period values.
+    const withLocal = (...keys) => keys.flatMap((key) => [key, `local_only:${key}`]);
+    const real = (modulation = 42, heater = 'off') => {
+      const g = drop(icom(), ...withLocal('heatSources:compressor:powerElecActual', 'heatSources:eHeater:powerElecActual',
+        'heatSources:hs1:refrigerant:compressorActualSpeed', 'gateway:total_electricity', 'gateway:total_heat_produced', 'gateway:environmental_energy',
+        'heatSources:emon:totalConsumption:eheater', 'gateway:heating_electricity', 'gateway:heating_heat_produced', 'gateway:hot_water_electricity',
+        'gateway:hot_water_heat_produced'));
+      g.states[idOf(g, 'gateway:modulation')].state = String(modulation);
+      g.states[idOf(g, 'heatSources:Source:eHeater:status')].state = heater;
+      const generator = g.registry[idOf(g, 'heat_generator')];
+      const add = (key, value) => {
+        const id = `sensor.icom_${key.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+        g.states[id] = { state: String(value), attributes: { unit_of_measurement: 'kWh', device_class: 'energy' } };
+        g.registry[id] = { platform: generator.platform, device_id: generator.device_id, unique_id: `${generator.unique_id.split(':')[0]}:${key}` };
+      };
+      const rec = 'recordings:heatSources:total:energyMonitoring';
+      [['yesterday', 1], ['current_month', 30], ['previous_month', 60], ['current_year', 600], ['previous_year', 900]].forEach(([p, k]) => {
+        add(`${rec}:outputProduced:${p}`, 3 * k); add(`${rec}:electricity:${p}`, k); add(`${rec}:eheater:${p}`, k / 10);
+        add(`${rec}:compressor:${p}`, k * 0.9); add(`${rec}:consumedEnergy:${p}`, k); add(`${rec}:environmentalEnergy:${p}:calculated`, 2 * k);
+      });
+      return g;
+    };
+    const g = real(); const gr = resolve(g); const recId = (key) => idOf(g, `recordings:heatSources:total:energyMonitoring:${key}`);
+    check(gr.ready && !gr.entities.mode && !gr.entities.compressor && !gr.entities.compressor_speed && !gr.entities.power,
+      'Home Comfort iCom: no running state from the modulation, no speed, no power');
+    check(gr.entities.heater === idOf(g, 'heatSources:Source:eHeater:status') && HFC_PRESETS.bosch_buderus_heating.heater_off.includes('off'),
+      'Home Comfort iCom: the electric heater from its status, off means off');
+    check(gr.tiles.energy.month === recId('electricity:current_month') && gr.tiles.energy.last_month === recId('electricity:previous_month')
+      && gr.tiles.energy.yesterday === recId('electricity:yesterday') && gr.tiles.energy.year === recId('electricity:current_year') && !gr.tiles.energy.total,
+      'Home Comfort iCom: electricity from the period values (compressor plus heater), not the energy consumed');
+    check(gr.tiles.heat.month === recId('outputProduced:current_month') && gr.tiles.energy_aux.month === recId('eheater:current_month')
+      && gr.tiles.env_energy.month === recId('environmentalEnergy:current_month:calculated'),
+      'Home Comfort iCom: heat, electric heater and environmental energy from the period values');
+    check(!Object.values(gr.tiles).some((t) => Object.values(t || {}).some((id) => /previous_year|consumedEnergy|:compressor:/.test(g.registry[id]?.unique_id || ''))),
+      'Home Comfort iCom: last year, the energy consumed and the compressor alone are not taken');
+    // On the card: no run signal, the heater on while its status names what it heats, the COP of a period from heat and
+    // electricity, and the default tiles of yesterday in place of today's.
+    const cardOf = async (fixture, extra = {}) => {
+      const c = mount({ preset: 'bosch_buderus_heating', power_sources: 'manual', ...extra }, hassFor(fixture)); await wait(20);
+      const ids = c._timelineIds();
+      const out = { heater: c._level('heater'), cop: c._tileSource('cop_total', 'month'), tiles: c._tileList(),
+        runs: JSON.stringify(ids || null).includes(idOf(fixture, 'gateway:modulation')) };
+      c.remove(); return out;
+    };
+    let o = await cardOf(real(42, 'dhw'));
+    check(o.heater === 1 && !!o.cop?.ratio, `Home Comfort iCom: heater on while it heats, COP of the month from the period values (${o.heater}, ${JSON.stringify(o.cop)})`);
+    check(!o.runs, 'Home Comfort iCom: the modulation does not delimit the runs of the timeline');
+    check(JSON.stringify(o.tiles.slice(0, 3)) === JSON.stringify(['cop_total:yesterday', 'energy:yesterday', 'heat:yesterday']),
+      `Home Comfort iCom: the default tiles take yesterday where today has no source (${JSON.stringify(o.tiles)})`);
+    o = await cardOf(real(0, 'off'));
+    check(o.heater === 0, 'Home Comfort iCom: heater off');
+    const cloudTiles = await cardOf(pointtSetup('heat'));
+    check(JSON.stringify(cloudTiles.tiles.slice(0, 3)) === JSON.stringify(['cop_total:today', 'energy:today', 'heat:today']),
+      `Home Comfort with counters keeps the default tiles of today (${JSON.stringify(cloudTiles.tiles)})`);
+    check(!resolve(pointtSetup('heat')).entities.heater && Object.values(resolve(pointtSetup('heat')).tiles.energy).length === 1,
+      'Home Comfort with a compressor status: no heater from the status, the counters stay the tile sources');
+  }
+
   // Home Comfort 0.9.1: the outdoor-unit drawing, the buffer cylinder and the primary pump from the heat generator sensor; the
   // operating settings of the circuit and the DHW circuit; the DHW heater, circulation and SG Ready signals.
   {
@@ -4331,6 +4473,33 @@
     check(e.cop_heating_today === 'sensor.acc_device_1_heating_device_heating_energy_efficiency', `#502: without the system value the heat pump is the device with the highest efficiency (${e.cop_heating_today})`);
     e = resolve({ ...base, 'sensor.home_device_0_heating_device_heating_energy_efficiency': '1.0', 'sensor.home_device_1_arotherm_heating_energy_efficiency': '3.6' }).entities;
     check(e.cop_heating_today === 'sensor.home_device_1_arotherm_heating_energy_efficiency' && e.hc_flow === 'sensor.home_circuit_0_current_flow_temperature', `#502: one prefix as before (${e.cop_heating_today})`);
+    // #502 beta test: myPyllant numbers its daily energy sensors by their position in the API data and names them from the current data.
+    // After the order changed, `…_heat_generated_domestic_hot_water` is named "Earned Environment Energy Heating" and the hot-water
+    // heat is `…_2`. The name decides, from the registry or else the friendly name; a sensor named otherwise is never taken.
+    const envId = 'sensor.haus_device_1_heating_device_heat_generated_domestic_hot_water'; const dhwHeatId = `${envId}_2`;
+    const moved = { ...hybrid, [envId]: ['30300.0', 'Wh'], [dhwHeatId]: ['1200.0', 'Wh'] };
+    const movedReg = { ...reg(moved), [envId]: { platform: 'mypyllant', name: 'Earned Environment Energy Heating' },
+      [dhwHeatId]: { platform: 'mypyllant', name: 'Heat Generated Domestic Hot Water' },
+      'sensor.haus_device_1_heating_device_heat_generated_heating': { platform: 'mypyllant', name: 'Heat Generated Heating' } };
+    r = C._resolve({ preset: 'vaillant' }, hassOf(toStates(moved), movedReg));
+    check(r.tiles.heat_dhw?.today === dhwHeatId && r.tiles.heat_heating?.today === 'sensor.haus_device_1_heating_device_heat_generated_heating'
+      && r.tiles.energy_heating?.today === 'sensor.haus_device_1_heating_device_consumed_electrical_energy_heating',
+    `#502: the daily energy sensor whose name matches, not the one whose entity id kept an old name (${r.tiles.heat_dhw?.today})`);
+    const friendly = toStates(moved);
+    friendly[envId].attributes.friendly_name = 'Haus Device 1 aroTHERM pro Earned Environment Energy Heating';
+    friendly[dhwHeatId].attributes.friendly_name = 'Haus Device 1 aroTHERM pro Heat Generated Domestic Hot Water';
+    r = C._resolve({ preset: 'vaillant' }, hassOf(friendly, reg(moved)));
+    check(r.tiles.heat_dhw?.today === dhwHeatId, `#502: without a registry name the friendly name decides (${r.tiles.heat_dhw?.today})`);
+    const { [dhwHeatId]: _heat, ...onlyEnv } = moved;
+    r = C._resolve({ preset: 'vaillant' }, hassOf(toStates(onlyEnv), movedReg));
+    check(!r.tiles.heat_dhw?.today, `#502: a sensor named otherwise does not stand in for the hot-water heat (${r.tiles.heat_dhw?.today})`);
+    r = C._resolve({ preset: 'vaillant' }, hassOf(toStates(hybrid), reg(hybrid)));
+    check(r.tiles.heat_heating?.today === 'sensor.haus_device_1_heating_device_heat_generated_heating', 'without names the entity id still finds the daily energy');
+    // The preset maps the buffer sensors by their exact id although this installation has none; the card draws no buffer, and the
+    // diagnostic report follows the card instead of reading the mapped id as a buffer.
+    const hybridHass = hassOf(toStates(hybrid), reg(hybrid));
+    check(C._resolve({ preset: 'vaillant' }, hybridHass).entities.buffer_top && /parallel buffer: no\b/.test(C._diagnosticReport({ preset: 'vaillant' }, hybridHass)),
+      '#502: a mapped buffer sensor that does not exist is no buffer in the diagnostic report');
 
     // Device counters and water pressure (#120): the heat pump is the device with a power sensor, the hydraulic station's
     // counters are its backup heater; the ids of the installation in #120 (station listed first).
@@ -5710,7 +5879,7 @@
     check(def.length === 2 && !def.some((l) => /COP/.test(l)), `#413: default tiles of the preset instead of the default row (${def.join(', ')})`);
     check(own.length === 1 && none === 'none', `#413: own tiles and an empty list still win (${own.join(', ')} / ${none})`);
     check(opts.defaults.join() === 'spread,volume', `#413: the editor starts the own selection from the preset's default tiles (${opts.defaults.join()})`);
-    const bad = Object.entries(HFC_PRESETS).flatMap(([name, p]) => (p.default_tiles || []).map((t) => [name, C._tileSpec(t)]).filter(([, t]) => !HFC_TILES[t?.key]).map(([name, t]) => `${name}:${t?.key}`));
+    const bad = Object.entries(HFC_PRESETS).flatMap(([name, p]) => (p.default_tiles || []).flat().map((t) => [name, C._tileSpec(t)]).filter(([, t]) => !HFC_TILES[t?.key]).map(([name, t]) => `${name}:${t?.key}`));
     check(!bad.length && Array.isArray(HFC_PRESETS.bosch_buderus_heating.default_tiles), `#413: every default tile of a preset is a catalog tile, Bosch/Buderus has them (${bad.join(', ') || 'ok'})`);
     // The demo "Bosch/Buderus Home Comfort" without its `tiles`: catalog tiles from the gateway's totals, not only spread and flow rate.
     const hc = setups.find((x) => x.name === 'Bosch/Buderus Home Comfort');
@@ -8151,7 +8320,38 @@
     check(label === 'Nefit EnviLine', `the editor lists the drawing as Nefit EnviLine (${label})`);
   }
 
-  // 33. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
+  // 33. Discussion #545: buffer_scale and dhw_scale set the range of a tank's colour scale, [low, high], 20 to 58 by default.
+  // An underfloor buffer between 18 and 35 °C otherwise never leaves the cold end. Each tank keeps its own range.
+  {
+    const ents = { buffer_top: 'sensor.buf_top', dhw_top: 'sensor.dhw_top', dhw_bottom: 'sensor.dhw_bottom' };
+    const stops = async (extra, buf = '35', dhwTop = '35', dhwBottom = '18') => {
+      const st = toStates({ 'sensor.buf_top': [buf, '°C'], 'sensor.dhw_top': [dhwTop, '°C'], 'sensor.dhw_bottom': [dhwBottom, '°C'] });
+      const card = mount({ entities: ents, ...extra }, hassOf(st)); await wait(20);
+      const sc = (id) => card.shadowRoot.getElementById(id)?.getAttribute('stop-color') || '';
+      const out = { ok: ok(card), bufTop: sc('g-buf-top'), bufBottom: sc('g-buf-bottom'), dhwTop: sc('g-dhw-top'), dhwBottom: sc('g-dhw-bottom') };
+      card.remove(); return out;
+    };
+    const hot = (c) => /var\(--hfc-tank-hot[^)]*\) 100%/.test(c);
+    const cold = (c) => /var\(--hfc-tank-cool[^)]*\) 0%, var\(--hfc-tank-cold/.test(c);
+    const plain = await stops({});
+    check(plain.ok && !hot(plain.bufTop) && !hot(plain.dhwTop), `without the options 35 °C stays below the hot end of 20 to 58 (${plain.bufTop})`);
+    const card = new C(); card._config = {};
+    check(card._tankColor(39) === card._tankColor(39, [20, 58]), 'the default scale is 20 to 58');
+    const buf = await stops({ buffer_scale: [18, 35] });
+    check(buf.ok && hot(buf.bufTop) && !hot(buf.dhwTop) && buf.dhwTop === plain.dhwTop,
+      `buffer_scale [18, 35]: a 35 °C buffer is drawn hot, the hot-water tank keeps its scale (${buf.bufTop} / ${buf.dhwTop})`);
+    const low = await stops({ buffer_scale: [18, 35] }, '23');
+    check(cold(low.bufBottom), `buffer_scale: without a bottom sensor the bottom (top - 5 K = 18 °C) is the cold end (${low.bufBottom})`);
+    const dhw = await stops({ dhw_scale: [18, 35] });
+    check(dhw.ok && hot(dhw.dhwTop) && cold(dhw.dhwBottom) && dhw.bufTop === plain.bufTop,
+      `dhw_scale [18, 35]: top hot, bottom cold, the buffer keeps its scale (${dhw.dhwTop} / ${dhw.dhwBottom})`);
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const bad = [{ buffer_scale: [35, 18] }, { buffer_scale: [18] }, { buffer_scale: '18-35' }, { dhw_scale: [18, 18] }, { dhw_scale: [18, '35'] }].map(refuse);
+    check(bad.every((m) => /_scale must be two numbers \[low, high\] with low below high/.test(m)), `an invalid scale is rejected (${bad.join(' | ')})`);
+    check(refuse({ buffer_scale: null, dhw_scale: [10.5, 60] }) === '', 'null and a valid range are accepted');
+  }
+
+  // 34. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
   // turns with its state, else while the tank charges; the circulation loop and its pump come with the circulation keys and turn
   // with `circulation`; a pump name stands under its pump only when it is configured.
   {

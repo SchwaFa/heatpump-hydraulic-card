@@ -6,7 +6,7 @@
  *
  * https://github.com/Sturmi77/heatpump-hydraulic-card · MIT License
  */
-const HFC_VERSION = '0.21.0-beta.3';
+const HFC_VERSION = '0.21.0';
 // Address this file was loaded from: shows at once when a dashboard resource still points to an old file.
 const HFC_SCRIPT_URL = (() => {
   try {
@@ -42,9 +42,19 @@ const HFC_SCRIPT_URL = (() => {
 //   defaults(entities, hass)   → { unit_style, unit_size, buffer, primary_pump, source_type, condenser, dhw_type } the installation
 //                                reports; the card configuration wins
 // ctx.key(platform, domain, translation_key) finds entities via the entity registry (language-independent),
-// ctx.match(regex, platform) finds the first entity id matching a pattern, ctx.state(entity_id) reads a current state.
+// ctx.match(regex, platform) finds the first entity id matching a pattern, ctx.state(entity_id) reads a current state,
+// ctx.attr(entity_id, name) one attribute of it.
 // PointT uses stable resource keys in unique_id; entity ids can be translated or renamed.
 // Keep gateway identifiers inside the resolver, never in the saved preset prefix or diagnostic report.
+// Home Comfort 0.9.3 and newer: the attributes of the heat generator sensor are a versioned interface for cards
+// (contract_version, docs/schemas/heat-generator-sensor.v1.json of the integration). From contract 1 on, plant_kind says what the
+// plant is (heat_pump, hybrid, boiler, ventilation, none or null), also while the sensor's state is unknown. A heat pump or a hybrid
+// system counts; a cascade does not, as its gateway totals cannot be assigned to one heat pump (see the cascade rule below).
+function hfcPointTHeatPump(ctx, id) {
+  const version = ctx.attr(id, 'contract_version');
+  return typeof version === 'number' && version >= 1 && ['heat_pump', 'hybrid'].includes(ctx.attr(id, 'plant_kind'))
+    && ctx.attr(id, 'cascade') !== true;
+}
 function hfcPointT(ctx) {
   if ('_pointt' in ctx) return ctx._pointt;
   ctx._pointt = null;
@@ -59,14 +69,19 @@ function hfcPointT(ctx) {
   // A reading only the local access provides has the key `local_only:<resource path>` (Home Comfort 0.9.0); a reading the
   // cloud offers keeps the resource key. `plain` compares both forms of the same resource.
   const plain = (key) => key.replace(/^local_only:/, '');
-  const anchored = (test) => [...new Set(rows.filter((e) => selected.has(e.gateway) && e.id.startsWith('sensor.') && test(plain(e.key)))
+  const anchored = (test) => [...new Set(rows.filter((e) => selected.has(e.gateway) && e.id.startsWith('sensor.') && test(plain(e.key), e.id))
     .map((e) => e.gateway))];
   // The cloud's compressor status marks a heat pump. A gateway with the local access alone has no such resource; there the
   // heat pump type or the refrigerant circuit status of its heat source does. The second anchor only applies when no
   // gateway reports a compressor status, so a cloud installation resolves as before.
   const byStatus = anchored((key) => key === 'heatSources:compressor:status');
-  const gateways = byStatus.length ? byStatus
+  const byResource = byStatus.length ? byStatus
     : anchored((key) => /^heatSources:hs[^:]+:(?:heatPumpType|refrigerant:status)$/.test(key));
+  // A gateway that reports none of these resources (an iCom heat pump, #467) is recognised by the plant kind of its heat
+  // generator sensor (hfcPointTHeatPump). This third anchor only applies when neither of the first two finds a gateway, so
+  // installations that resolve today, also with an integration before that sensor's interface, resolve exactly as before.
+  const gateways = byResource.length ? byResource
+    : anchored((key, id) => key === 'heat_generator' && hfcPointTHeatPump(ctx, id));
   // An explicit device is required when several gateways report a compressor.
   if (gateways.length !== 1 || ctx.idx.hp !== 1) return null;
   const own = rows.filter((e) => e.gateway === gateways[0]);
@@ -193,8 +208,12 @@ const HFC_PRESETS = {
     entity_registry: true,
     // The compact registry suffices to offer this preset in a new card. Resource mappings
     // wait for the full local registry, loaded only when this preset is selected.
+    // The heat generator sensor of a heat pump or hybrid system counts as well (hfcPointTHeatPump), for gateways without those.
     detect: (ctx) => hfcPointT(ctx) || ['compressor_status', 'heat_pump_type', 'refrigerant_status']
-      .some((tk) => ctx.key('bosch_buderus_heating', 'sensor', tk)) ? '' : undefined,
+      .some((tk) => ctx.key('bosch_buderus_heating', 'sensor', tk))
+      || ctx.ids.some((id) => id.startsWith('sensor.') && ctx.registry[id]?.platform === 'bosch_buderus_heating'
+        && ctx.registry[id].translation_key === 'heat_generator' && !ctx.registry[id].disabled_by
+        && (!ctx.device || ctx.registry[id].device_id === ctx.device) && hfcPointTHeatPump(ctx, id)) ? '' : undefined,
     ready: (ctx) => !!hfcPointT(ctx),
     // A new card shows the further heating circuits the gateway reports (hc_count); a card configuration with hc_count wins.
     auto_circuits: true,
@@ -202,6 +221,8 @@ const HFC_PRESETS = {
     compressor_over_idle: true,
     // The additional values depend on their readings: one that starts to report is added within a minute.
     dynamic: true,
+    // The electric heater's status on iCom gateways (#467): every other text is what it heats, so it runs.
+    heater_off: ['off'],
     entities: (p, i, ctx) => {
       const pointt = hfcPointT(ctx); if (!pointt) return {};
       const s = (...keys) => pointt.find('sensor', ...keys);
@@ -214,8 +235,10 @@ const HFC_PRESETS = {
       // Electric power of the compressor and the auxiliary heater; without the compressor's own power there is none.
       const compressorPower = r('heatSources:compressor:powerElecActual');
       const heaterPower = r('heatSources:eHeater:powerElecActual');
+      const mode = r('heatSources:compressor:status', 'heatSources:hs1:refrigerant:status');
+      const modulation = s('gateway:modulation', 'heatSources:actualModulation');
       return {
-        mode: r('heatSources:compressor:status', 'heatSources:hs1:refrigerant:status'),
+        mode,
         status: r('heatSources:hs1:refrigerant:status'),
         // Controller signals (`local_only:signals:<signal>`) follow the gateway's signal list; the resource paths stay the base.
         compressor: s('local_only:signals:SRC.CUHP.HMI.CompressorActive') || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
@@ -223,7 +246,9 @@ const HFC_PRESETS = {
         power: compressorPower ? { sum: [compressorPower, heaterPower] } : undefined,
         // Despite its name the compressor's heat output, not its electric power (it matches the heat meter).
         heat: s('local_only:signals:SRC.CUHP.HP1.CompressorPower'),
-        heater: heaterPower,
+        // On an iCom heat pump (no compressor status, no electric power, #467) the electric heater's status: `off`, or what it heats
+        // (`heating`, `dhw` …), see heater_off. Other gateways keep the heater as before.
+        heater: heaterPower || (mode ? undefined : r('heatSources:Source:eHeater:status')),
         flow: tc1 || supply,
         return: s('gateway:return_temperature', 'heatSources:returnTemperature'),
         volume: r('heatSources:hs1:pumpVolumeFlow') || s('local_only:signals:SRC.SystemPumpVolumeFlow'),
@@ -247,7 +272,9 @@ const HFC_PRESETS = {
         system_pressure: s('gateway:system_pressure', 'heatSources:systemPressure'),
         room: r(`${hc}:roomtemperature`),
         room_target: r(`${hc}:currentRoomSetpoint`),
-        compressor_speed: s('gateway:modulation', 'heatSources:actualModulation') || r('heatSources:hs1:refrigerant:compressorActualSpeed'),
+        // An iCom heat pump (no compressor or refrigerant circuit status, #467) gets no running state: its gateway reports a
+        // modulation of 0 % also while the heat pump runs, and the card would take it as the speed that delimits the runs.
+        compressor_speed: mode ? modulation || r('heatSources:hs1:refrigerant:compressorActualSpeed') : undefined,
         hot_gas: r('heatSources:hs1:refrigerant:hotGasTemp'),
         suction_temp: r('heatSources:hs1:refrigerant:suctionGasTemp'),
         liquid_temp: r('heatSources:hs1:refrigerant:liquidPipeHeatingTemp'),
@@ -267,18 +294,32 @@ const HFC_PRESETS = {
     errors: (p, i, ctx) => [hfcPointT(ctx)?.find('binary_sensor', 'system_fault')].filter(Boolean),
     // The gateway reports totals only, so the default row (COP and energy of today from own entities) stays empty except for spread
     // and flow rate (#413). Without `tiles` the card shows these catalog tiles instead; the periods come from the statistics.
-    default_tiles: ['cop_total:today', 'energy:today', 'heat:today', 'starts:today', 'spread', 'volume'],
+    // An iCom heat pump has no counters, only period values (#467): there the tiles of yesterday take the place of today's.
+    default_tiles: [['cop_total:today', 'cop_total:yesterday'], ['energy:today', 'energy:yesterday'], ['heat:today', 'heat:yesterday'],
+      'starts:today', 'spread', 'volume'],
     tiles: (p, i, ctx) => {
       const pointt = hfcPointT(ctx); if (!pointt) return {};
       const t = (...keys) => ({ total: pointt.find('sensor', ...keys) });
+      // A heat pump behind an iCom gateway records its energy only as period values (Home Comfort 0.9.3, docs/recordings.md of the
+      // integration): yesterday, this and last month, this and last year; the card has no period for last year. They are taken only
+      // where the counter is missing, so the periods of every other gateway still come from the statistics of its counter.
+      const periods = { yesterday: 'yesterday', month: 'current_month', last_month: 'previous_month', year: 'current_year' };
+      const tp = (recording, ...keys) => {
+        const total = pointt.find('sensor', ...keys);
+        if (total) return { total };
+        return Object.fromEntries(Object.entries(periods)
+          .map(([period, key]) => [period, pointt.find('sensor', `recordings:heatSources:total:energyMonitoring:${recording.replace('{p}', key)}`)])
+          .filter(([, id]) => id));
+      };
       return {
-        energy: t('gateway:total_electricity', 'heatSources:emon:totalConsumption:total_electricity'),
+        // The electricity of the iCom recordings is compressor plus electric heater; the gateway's "energy consumed" is kept apart.
+        energy: tp('electricity:{p}', 'gateway:total_electricity', 'heatSources:emon:totalConsumption:total_electricity'),
         energy_heating: t('gateway:heating_electricity', 'heatSources:emon:chConsumption:total_electricity'),
         energy_dhw: t('gateway:hot_water_electricity', 'heatSources:emon:dhwConsumption:total_electricity'),
         energy_cooling: t('heatSources:emon:coolingConsumption:total_electricity'),
-        energy_aux: t('heatSources:emon:totalConsumption:eheater'),
-        env_energy: t('gateway:environmental_energy', 'heatSources:emon:totalConsumption:environmental_energy'),
-        heat: t('gateway:total_heat_produced', 'heatSources:emon:totalConsumption:outputProduced'),
+        energy_aux: tp('eheater:{p}', 'heatSources:emon:totalConsumption:eheater'),
+        env_energy: tp('environmentalEnergy:{p}:calculated', 'gateway:environmental_energy', 'heatSources:emon:totalConsumption:environmental_energy'),
+        heat: tp('outputProduced:{p}', 'gateway:total_heat_produced', 'heatSources:emon:totalConsumption:outputProduced'),
         heat_heating: t('gateway:heating_heat_produced', 'heatSources:emon:chConsumption:outputProduced'),
         heat_dhw: t('gateway:hot_water_heat_produced', 'heatSources:emon:dhwConsumption:outputProduced'),
         heat_cooling: t('heatSources:emon:coolingConsumption:outputProduced'),
@@ -704,10 +745,26 @@ const HFC_PRESETS = {
     },
     // Daily energy per device and mode ("Consumed Electrical Energy Heating", "Heat Generated Domestic Hot Water" …), of the
     // heat pump before the hydraulic station, as for `power`.
+    // myPyllant numbers these sensors by their position in the API data (unique id `…_<da_index>_<de_index>`) and names them from the
+    // current data. When that order changes, an entity id keeps the old name and shows another sensor: on the installation in #502
+    // `…_heat_generated_domestic_hot_water` is named "Earned Environment Energy Heating" and the hot-water heat moved to `…_2`.
+    // So the name decides; the entity id is the fallback for a sensor without a name, never for one named otherwise.
     tiles: (p, i, ctx) => {
-      const find = HFC_PRESETS.vaillant.find(p, ctx);
       const hp = HFC_PRESETS.vaillant.hpDevice(p, ctx) ?? '\\d+';
-      const d = (suffix) => find('sensor', `device_${hp}_(?!hydraulic_station)[^.]*_${suffix}`) || find('sensor', `device_\\d+.*_${suffix}`);
+      const prefixes = [p, ...(HFC_PRESETS.vaillant.oneHome(ctx) ? ['[^.]+'] : [])];
+      const mine = (re) => ctx.ids.filter((id) => re.test(id) && (!ctx.registry[id] || ctx.registry[id].platform === 'mypyllant')
+        && (!ctx.device || ctx.registry[id]?.device_id === ctx.device));
+      const pick = (device, suffix) => {
+        const want = suffix.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+        const named = (id) => { const n = ctx.registry[id]?.name || ctx.friendlyName(id); return n ? n === want || n.endsWith(` ${want}`) : undefined; };
+        for (const pre of prefixes) {
+          const hit = mine(new RegExp(`^sensor\\.${pre}_${device}$`)).find((id) => named(id) === true)
+            || mine(new RegExp(`^sensor\\.${pre}_${device}_${suffix}(?:_\\d+)?$`)).find((id) => named(id) !== false);
+          if (hit) return hit;
+        }
+        return undefined;
+      };
+      const d = (suffix) => pick(`device_${hp}_(?!hydraulic_station)[^.]*`, suffix) || pick('device_\\d+[^.]*', suffix);
       const counters = HFC_PRESETS.vaillant.counters(p, ctx);
       return {
         energy_heating: { today: d('consumed_electrical_energy_heating') }, energy_dhw: { today: d('consumed_electrical_energy_domestic_hot_water') },
@@ -3524,6 +3581,8 @@ const HFC_COLORS = {
   'flow-dash': 'rgba(255,255,255,.9)', anthracite: '#3b4148', casing: '#e6e9ec',
 };
 const hfcVar = (name) => `var(--hfc-${name}, ${HFC_COLORS[name]})`;
+// Default range of the tank colour scale; `buffer_scale` and `dhw_scale` replace it per tank (#545).
+const HFC_TANK_SCALE = [20, 58];
 // Home Assistant's power units normalized to watts. The exact spelling decides first, so MW (megawatt) and mW (milliwatt) stay
 // distinct; other spellings (kw, KW, w, as 0.15 accepted them) are read case-insensitively. A lower-case "mw" is ambiguous and
 // is not read. The editor checks use the same table, so a unit the card cannot read is named there.
@@ -3703,6 +3762,9 @@ class HeatpumpFlowCard extends HTMLElement {
       match: (re, platform) => ids.find((e) => re.test(e) && (!reg[e] || !platform || reg[e].platform === platform) && onDevice(e)),
       state: (id) => states[id]?.state,
       unit: (id) => states[id]?.attributes?.unit_of_measurement,
+      // One attribute of an entity's current state.
+      attr: (id, name) => states[id]?.attributes?.[name],
+      friendlyName: (id) => states[id]?.attributes?.friendly_name,
       // The device of an entity (model, name), as far as Home Assistant shows it.
       deviceOf: (id) => hass?.devices?.[reg[id]?.device_id],
     };
@@ -4011,6 +4073,13 @@ class HeatpumpFlowCard extends HTMLElement {
     if (config.buffer_values !== undefined && config.buffer_values !== null && !HFC_BUFFER_VALUES.includes(config.buffer_values)) {
       throw new Error(`buffer_values must be one of: ${HFC_BUFFER_VALUES.join(', ')}`);
     }
+    ['buffer_scale', 'dhw_scale'].forEach((key) => {
+      const v = config[key];
+      if (v === undefined || v === null) return;
+      if (!Array.isArray(v) || v.length !== 2 || !v.every((n) => typeof n === 'number' && Number.isFinite(n)) || !(v[0] < v[1])) {
+        throw new Error(`${key} must be two numbers [low, high] with low below high, for example [18, 35]`);
+      }
+    });
     if (config.animations !== undefined && config.animations !== null && !HFC_ANIMATIONS.includes(config.animations)) {
       throw new Error(`animations must be one of: ${HFC_ANIMATIONS.join(', ')}`);
     }
@@ -4543,8 +4612,10 @@ class HeatpumpFlowCard extends HTMLElement {
     try { found = typeof r.preset?.defaults === 'function' ? r.preset.defaults(r.entities, hass) || {} : {}; } catch (err) { found = {}; }
     const stored = HeatpumpFlowCard._storageOf(config, found);
     const foundBuffer = typeof config.buffer !== 'boolean' && stored.storage !== 'combined' && !config.series_buffer && found.buffer === true;
+    // A buffer from entities, as the card draws it: only an entity that exists counts, not a mapped id that is not found (#502).
+    const bufferEntities = ['buffer_top', 'buffer_mode'].some((k) => r.entities[k] && hass.states[r.entities[k]]);
     const sharedPump = !!r.preset?.shared_pump && hfcHcCount(config) === 1 && !!r.entities.hc_pump && (ownPump === undefined || ownPump === null)
-      && stored.storage !== 'combined' && config.buffer !== true && !foundBuffer && !['buffer_top', 'buffer_mode'].some((k) => r.entities[k]);
+      && stored.storage !== 'combined' && config.buffer !== true && !foundBuffer && !bufferEntities;
     // Power sources (#357): each PV, battery and grid source of the Energy dashboard with its power sensor and value. A source
     // without a power sensor makes its share the remainder, and a battery with the opposite sign moves its share to PV.
     const energyLines = (() => {
@@ -4595,7 +4666,7 @@ class HeatpumpFlowCard extends HTMLElement {
       `Source type: ${config.source_type || (found.source_type ? `${found.source_type}, read from the installation` : 'air')}`,
       `Heating circuits: ${hfcHcCount(config)}`,
       // The hydraulic options decide what the schematic draws, so a report of a storage or flow problem needs them.
-      `Storage: ${stored.storage} · hot water: ${stored.dhw}${stored.condenser === 'tank' ? ` · condenser: tank${config.condenser ? '' : ', read from the installation'}` : ''} · parallel buffer: ${stored.storage === 'combined' ? 'combined storage' : config.buffer ? 'yes, configured' : foundBuffer ? 'yes, from the heat generator' : ['buffer_top', 'buffer_mode'].some((k) => r.entities[k]) ? 'yes, from entities' : 'no'} · series buffer: ${config.series_buffer ? (config.series_bypass === false ? 'yes, no bypass valve' : 'yes') : 'no'} · primary pump: ${sharedPump && config.primary_pump !== false ? 'yes, the circuit pump of the preset (one circuit, no buffer)' : stored.condenser !== 'tank' && (config.primary_pump ?? ((!!r.preset?.primary_pump && found.primary_pump !== false) || found.primary_pump === true)) ? 'yes' : 'no'}`,
+      `Storage: ${stored.storage} · hot water: ${stored.dhw}${stored.condenser === 'tank' ? ` · condenser: tank${config.condenser ? '' : ', read from the installation'}` : ''} · parallel buffer: ${stored.storage === 'combined' ? 'combined storage' : config.buffer ? 'yes, configured' : foundBuffer ? 'yes, from the heat generator' : bufferEntities ? 'yes, from entities' : 'no'} · series buffer: ${config.series_buffer ? (config.series_bypass === false ? 'yes, no bypass valve' : 'yes') : 'no'} · primary pump: ${sharedPump && config.primary_pump !== false ? 'yes, the circuit pump of the preset (one circuit, no buffer)' : stored.condenser !== 'tank' && (config.primary_pump ?? ((!!r.preset?.primary_pump && found.primary_pump !== false) || found.primary_pump === true)) ? 'yes' : 'no'}`,
       `Layout: ${config.layout || 'default'}`,
       // Where runs and the running state come from (#365).
       `Runs from: ${(() => {
@@ -5154,11 +5225,13 @@ class HeatpumpFlowCard extends HTMLElement {
     const f = Math.min(Math.max((t - lo) / (hi - lo), 0), 1);
     return `color-mix(in oklch, ${hfcVar(hot)} ${Math.round(f * 100)}%, ${hfcVar(cold)})`;
   }
-  // Tank scale in four steps (cold, cool, warm, hot), each step mixed in oklch.
-  _tankColor(t) {
+  // Tank scale in four steps (cold, cool, warm, hot), each step mixed in oklch. `scale` is the [low, high] range of
+  // `buffer_scale` or `dhw_scale` (#545), 20 to 58 by default; it is read in the tank sensors' own unit, like the default.
+  _tankColor(t, scale = HFC_TANK_SCALE) {
     if (!Number.isFinite(t)) return 'var(--disabled-text-color, #9e9e9e)';
     const stops = ['tank-cold', 'tank-cool', 'tank-warm', 'tank-hot'];
-    const x = Math.min(Math.max((t - 20) / (58 - 20), 0), 1) * (stops.length - 1);
+    const [lo, hi] = scale;
+    const x = Math.min(Math.max((t - lo) / (hi - lo), 0), 1) * (stops.length - 1);
     const i = Math.min(Math.floor(x), stops.length - 2);
     return `color-mix(in oklch, ${hfcVar(stops[i + 1])} ${Math.round((x - i) * 100)}%, ${hfcVar(stops[i])})`;
   }
@@ -6019,7 +6092,9 @@ class HeatpumpFlowCard extends HTMLElement {
     // Switching the own selection on starts from the preset's default tiles (#413), else from the default row.
     const presetDefaults = HFC_PRESETS[config.preset]?.default_tiles;
     const defaults = Array.isArray(presetDefaults)
-      ? presetDefaults.map((t) => HeatpumpFlowCard._tileSpec(t)).filter((s) => s?.key && periodsOf[s.key]?.length).map((s) => valueOf(s.key, s.period))
+      ? presetDefaults.map((t) => (Array.isArray(t) ? t.map((a) => HeatpumpFlowCard._tileSpec(a))
+        .find((s) => s?.key && periodsOf[s.key]?.length && (!s.period || periodsOf[s.key].includes(s.period))) : HeatpumpFlowCard._tileSpec(t)))
+        .filter((s) => s?.key && periodsOf[s.key]?.length).map((s) => valueOf(s.key, s.period))
       : ['cop_heating', 'cop_dhw', 'energy', 'starts', 'spread', 'volume', 'heat_estimated'].filter((k) => periodsOf[k].length).map((k) => valueOf(k));
     // Two steps (#481, beta.1 feedback): the add list of the editor (`choices`) names every statistic with several periods once
     // (`add:<key>`), and its period is chosen afterwards in a field of its own, where 7 and 30 days say that they bring the trend. A
@@ -6690,7 +6765,12 @@ class HeatpumpFlowCard extends HTMLElement {
   // The tile list: `tiles` of the configuration, else the preset's `default_tiles` (#413), else null for the default row.
   _tileList() {
     if (Array.isArray(this._config.tiles)) return this._config.tiles;
-    return Array.isArray(this._preset?.default_tiles) ? this._preset.default_tiles : null;
+    if (!Array.isArray(this._preset?.default_tiles)) return null;
+    // A list in the preset's default tiles offers alternatives: the first that has a source counts (Home Comfort on iCom, #467).
+    return this._preset.default_tiles.map((raw) => (Array.isArray(raw) ? raw.find((t) => {
+      const spec = HeatpumpFlowCard._tileSpec(t);
+      return spec?.key && this._tileSource(spec.key, spec.period ?? this._tileDefault(spec.key));
+    }) ?? raw[0] : raw));
   }
 
   // Tiles from the `tiles` option (or the preset's default tiles), in their order: catalog keys (with period) and free entities.
@@ -9267,9 +9347,10 @@ class HeatpumpFlowCard extends HTMLElement {
       // A lower sensor says nothing reliable about the water above it. Keep an unmeasured upper zone neutral instead of
       // painting the whole tank with a cool middle/bottom value (#215). With a measured top, the old two-point fallback stays.
       const bot = this._has('dhw_bottom') ? this._n('dhw_bottom') : Number.isFinite(middle) ? middle : top - 5;
-      this._$('g-dhw-top').setAttribute('stop-color', this._tankColor(top));
-      if (this._has('dhw_middle')) this._$('g-dhw-middle')?.setAttribute('stop-color', this._tankColor(middle));
-      this._$('g-dhw-bottom').setAttribute('stop-color', this._tankColor(bot));
+      const dhwScale = this._config.dhw_scale || HFC_TANK_SCALE;
+      this._$('g-dhw-top').setAttribute('stop-color', this._tankColor(top, dhwScale));
+      if (this._has('dhw_middle')) this._$('g-dhw-middle')?.setAttribute('stop-color', this._tankColor(middle, dhwScale));
+      this._$('g-dhw-bottom').setAttribute('stop-color', this._tankColor(bot, dhwScale));
       this._txt('t-dhw-top', hasTop ? this._t(top) : '');
       this._txt('t-dhw-middle', this._has('dhw_middle') ? this._t(this._n('dhw_middle')) : '');
       // Each value stands at the height of its sensor, so it needs no position word.
@@ -9285,9 +9366,10 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (P.buffer) {
       const top = this._n('buffer_top'); const bot = this._has('buffer_bottom') ? this._n('buffer_bottom') : top - 5;
-      this._$('g-buf-top').setAttribute('stop-color', this._tankColor(top));
-      if (this._has('buffer_middle')) this._$('g-buf-middle')?.setAttribute('stop-color', this._tankColor(this._n('buffer_middle')));
-      this._$('g-buf-bottom').setAttribute('stop-color', this._tankColor(bot));
+      const bufScale = this._config.buffer_scale || HFC_TANK_SCALE;
+      this._$('g-buf-top').setAttribute('stop-color', this._tankColor(top, bufScale));
+      if (this._has('buffer_middle')) this._$('g-buf-middle')?.setAttribute('stop-color', this._tankColor(this._n('buffer_middle'), bufScale));
+      this._$('g-buf-bottom').setAttribute('stop-color', this._tankColor(bot, bufScale));
       // A combined storage or explicitly configured buffer may have no sensor in its heating zone: it stays neutral and empty.
       this._txt('t-buf-top', this._has('buffer_top') ? this._t(top) : '');
       this._txt('t-buf-middle', this._has('buffer_middle') ? this._t(this._n('buffer_middle')) : '');
