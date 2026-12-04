@@ -7722,13 +7722,13 @@
       && [...c.shadowRoot.querySelectorAll('.src text')].every((t) => getComputedStyle(t).display === 'none'),
     'narrow_focus: circuit label, circuit status, air inlet, outdoor and power source texts leave the drawing');
     const line = el(c, 'focus-line');
-    check(getComputedStyle(line).display === 'block' && line.textContent === 'Outdoor 10.4 °C · Air inlet 9.8 °C · PV 820 W · Battery 0 W · Grid 420 W'
-      && line.querySelectorAll('span').length === 5, `narrow_focus: one line under the schematic ("${line.textContent}")`);
+    check(getComputedStyle(line).display === 'block' && line.textContent === 'Outdoor 10.4 °C · Air inlet 9.8 °C · Heating circuit 30.1 °C, Target 30.2 · PV 820 W · Battery 0 W · Grid 420 W'
+      && line.querySelectorAll('span').length === 6, `narrow_focus: one line under the schematic ("${line.textContent}")`);
     check(getComputedStyle(el(c, 't-rl')).transform !== 'none', 'narrow_focus: the return label moves beside the return riser');
     c.remove();
     // only the parts that exist: no power sources, no humidity
     c = await at(ems, 400, { narrow_focus: true });
-    check(el(c, 'focus-line').textContent === 'Outdoor 2.8 °C · Air inlet 3.4 °C', `narrow_focus: missing sources are left out ("${el(c, 'focus-line').textContent}")`);
+    check(el(c, 'focus-line').textContent === 'Outdoor 2.8 °C · Air inlet 3.4 °C · Heating circuit 34.0 °C',`narrow_focus: missing sources are left out ("${el(c, 'focus-line').textContent}")`);
     c.remove();
     // the heat pump is off: a short, smaller status instead of the values
     c = await at(ems, 400, { narrow_focus: true }, 'idle');
@@ -7763,6 +7763,41 @@
     c = await at(lambda, 400, { narrow_focus: true, narrow_values: true, hc_return_label: true });
     check(shown(c, 't-buf-bottom') && shown(c, 't-dhw-mode') && !shown(c, 't-hc') && size(c, 't-vl') === 30 && shown(c, 'focus-line'),
       'narrow_focus with narrow_values: tank sub-values stay, circuit label hidden, flow enlarged');
+    c.remove();
+  }
+
+  // 22a. narrow_focus keeps the circuit flow and target: the circuit label leaves the drawing, so they join the line (#425)
+  {
+    const byName = (name) => setups.find((s) => s.name === name);
+    const ems = byName('Buderus / Bosch'); const ground = byName('Ground source heat pump');
+    const hassFor = (s, states = {}) => hassOf({ ...toStates(s.states('heat')), ...toStates(states) }, s.registry || {}, s.energy, s);
+    const at = async (s, extra = {}, states = {}) => {
+      const c = mount({ ...s.config, narrow_focus: true, ...extra }, hassFor(s, states)); c.style.display = 'block'; c.style.width = '400px'; await wait(40);
+      c.hass = hassFor(s, states); await wait(20); return c;
+    };
+    const line = (c) => c.shadowRoot.getElementById('focus-line').textContent;
+    const parts = (c) => [...c.shadowRoot.querySelectorAll('#focus-line span')].map((s) => s.textContent);
+    const hidden = (c) => getComputedStyle(c.shadowRoot.getElementById('t-hc')).display === 'none';
+    // Kladower's case: EMS-ESP with a buffer, the circuit flow from its own sensor, no flow target
+    let c = await at(ems);
+    const flowText = (card) => card._t(card._n('hc_flow'));
+    check(hidden(c) && parts(c).includes(`Heating circuit ${flowText(c)}`), `narrow_focus: the circuit flow moves to the line ("${line(c)}")`);
+    c.remove();
+    // with a flow target: one entry "name flow, Target x"; with hc_flow_label: false the target stands alone
+    c = await at(ems, { entities: { hc_setpoint: 'sensor.nf_hc_target' } }, { 'sensor.nf_hc_target': { state: '35.5', attributes: { unit_of_measurement: '°C' } } });
+    check(parts(c).includes(`Heating circuit ${flowText(c)}, Target 35.5`), `narrow_focus: flow and target as one entry ("${line(c)}")`);
+    c.remove();
+    c = await at(ems, { hc_flow_label: false, entities: { hc_setpoint: 'sensor.nf_hc_target' } }, { 'sensor.nf_hc_target': { state: '35.5', attributes: { unit_of_measurement: '°C' } } });
+    check(parts(c).includes('Heating circuit Target 35.5') && !line(c).includes(flowText(c)), `narrow_focus: hc_flow_label: false leaves the flow out ("${line(c)}")`);
+    c.remove();
+    // two circuits: one entry each, under the configured names, in circuit order
+    c = await at(ground);
+    const names = parts(c).filter((p) => /^(Ground floor|Upstairs) /.test(p)).map((p) => p.split(' ')[0]);
+    check(names.join() === 'Ground,Upstairs', `narrow_focus: one entry per circuit under its name ("${line(c)}")`);
+    c.remove();
+    // the option off: no line at all
+    c = mount({ ...ems.config }, hassFor(ems)); c.style.display = 'block'; c.style.width = '400px'; await wait(40);
+    check(!c.shadowRoot.getElementById('focus-line'), 'narrow_focus off: no focus line');
     c.remove();
   }
 
