@@ -2011,7 +2011,7 @@ function hfcNibeTank(devices) {
 // Built-in languages: one entry here, one block in HFC_I18N (card texts) and one in HFC_EDITOR (editor labels), see
 // docs/TRANSLATING.md. The value is the name of the language in that language. A language may be translated in part:
 // every missing text falls back to English. `npm run i18n:check` verifies the blocks.
-const HFC_LANGUAGES = { en: 'English', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina', cs: 'Čeština', nl: 'Nederlands', lt: 'Lietuvių', tr: 'Türkçe' };
+const HFC_LANGUAGES = { en: 'English', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina', cs: 'Čeština', nl: 'Nederlands', lt: 'Lietuvių', tr: 'Türkçe', sl: 'Slovenščina' };
 
 const HFC_I18N = {
   en: {
@@ -2393,6 +2393,55 @@ const HFC_I18N = {
     modes: {
       idle: 'Beklemede', heating: 'Isıtma', dhw: 'Sıcak su', cooling: 'Soğutma', defrost: 'Defrost', blocked: 'Kilitli',
       frost: 'Don koruma', circulate: 'Sirkülasyon', off: 'Kapalı', legionella: 'Lejyonella', trailing: 'Ardıl çalışma',
+    },
+  },
+  sl: {
+    not_found: 'Ni najdenih entitet te predloge. Preverite integracijo in predpono ali odprite urejevalnik kartice.',
+    start: 'Ni najdene podprte integracije toplotne črpalke. V urejevalniku izberite predlogo ali določite entitete.', start_link: 'Podprte integracije',
+    title: 'Toplotna črpalka', heat_pump: 'Toplotna črpalka', boiler: 'Kotel', boiler_off: 'Kotel izklopljen', dhw: 'Sanitarna voda', buffer: 'Zalogovnik', series_tank: 'Zaporedni zalogovnik', combined_tank: 'Kombinirani zalogovnik', heating_zone: 'Ogrevanje', fresh_water_station: 'Postaja za sanitarno vodo', heating_circuit: 'Ogrevalni krog',
+    house: 'Prostori', room: 'Prostor', room_target: 'Želena sobna temp.', humidity: 'Vlažnost', dew_point: 'Rosišče', dew_margin: 'Odmik od rosišča', dew_warning: 'nevarnost kondenzacije', flow_short: 'Dvižni vod', comfort_below: 'pod želeno', comfort_on: 'na želeni', comfort_above: 'nad želeno', running: 'deluje', compressor_off: 'Kompresor izklopljen', source_in: 'Vstop zraka', outdoor: 'Zunaj',
+    energy_missing: 'Nadzorna plošča Energija: manjka senzor moči za {sources}; števci energije ne zadostujejo za prikaz trenutnega toka.',
+    brine_in: 'Slanica vstop', brine_out: 'Slanica izstop', well_in: 'Voda vstop', well_out: 'Voda izstop', exhaust_in: 'Odvodni zrak', exhaust_out: 'Zavrženi zrak',
+    details: 'Podrobnosti', sec_operation: 'Delovanje', sec_hydraulic: 'Tlak v hidravliki', sec_refrigerant: 'Hladilni krog', sec_cutouts: 'Zaščitni izklopi (število)', sec_more: 'Več',
+    diagnostic_copy: 'Kopiraj diagnostično poročilo', diagnostic_copied: 'Diagnostično poročilo kopirano', diagnostic_failed: 'Kopiranje diagnostičnega poročila ni uspelo',
+    fullscreen_open: 'Odpri celozaslonski prikaz', fullscreen_close: 'Zapri celozaslonski prikaz',
+    rolling: { '7d': '7 dni', '30d': '30 dni' },
+    trend_up: '{p} % več kot v predhodnem obdobju ({n} dni)', trend_down: '{p} % manj kot v predhodnem obdobju ({n} dni)', trend_steady: 'približno enako kot v predhodnem obdobju ({n} dni)',
+    weather_up: '{p} % nad običajno vrednostjo pri tej zunanji temperaturi', weather_down: '{p} % pod običajno vrednostjo pri tej zunanji temperaturi', weather_steady: 'običajno za to zunanjo temperaturo',
+    weather_unsure: 'nezanesljivo: zunanje temperature se razlikujejo od preteklih tednov',
+    det: {
+      hours: 'Ure kompresorja', starts_total: 'Vsi zagoni kompresorja', aux_hours: 'Ure grelnika', aux_starts: 'Vsi zagoni grelnika', energy_total: 'Električna energija skupaj',
+      cutout_high_pressure: 'Izklopi zaradi visokega tlaka', cutout_low_pressure: 'Izklopi zaradi nizkega tlaka', cutout_temperature: 'Temperaturni izklopi',
+      env_energy: 'Energija okolja skupaj', heat_total: 'Toplota skupaj', cop_total: 'Skupni COP', compressor_speed: 'Kompresor', evap_temp: 'Uparjanje', cond_temp: 'Kondenzacija',
+      suction_temp: 'Sesalni plin', hot_gas: 'Vroči plin', liquid_temp: 'Tekočinski vod', low_pressure: 'Nizki tlak', high_pressure: 'Visoki tlak',
+      eev: 'Ekspanzijski ventil', superheat: 'Pregretje', subcooling: 'Podhladitev',
+    },
+    source_flow: 'Vir', target: 'Želeno', curve_offset: 'krivulja', curve_shift: 'zamik', mixer: 'Mešalni ventil', mixer_opening: 'odpiranje', mixer_closing: 'zapiranje', return_short: 'PV', error: 'Napaka', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'STV', solar: 'Solarno',
+    brine_pressure: 'Tlak slanice', hc_pressure: 'Tlak ogrevanja', system_pressure: 'Tlak sistema', pressure_normal: 'normalen', pressure_warning: 'opozorilo', pressure_critical: 'kritičen',
+    timeline_title: 'Zadnjih {h} ur', timeline_gap: 'Ni podatkov', timeline_aria: 'Način delovanja v zadnjih {h} urah. S puščicami izberite obdobje.',
+    run_series: 'cikel {n} od {t}', run_pause: 'premor pred ciklom: {d}', run_partial: 'začetek pred prikazanim obdobjem', run_ongoing: 'še poteka', run_phase: 'obdobje delovanja, brez podatkov kompresorja', run_close: 'Zapri', run_electricity: 'Električna energija', run_heat: 'Toplota', sec_units: 'Enote', unit: 'Enota', units_running: '{n} od {m} enot', unit_off: 'izklopljena', unit_stale: 'podatek o toploti ni aktualen', run_flow: 'Dvižni vod', run_reached: 'doseženo', run_missed: '{d} K pod želeno', run_heater: 'Električni grelnik', run_on: 'vklop', run_off: 'izklop',
+    programs: { eco: 'Eko', night: 'Nočni', party: 'Zabava', holiday: 'Dopust' },
+    sg_ready: { normal: 'SG normalno', blocked: 'Blokada omrežja', boost: 'SG povečano', forced: 'SG prisilni vklop' },
+    valve_heating: 'Ogrevanje', valve_cooling: 'Hlajenje', bypass: 'Obvod', pv: 'FV', pv_boost: 'Višek FV', battery: 'Baterija', grid: 'Omrežje',
+    stat_cop_heating: 'COP ogrevanja danes', stat_cop_dhw: 'COP STV danes', stat_energy: 'Energija danes',
+    stat_starts: 'Zagoni danes', stat_spread: 'Temp. razlika', stat_volume: 'Pretok', stat_heat: 'Toplotna moč', pv_share: 'FV',
+    tiles: {
+      cop_live: 'Trenutni COP', cop_heating: 'COP ogrevanja', cop_dhw: 'COP STV', cop_cooling: 'EER hlajenja', cop_total: 'Skupni COP', spf: 'SPF (leto)',
+      cop_weather: 'COP glede na vreme', cop_heating_weather: 'COP ogrevanja glede na vreme',
+      energy: 'Električna energija', env_energy: 'Energija okolja', energy_heating: 'Elektrika za ogrevanje', energy_dhw: 'Elektrika za STV', energy_cooling: 'Elektrika za hlajenje',
+      energy_defrost: 'Elektrika za odtaljevanje', energy_standby: 'Pripravljenost', energy_aux: 'Elektrika grelnika',
+      heat: 'Toplota', heat_heating: 'Toplota za ogrevanje', heat_dhw: 'Toplota za STV', heat_cooling: 'Hladilna energija', heat_defrost: 'Toplota za odtaljevanje',
+      starts: 'Zagoni kompresorja', cycles_heating: 'Cikli ogrevanja', cycles_dhw: 'Cikli STV', cycles_cooling: 'Cikli hlajenja', defrosts: 'Odtaljevanja',
+      hours_heating: 'Čas ogrevanja', hours_dhw: 'Čas priprave STV', hours_defrost: 'Čas odtaljevanja',
+      hours: 'Ure kompresorja', hours_per_start: 'Čas na zagon', load_classes: 'Razredi obremenitve 1–5', aux_hours: 'Ure grelnika', aux_starts: 'Zagoni grelnika',
+      spread: 'Temp. razlika', volume: 'Pretok', heat_estimated: 'Toplotna moč', power: 'Električna moč', heat_live: 'Toplotna moč', compressor_speed: 'Kompresor',
+      source_spread: 'Temp. razlika vira', outdoor: 'Zunaj', dhw_top: 'Bojler STV', room: 'Prostor', brine_pressure: 'Tlak slanice', hc_pressure: 'Tlak ogrevanja', hc_spread: 'Temp. razlika kroga', pv_share: 'Delež FV danes',
+      pv_boost_share: 'Delež ogrevanja z viškom FV', pv_production: 'Proizvodnja FV', solar_thermal: 'Sončna toplota', cost: 'Strošek', dhw_loss: 'Toplotne izgube STV', last_heating_run: 'Zadnji cikel ogrevanja',
+    },
+    periods: { now: 'zdaj', today: 'danes', yesterday: 'včeraj', week: 'teden', month: 'mesec', last_month: 'prejšnji mesec', year: 'leto', total: 'skupaj' },
+    modes: {
+      idle: 'Pripravljenost', heating: 'Ogrevanje', dhw: 'Sanitarna voda', cooling: 'Hlajenje', defrost: 'Odtaljevanje', blocked: 'Blokirano',
+      frost: 'Zaščita pred zmrzaljo', circulate: 'Cirkulacija', off: 'Izklop', legionella: 'Legionela', trailing: 'Naknadno delovanje',
     },
   },
 };
