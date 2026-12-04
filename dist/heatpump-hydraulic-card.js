@@ -6859,7 +6859,6 @@ class HeatpumpFlowCard extends HTMLElement {
     return `${this._fmt(Math.round(v), 0)} ×`;
   }
 
-  // Formats an entity value with its unit: integers without decimals, large values with none, others with one.
   // An operating-hours counter in h, converted from min, s or d with the tiles' rule; 0 decimals from 100 h on.
   _hoursText(key) {
     const v = this._n(key);
@@ -6868,6 +6867,7 @@ class HeatpumpFlowCard extends HTMLElement {
     return `${this._fmt(h, Math.abs(h) >= 100 ? 0 : 1)} h`;
   }
 
+  // Formats an entity value with its unit: integers without decimals, large values with none, others with one.
   _fmtState(key, spec) {
     const id = spec ? spec.entity : this._e[key];
     const st = this._hass.states[id]; if (!st) return '–';
