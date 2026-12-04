@@ -8320,6 +8320,36 @@
     check(label === 'Nefit EnviLine', `the editor lists the drawing as Nefit EnviLine (${label})`);
   }
 
+  // 33. Discussion #545: buffer_scale and dhw_scale set the range of a tank's colour scale, [low, high], 20 to 58 by default.
+  // An underfloor buffer between 18 and 35 °C otherwise never leaves the cold end. Each tank keeps its own range.
+  {
+    const ents = { buffer_top: 'sensor.buf_top', dhw_top: 'sensor.dhw_top', dhw_bottom: 'sensor.dhw_bottom' };
+    const stops = async (extra, buf = '35', dhwTop = '35', dhwBottom = '18') => {
+      const st = toStates({ 'sensor.buf_top': [buf, '°C'], 'sensor.dhw_top': [dhwTop, '°C'], 'sensor.dhw_bottom': [dhwBottom, '°C'] });
+      const card = mount({ entities: ents, ...extra }, hassOf(st)); await wait(20);
+      const sc = (id) => card.shadowRoot.getElementById(id)?.getAttribute('stop-color') || '';
+      const out = { ok: ok(card), bufTop: sc('g-buf-top'), bufBottom: sc('g-buf-bottom'), dhwTop: sc('g-dhw-top'), dhwBottom: sc('g-dhw-bottom') };
+      card.remove(); return out;
+    };
+    const hot = (c) => /var\(--hfc-tank-hot[^)]*\) 100%/.test(c);
+    const cold = (c) => /var\(--hfc-tank-cool[^)]*\) 0%, var\(--hfc-tank-cold/.test(c);
+    const plain = await stops({});
+    check(plain.ok && !hot(plain.bufTop) && !hot(plain.dhwTop), `without the options 35 °C stays below the hot end of 20 to 58 (${plain.bufTop})`);
+    const card = new C(); card._config = {};
+    check(card._tankColor(39) === card._tankColor(39, [20, 58]), 'the default scale is 20 to 58');
+    const buf = await stops({ buffer_scale: [18, 35] });
+    check(buf.ok && hot(buf.bufTop) && !hot(buf.dhwTop) && buf.dhwTop === plain.dhwTop,
+      `buffer_scale [18, 35]: a 35 °C buffer is drawn hot, the hot-water tank keeps its scale (${buf.bufTop} / ${buf.dhwTop})`);
+    const low = await stops({ buffer_scale: [18, 35] }, '23');
+    check(cold(low.bufBottom), `buffer_scale: without a bottom sensor the bottom (top - 5 K = 18 °C) is the cold end (${low.bufBottom})`);
+    const dhw = await stops({ dhw_scale: [18, 35] });
+    check(dhw.ok && hot(dhw.dhwTop) && cold(dhw.dhwBottom) && dhw.bufTop === plain.bufTop,
+      `dhw_scale [18, 35]: top hot, bottom cold, the buffer keeps its scale (${dhw.dhwTop} / ${dhw.dhwBottom})`);
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const bad = [{ buffer_scale: [35, 18] }, { buffer_scale: [18] }, { buffer_scale: '18-35' }, { dhw_scale: [18, 18] }, { dhw_scale: [18, '35'] }].map(refuse);
+    check(bad.every((m) => /_scale must be two numbers \[low, high\] with low below high/.test(m)), `an invalid scale is rejected (${bad.join(' | ')})`);
+    check(refuse({ buffer_scale: null, dhw_scale: [10.5, 60] }) === '', 'null and a valid range are accepted');
+  }
 
   // 34. Details drawer: operating hours in h like the tiles (#349 follow-up). EMS-ESP counts the compressor run time in minutes,
   // which the drawer showed as "1,205,339 min" under "Compressor hours"; other units convert with the tiles' rule as well.
