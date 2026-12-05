@@ -1,1 +1,0 @@
-- `narrow_focus` hid the circuit flow and its target on phones without showing them anywhere else, so with a buffer the circuit flow was missing from the card. Both now stand in the line under the schematic, one entry per circuit (#425).

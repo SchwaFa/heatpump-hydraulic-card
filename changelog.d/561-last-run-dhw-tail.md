@@ -1,1 +1,0 @@
-- `last_heating_run` showed the heating tail of a hot-water charge (a minute or two of heating while the compressor ramps down) as the last heating run. A heating period that follows hot water within the same compressor run now counts only from 5 minutes on; the timeline is unchanged (#561).
