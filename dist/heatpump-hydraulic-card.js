@@ -3650,7 +3650,9 @@ const HFC_LOSS = { hours: 48, minWindow: 3, settle: 0.5, drawOff: 1.5, rise: 1.0
 // "3rd run since 21:00"; a longer standstill starts a new series.
 // Runs of the timeline: a standstill of `seriesGap` minutes or more starts a new series; a stretch without data shorter than
 // `dataGap` minutes between two running states does not end a run (a Modbus timeout or an integration reload).
-const HFC_RUNS = { seriesGap: 60, dataGap: 2 };
+// A heating period that follows hot water within the same compressor run counts as the last heating run only from `dhwTail`
+// minutes on: after a charge the unit can switch to heating for a minute or two while the compressor ramps down (#561).
+const HFC_RUNS = { seriesGap: 60, dataGap: 2, dhwTail: 5 };
 // Least gap between two labels in schematic units, or they read as one text (#395; the same as LABEL_GAP of the drawing tests).
 const HFC_LABEL_GAP = 2;
 // Tiles counted from the recorder history (#407): the periods it keeps (about ten days by default), and the seconds after a defrost
@@ -7871,7 +7873,8 @@ class HeatpumpFlowCard extends HTMLElement {
       if (parts.length < 2) return [split && parts[0] ? { ...r, kind: parts[0].kind, phases: own(r.phases, parts[0].kind) } : r];
       return parts.map((part, n) => {
         const from = n ? part.from : r.from; const to = parts[n + 1]?.from ?? r.to;
-        return { ...r, from, to, kind: part.kind, phases: own(phasesIn(from, to), part.kind), partial: r.partial && !n, ongoing: r.ongoing && n === parts.length - 1, pause: n ? null : r.pause };
+        return { ...r, from, to, kind: part.kind, phases: own(phasesIn(from, to), part.kind), partial: r.partial && !n, ongoing: r.ongoing && n === parts.length - 1, pause: n ? null : r.pause,
+          after: n ? parts[n - 1].kind : null };
       });
     });
   }
@@ -8185,8 +8188,8 @@ class HeatpumpFlowCard extends HTMLElement {
   }
 
   // The last complete heating run in the timeline window (#481), with the bounds of the run panel: a run that still goes or that the
-  // window cuts does not count, nor one that begins or ends at a stretch without data, because its bounds are not known there.
-  // null when there is none, undefined while the history loads.
+  // window cuts does not count, nor one that begins or ends at a stretch without data, because its bounds are not known there, nor
+  // the short heating tail of a hot-water charge (#561). null when there is none, undefined while the history loads.
   _lastHeatingRun() {
     const { ids, hours, now, start, hist } = this._timelineQuery();
     if (!hist) return undefined;
@@ -8199,7 +8202,8 @@ class HeatpumpFlowCard extends HTMLElement {
     const list = this._bridgeDataGaps(signal.length ? signal : (ids.cycle || ids.comp) ? hist[ids.cycle || ids.comp] || [] : []);
     const edges = new Set([...list.flatMap((e, n) => (noData(e.s) ? [e.t, list[n + 1]?.t] : [])), ...segs.flatMap((s) => (s.kind === 'gap' ? [s.from, s.to] : []))]);
     const run = this._timelineRuns(hist, ids, segs, start, now).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing
-      && r.to - r.from >= HFC_RUN_SIGNAL.min * 60000 && !edges.has(r.from) && !edges.has(r.to)).pop() || null;
+      && r.to - r.from >= HFC_RUN_SIGNAL.min * 60000 && !edges.has(r.from) && !edges.has(r.to)
+      && !(r.after === 'dhw' && r.to - r.from < HFC_RUNS.dhwTail * 60000)).pop() || null;
     this._lastRunMemo = { hist, key: memo, run };
     return run;
   }
