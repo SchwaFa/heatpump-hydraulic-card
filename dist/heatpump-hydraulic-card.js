@@ -5318,7 +5318,7 @@ class HeatpumpFlowCard extends HTMLElement {
       const values = [Number.isFinite(flow) ? this._t(flow) : '', Number.isFinite(set) ? `${i.target} ${this._fmt(set)}` : ''].filter(Boolean);
       if (!values.length) return;
       const name = this._config[n === 1 ? 'hc_name' : `hc${n}_name`] || (this._hcCount > 1 ? `${i.heating_circuit} ${n}` : i.heating_circuit);
-      parts.push(`${name} ${values.join(', ')}`);
+      parts.push({ name, values: values.join(', ') });
     });
     if (P.power) {
       const split = P.power === 'energy' ? this._energySplit() : null;
@@ -5330,7 +5330,10 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     const humidity = P.house && this._hcCount === 1 ? this._roomHumidity(1) : NaN;
     if (Number.isFinite(humidity)) parts.push(`${i.humidity} ${this._fmt(humidity, 0)} %`);
-    const html = parts.map((p) => `<span>${this._esc(p)}</span>`).join(' · ');
+    // A circuit entry may break between its name and its values, so a long hc_name does not run past a phone-sized card (Codex
+    // review of #559); the values stay together, as every other entry does.
+    const html = parts.map((p) => (typeof p === 'string' ? `<span>${this._esc(p)}</span>`
+      : `<span class="fl-circuit">${this._esc(p.name)} <span>${this._esc(p.values)}</span></span>`)).join(' · ');
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
@@ -9902,6 +9905,7 @@ HeatpumpFlowCard.styles = `
   #t-hp-heat, .focus-line { display: none; }
   .focus-line { margin: 2px 4px 0; text-align: center; font-size: .85em; line-height: 1.45; color: var(--primary-text-color); }
   .focus-line span { white-space: nowrap; }
+  .focus-line .fl-circuit { white-space: normal; }
   @container (max-width: 500px) {
     .narrow-focus #t-hp-status, .narrow-focus #t-hp-power, .narrow-focus .src text, .narrow-focus .nf-moved, .narrow-focus #t-outdoor, .narrow-focus #t-outdoor-hp,
     .narrow-focus .pipe-label[id^="t-hc"]:not(.dew-warning), .narrow-focus [id^="t-hc-mode"], .narrow-focus #t-valve, .narrow-focus #t-bypass, .narrow-focus .nf-tail { display: none; }

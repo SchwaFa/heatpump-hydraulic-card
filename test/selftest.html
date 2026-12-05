@@ -7723,7 +7723,7 @@
     'narrow_focus: circuit label, circuit status, air inlet, outdoor and power source texts leave the drawing');
     const line = el(c, 'focus-line');
     check(getComputedStyle(line).display === 'block' && line.textContent === 'Outdoor 10.4 °C · Air inlet 9.8 °C · Heating circuit 30.1 °C, Target 30.2 · PV 820 W · Battery 0 W · Grid 420 W'
-      && line.querySelectorAll('span').length === 6, `narrow_focus: one line under the schematic ("${line.textContent}")`);
+      && line.querySelectorAll(':scope > span').length === 6, `narrow_focus: one line under the schematic ("${line.textContent}")`);
     check(getComputedStyle(el(c, 't-rl')).transform !== 'none', 'narrow_focus: the return label moves beside the return riser');
     c.remove();
     // only the parts that exist: no power sources, no humidity
@@ -7776,7 +7776,7 @@
       c.hass = hassFor(s, states); await wait(20); return c;
     };
     const line = (c) => c.shadowRoot.getElementById('focus-line').textContent;
-    const parts = (c) => [...c.shadowRoot.querySelectorAll('#focus-line span')].map((s) => s.textContent);
+    const parts = (c) => [...c.shadowRoot.querySelectorAll('#focus-line > span')].map((s) => s.textContent);
     const hidden = (c) => getComputedStyle(c.shadowRoot.getElementById('t-hc')).display === 'none';
     // Kladower's case: EMS-ESP with a buffer, the circuit flow from its own sensor, no flow target
     let c = await at(ems);
@@ -7794,6 +7794,15 @@
     c = await at(ground);
     const names = parts(c).filter((p) => /^(Ground floor|Upstairs) /.test(p)).map((p) => p.split(' ')[0]);
     check(names.join() === 'Ground,Upstairs', `narrow_focus: one entry per circuit under its name ("${line(c)}")`);
+    c.remove();
+    // a long circuit name breaks before its values instead of running past the card (Codex review of #559)
+    c = await at(ems, { hc_name: 'Ground floor underfloor heating living area', entities: { hc_setpoint: 'sensor.nf_hc_target' } },
+      { 'sensor.nf_hc_target': { state: '35.5', attributes: { unit_of_measurement: '°C' } } });
+    c.style.width = '300px'; await wait(40);
+    const entry = c.shadowRoot.querySelector('#focus-line .fl-circuit'); const card = c.shadowRoot.querySelector('ha-card').getBoundingClientRect();
+    const values = entry?.querySelector('span'); const right = Math.max(...[...(entry?.getClientRects() || [])].map((r) => r.right));
+    check(!!values && values.textContent === `${flowText(c)}, Target 35.5` && entry.getClientRects().length > 1 && right <= card.right + 0.5
+      && values.getClientRects().length === 1, `narrow_focus: a long circuit name wraps, its values stay together (${entry?.getClientRects().length} lines, right ${Math.round(right)} of ${Math.round(card.right)})`);
     c.remove();
     // the option off: no line at all
     c = mount({ ...ems.config }, hassFor(ems)); c.style.display = 'block'; c.style.width = '400px'; await wait(40);
