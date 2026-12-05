@@ -8356,7 +8356,6 @@
       `#524: a mixer, a buffer and normal running keep the circuit's own colour (${JSON.stringify({ mixed, buffered, running })})`);
   }
 
-
   // 32. unit_style nefit (Nefit EnviLine): only set by hand. EMS-ESP names product id 172 "Enviline, Compress 6000AW, Hybrid
   // 3000-7000iAW, SupraEco/Geo 5xx, WLW196i/WSW196i" for several casings, so the preset keeps its automatic drawing. The drawing
   // has five broad sickle blades behind an open grille; the other drawings keep their blades.
@@ -8389,7 +8388,6 @@
     check(label === 'Nefit EnviLine', `the editor lists the drawing as Nefit EnviLine (${label})`);
   }
 
-
   // 33. Discussion #545: buffer_scale and dhw_scale set the range of a tank's colour scale, [low, high], 20 to 58 by default.
   // An underfloor buffer between 18 and 35 °C otherwise never leaves the cold end. Each tank keeps its own range.
   {
@@ -8419,6 +8417,24 @@
     const bad = [{ buffer_scale: [35, 18] }, { buffer_scale: [18] }, { buffer_scale: '18-35' }, { dhw_scale: [18, 18] }, { dhw_scale: [18, '35'] }].map(refuse);
     check(bad.every((m) => /_scale must be two numbers \[low, high\] with low below high/.test(m)), `an invalid scale is rejected (${bad.join(' | ')})`);
     check(refuse({ buffer_scale: null, dhw_scale: [10.5, 60] }) === '', 'null and a valid range are accepted');
+  }
+
+  // 34. Details drawer: operating hours in h like the tiles (#349 follow-up). EMS-ESP counts the compressor run time in minutes,
+  // which the drawer showed as "1,205,339 min" under "Compressor hours"; other units convert with the tiles' rule as well.
+  {
+    const drawer = async (unitH, unitAux, h = '1205339', aux = '7200') => {
+      const st = toStates({ 'sensor.run': [h, unitH], 'sensor.rod': [aux, unitAux], 'sensor.starts': ['4338', ''] });
+      const card = mount({ entities: { hours: 'sensor.run', aux_hours: 'sensor.rod', starts_total: 'sensor.starts' } }, hassOf(st)); await wait(20);
+      const rows = Object.fromEntries(card._drawerRows().flatMap(([, list]) => list).map(([id, , , value]) => [id, value()]));
+      card.remove(); return rows;
+    };
+    const min = await drawer('min', 's');
+    check(min.hours === '20,089 h' && min.aux_hours === '2.0 h' && min.starts_total === '4,338',
+      `minutes and seconds are shown in hours, starts stay a count (${min.hours} / ${min.aux_hours} / ${min.starts_total})`);
+    const h = await drawer('h', 'd', '19574', '1.5');
+    check(h.hours === '19,574 h' && h.aux_hours === '36.0 h', `hours stay hours, days become hours (${h.hours} / ${h.aux_hours})`);
+    const gone = await drawer('min', 's', 'unavailable');
+    check(!('hours' in gone) && gone.aux_hours === '2.0 h', 'an unavailable counter is left out of the drawer');
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

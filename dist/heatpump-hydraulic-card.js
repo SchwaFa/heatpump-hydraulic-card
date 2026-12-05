@@ -6806,7 +6806,9 @@ class HeatpumpFlowCard extends HTMLElement {
     // Entities that are unknown or unavailable (not reported by this model) are left out.
     const ok = (key) => this._has(key) && !['unknown', 'unavailable'].includes(this._s(key));
     const row = (key) => (ok(key) ? [key, D[key], this._e[key], () => this._fmtState(key)] : null);
-    const op = ['hours', 'starts_total', 'aux_hours', 'aux_starts', 'energy_total', 'env_energy', 'heat_total'].map(row);
+    // Operating hours in h like the tiles, also from a counter in minutes, seconds or days (EMS-ESP counts minutes).
+    const hours = (key) => (ok(key) ? [key, D[key], this._e[key], () => this._hoursText(key)] : null);
+    const op = [hours('hours'), row('starts_total'), hours('aux_hours'), ...['aux_starts', 'energy_total', 'env_energy', 'heat_total'].map(row)];
     if (ok('energy_total') && (ok('heat_total') || ok('env_energy'))) {
       op.push(['cop_total', D.cop_total, ok('heat_total') ? this._e.heat_total : this._e.env_energy, () => {
         const electricity = kwh('energy_total');
@@ -6867,6 +6869,14 @@ class HeatpumpFlowCard extends HTMLElement {
     const v = parseFloat(st.state);
     if (!Number.isFinite(v)) return ['unknown', 'unavailable'].includes(st.state) ? '–' : this._stateText(st, st.state);
     return `${this._fmt(Math.round(v), 0)} ×`;
+  }
+
+  // An operating-hours counter in h, converted from min, s or d with the tiles' rule; 0 decimals from 100 h on.
+  _hoursText(key) {
+    const v = this._n(key);
+    if (!Number.isFinite(v)) return this._fmtState(key);
+    const h = this._toBase(v, this._unit(key), 'hours');
+    return `${this._fmt(h, Math.abs(h) >= 100 ? 0 : 1)} h`;
   }
 
   // Formats an entity value with its unit: integers without decimals, large values with none, others with one.

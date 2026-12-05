@@ -1,0 +1,1 @@
+- The details drawer shows compressor and heater hours in h, also when the counter reports minutes, seconds or days. With EMS-ESP it showed "1,205,339 min" under "Compressor hours" (follow-up to #349). Contributed by sebastiaan001.
