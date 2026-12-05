@@ -5,6 +5,7 @@
 - Slovenian: the card and the editor in Slovenian (#562). Contributed by prigorus.
 - `narrow_focus` hid the circuit flow and its target on phones without showing them anywhere else, so with a buffer the circuit flow was missing from the card. Both now stand in the line under the schematic, one entry per circuit (#425).
 - `last_heating_run` showed the heating tail of a hot-water charge (a minute or two of heating while the compressor ramps down) as the last heating run. A heating period that follows hot water within the same compressor run now counts only from 5 minutes on; the timeline is unchanged (#561).
+- A radiator circuit drew a small step where its flow pipe meets the radiator: the top header of the radiator started 5 px below the pipe (#566).
 - `buffer_scale` and `dhw_scale` set the range of a tank's colour scale, for example `buffer_scale: [18, 35]` for the buffer of an underfloor system, which stayed blue on the default 20 to 58 °C (discussion #545). Contributed by sebastiaan001.
 
 ## 0.21.0 – 2026-12-03

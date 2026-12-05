@@ -6003,11 +6003,12 @@ class HeatpumpFlowCard extends HTMLElement {
       };
     }
     if (type === 'radiator') {
-      // Radiator: flow enters top left, return leaves bottom left, heat waves rise above.
+      // Radiator: flow enters top left, return leaves bottom left, heat waves rise above. The top header continues the
+      // circuit flow at y 360, without a step (#566).
       const ribs = Array.from({ length: 8 }, (_, n) => `<rect class="rib" x="${838 + n * 14}" y="352" width="9" height="116" rx="4" style="fill:url(#g-rad__S__)"/>`).join('');
       return {
         vl: 'M640 360 H826',
-        body: 'M826 365 H940 M940 455 H826',
+        body: 'M826 360 H940 M940 455 H826',
         rl: 'M826 455 H805 Q785 455 785 475 Q785 495 765 495 H640',
         art: `<rect class="radiator" x="826" y="345" width="126" height="130" rx="10"/>${ribs}
           <g class="waves" id="waves__S__">${[855, 888, 921].map((x) => `<path class="wave" d="M${x} 336 q7 -7 0 -14 q-7 -7 0 -14"/>`).join('')}</g>`,
@@ -7386,7 +7387,7 @@ class HeatpumpFlowCard extends HTMLElement {
     let { vl, rl } = em;
     if (n > 1) { vl = vl.replace('M640 ', 'M660 '); rl = rl.replace(/H640$/, 'H676'); }
     const pp = (id, d) => `<path class="pipe" id="p-${id}" d="${d}"/><path class="flow" id="f-${id}" d="${d}"/>`;
-    const gy = this._hcTypes[n - 1] === 'underfloor' ? [360, 480] : [365, 455];
+    const gy = this._hcTypes[n - 1] === 'underfloor' ? [360, 480] : this._hcTypes[n - 1] === 'column' ? [365, 455] : [360, 455];
     return `<g transform="translate(0 ${dy})">
       <defs><linearGradient id="g-rad${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" id="g-rad${s}-top"/><stop offset="100%" id="g-rad${s}-bottom"/></linearGradient>
       <linearGradient id="g-hcb${s}" gradientUnits="userSpaceOnUse" x1="0" y1="${gy[0]}" x2="0" y2="${gy[1]}"><stop offset="0" id="g-hcb${s}-a"/><stop offset="0.5" id="g-hcb${s}-m"/><stop offset="1" id="g-hcb${s}-b"/></linearGradient></defs>

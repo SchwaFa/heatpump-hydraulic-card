@@ -8437,6 +8437,25 @@
     check(!('hours' in gone) && gone.aux_hours === '2.0 h', 'an unavailable counter is left out of the drawer');
   }
 
+  // 35. #566: the circuit flow ran into the radiator's top header 5 px higher than the header started, a visible step at every
+  // radiator circuit. Flow, emitter body and return of each circuit join without a step, for every emitter type and circuit.
+  {
+    const ends = (el) => { const l = el.getTotalLength(); return [el.getPointAtLength(0), el.getPointAtLength(l)]; };
+    const near = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
+    const cfg = { entities: { power: 'sensor.p', flow: 'sensor.f', return: 'sensor.r' }, hc_count: 3, hc_type: 'radiator', hc2_type: 'column', hc3_type: 'underfloor' };
+    const card = mount(cfg, hassOf(toStates({ 'sensor.p': ['900', 'W'], 'sensor.f': ['35', '°C'], 'sensor.r': ['30', '°C'] }))); await wait(20);
+    const root = card.shadowRoot;
+    ['radiator', 'column', 'underfloor'].forEach((type, n) => {
+      const s = n ? String(n + 1) : '';
+      const [vl, body, rl] = ['vl', 'body', 'rl'].map((p) => root.getElementById(`p-hc-${p}${s}`));
+      if (!vl || !body || !rl) { check(false, `${type}: circuit ${n + 1} has flow, body and return (${[vl, body, rl].map((e) => !!e)})`); return; }
+      const [, vlEnd] = ends(vl); const [bodyStart, bodyEnd] = ends(body); const [rlStart] = ends(rl);
+      check(near(vlEnd, bodyStart), `${type}: the circuit flow joins the emitter without a step (${vlEnd.x},${vlEnd.y} → ${bodyStart.x},${bodyStart.y})`);
+      check(near(bodyEnd, rlStart), `${type}: the emitter joins the circuit return without a step (${bodyEnd.x},${bodyEnd.y} → ${rlStart.x},${rlStart.y})`);
+    });
+    card.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
