@@ -8482,6 +8482,44 @@
     card.remove();
   }
 
+  // 36. #565: the run details of a hot-water run show every configured tank sensor. The controller may charge to a lower sensor:
+  // tapping during the charge made the top fall while the bottom rose. run_target_tank chooses the sensor "target reached" judges.
+  {
+    const M = 60000; const T0 = Date.parse('2030-01-01T10:00:00Z');
+    const at = (min, s) => ({ s: String(s), lu: (T0 + min * M) / 1000 });
+    const series = { 'sensor.top': [at(0, 42.9), at(30, 41.8)], 'sensor.bot': [at(0, 32), at(30, 40.6)], 'sensor.tgt': [at(0, 42)], 'sensor.c': [at(0, 'on')] };
+    const st = toStates({ 'sensor.top': ['41.8', '°C'], 'sensor.bot': ['40.6', '°C'], 'sensor.tgt': ['42', '°C'], 'sensor.c': 'on' });
+    const hass = { ...hassOf(st), callWS: (m) => (m.type === 'history/history_during_period'
+      ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+    const run = { from: T0, to: T0 + 30 * M, kind: 'dhw', source: 'run', partial: false, ongoing: false, pause: null, series: 1, seriesFrom: T0,
+      phases: [{ kind: 'dhw', from: T0, to: T0 + 30 * M }] };
+    const text = (rows) => rows.map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, '')}`).join(' | ');
+    const rowsOf = async (entities, extra = {}) => {
+      const card = mount({ timeline: true, entities: { compressor: 'sensor.c', dhw_target: 'sensor.tgt', ...entities }, ...extra }, hass); await wait(20);
+      card._runValues(run); await wait(20);
+      const out = text(card._runValues(run)); card.remove(); return out;
+    };
+    const one = await rowsOf({ dhw_top: 'sensor.top' });
+    check(/^DHW tank: 42\.9 °C → 41\.8 °C \(−1\.1 K\) \| Target 42\.0 °C: reached/.test(one), `one tank sensor: one row named after the tank, the target row unchanged (${one})`);
+    const bottomOnly = await rowsOf({ dhw_bottom: 'sensor.bot' });
+    check(/^DHW tank: 32\.0 °C → 40\.6 °C \(\+8\.6 K\) \| Target 42\.0 °C: 1\.4 K below/.test(bottomOnly), `only a bottom sensor: it is the tank, as before (${bottomOnly})`);
+    const both = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' });
+    check(/^Tank top: 42\.9 °C → 41\.8 °C \(−1\.1 K\) \| Tank bottom: 32\.0 °C → 40\.6 °C \(\+8\.6 K\) \| Target 42\.0 °C \(Tank top\): reached/.test(both),
+      `two tank sensors: a row each, top first; the target row judges the top by default and says so (${both})`);
+    const bottom = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' }, { run_target_tank: 'dhw_bottom' });
+    check(/Tank bottom: 32\.0 °C → 40\.6 °C \(\+8\.6 K\) \| Target 42\.0 °C \(Tank bottom\): 1\.4 K below/.test(bottom), `run_target_tank dhw_bottom: the target row judges the bottom (${bottom})`);
+    const unmapped = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' }, { run_target_tank: 'dhw_middle' });
+    check(/Target 42\.0 °C \(Tank top\): reached/.test(unmapped), `run_target_tank on a sensor that is not mapped: the uppermost configured sensor (${unmapped})`);
+    const de = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' }, { run_target_tank: 'dhw_bottom', language: 'de' });
+    check(/Speicher oben: .* \| Speicher unten: .* \| Soll 42[.,]0 °C \(Speicher unten\)/.test(de), `the rows are translated (${de})`);
+    check(Object.keys(HFC_I18N).every((l) => ['top', 'middle', 'bottom'].every((p) => HFC_I18N[l][`run_tank_${p}`])),
+      'top, middle and bottom are named in every built-in language');
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const bad = refuse({ run_target_tank: 'tw1' });
+    check(/run_target_tank must be one of: dhw_top, dhw_middle, dhw_bottom/.test(bad), `an unknown run_target_tank is rejected (${bad})`);
+    check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';

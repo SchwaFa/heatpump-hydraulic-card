@@ -2060,7 +2060,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2109,7 +2109,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -2157,7 +2157,7 @@ const HFC_I18N = {
     source_flow: 'Źródło', target: 'Cel', curve_offset: 'krzywa', curve_shift: 'przesunięcie', return_short: 'Powrót', error: 'Błąd', circulation: 'Cyrk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'C.W.U.', solar: 'Kolektor słoneczny',
     brine_pressure: 'Ciśnienie solanki', hc_pressure: 'Ciśnienie c.o.', pressure_normal: 'normalne', pressure_warning: 'ostrzeżenie', pressure_critical: 'krytyczne',
     timeline_title: 'Ostatnie {h} godz.', timeline_gap: 'Brak danych', timeline_aria: 'Tryb pracy z ostatnich {h} godzin. Strzałki wybierają okres.',
-    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona',
+    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona', run_tank_top: 'Zasobnik góra', run_tank_middle: 'Zasobnik środek', run_tank_bottom: 'Zasobnik dół',
     programs: { eco: 'Eco', night: 'Noc', party: 'Party', holiday: 'Wakacje' },
     sg_ready: { normal: 'SG normalny', blocked: 'Blokada dostawcy', boost: 'SG podbicie', forced: 'SG wymuszenie' },
     valve_heating: 'Ogrzewanie', valve_cooling: 'Chłodzenie', bypass: 'Bypass', pv: 'PV', pv_boost: 'Nadwyżka PV', battery: 'Bateria', grid: 'Sieć',
@@ -2203,7 +2203,7 @@ const HFC_I18N = {
     source_flow: 'Zdroj', target: 'Cieľ', curve_offset: 'krivka', curve_shift: 'posun', return_short: 'RL', error: 'Chyba', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'TÚV', solar: 'Solár',
     brine_pressure: 'Tlak nemrznúcej zmesi', hc_pressure: 'Tlak vykurovania', pressure_normal: 'normálny', pressure_warning: 'varovanie', pressure_critical: 'kritický',
     timeline_title: 'Posledných {h} hodín', timeline_gap: 'Žiadne dáta', timeline_aria: 'Prevádzkový režim za posledných {h} hodín. Šípkami vyberte obdobie.',
-    run_series: '{n}. beh od {t}', run_pause: 'prestávka predtým {d}', run_partial: 'začal pred časovou osou', run_ongoing: 'stále beží', run_phase: 'prevádzková fáza, bez údajov kompresora', run_close: 'Zavrieť', run_electricity: 'Elektrina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotiek', unit_off: 'vyp.', unit_stale: 'teplo nie je aktuálne', run_flow: 'Prívod', run_reached: 'dosiahnutý', run_missed: '{d} K pod', run_heater: 'Vykurovacia tyč', run_on: 'zap', run_off: 'vyp',
+    run_series: '{n}. beh od {t}', run_pause: 'prestávka predtým {d}', run_partial: 'začal pred časovou osou', run_ongoing: 'stále beží', run_phase: 'prevádzková fáza, bez údajov kompresora', run_close: 'Zavrieť', run_electricity: 'Elektrina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotiek', unit_off: 'vyp.', unit_stale: 'teplo nie je aktuálne', run_flow: 'Prívod', run_reached: 'dosiahnutý', run_missed: '{d} K pod', run_heater: 'Vykurovacia tyč', run_on: 'zap', run_off: 'vyp', run_tank_top: 'Nádrž hore', run_tank_middle: 'Nádrž v strede', run_tank_bottom: 'Nádrž dole',
     programs: { eco: 'Eko', night: 'Nočný', party: 'Párty', holiday: 'Dovolenka' },
     sg_ready: { normal: 'SG normálna prevádzka', blocked: 'Blokovanie distribučnou sieťou', boost: 'SG zvýšená prevádzka', forced: 'SG vynútená prevádzka' },
     valve_heating: 'Vykurovanie', valve_cooling: 'Chladenie', bypass: 'Obtok (Bypass)', pv: 'FVE', pv_boost: 'Prebytok FVE', battery: 'Batéria', grid: 'Sieť',
@@ -2249,7 +2249,7 @@ const HFC_I18N = {
     source_flow: 'Zdroj', target: 'Cíl', curve_offset: 'křivka', curve_shift: 'posun', return_short: 'RL', error: 'Chyba', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'TUV', solar: 'Solár',
     brine_pressure: 'Tlak nemrznoucí směsi', hc_pressure: 'Tlak vytápění', pressure_normal: 'normální', pressure_warning: 'varování', pressure_critical: 'kritický',
     timeline_title: 'Posledních {h} hodin', timeline_gap: 'Žádná data', timeline_aria: 'Provozní režim za posledních {h} hodin. Šipkami vyberte období.',
-    run_series: '{n}. běh od {t}', run_pause: 'pauza předtím {d}', run_partial: 'začal před časovou osou', run_ongoing: 'stále běží', run_phase: 'provozní fáze, bez údajů kompresoru', run_close: 'Zavřít', run_electricity: 'Elektřina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotek', unit_off: 'vyp.', unit_stale: 'teplo není aktuální', run_flow: 'Přívod', run_reached: 'dosažen', run_missed: '{d} K pod', run_heater: 'Topná tyč', run_on: 'zap', run_off: 'vyp',
+    run_series: '{n}. běh od {t}', run_pause: 'pauza předtím {d}', run_partial: 'začal před časovou osou', run_ongoing: 'stále běží', run_phase: 'provozní fáze, bez údajů kompresoru', run_close: 'Zavřít', run_electricity: 'Elektřina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotek', unit_off: 'vyp.', unit_stale: 'teplo není aktuální', run_flow: 'Přívod', run_reached: 'dosažen', run_missed: '{d} K pod', run_heater: 'Topná tyč', run_on: 'zap', run_off: 'vyp', run_tank_top: 'Nádrž nahoře', run_tank_middle: 'Nádrž uprostřed', run_tank_bottom: 'Nádrž dole',
     programs: { eco: 'Eko', night: 'Noční', party: 'Párty', holiday: 'Dovolená' },
     sg_ready: { normal: 'SG normální provoz', blocked: 'Blokování distribuční sítí', boost: 'SG zvýšený provoz', forced: 'SG vynucený provoz' },
     valve_heating: 'Vytápění', valve_cooling: 'Chlazení', bypass: 'Obtok (Bypass)', pv: 'FVE', pv_boost: 'Přebytek FVE', battery: 'Baterie', grid: 'Síť',
@@ -2294,7 +2294,7 @@ const HFC_I18N = {
     source_flow: 'Bron', target: 'Doel', curve_offset: 'stooklijn', curve_shift: 'verschuiving', return_short: 'RL', error: 'Storing', circulation: 'Circ.', circulation_from: 'vanaf', circulation_until: 'tot', valve_dhw: 'WW', solar: 'Zon',
     brine_pressure: 'Brondruk', hc_pressure: 'Verwarmingsdruk', pressure_normal: 'normaal', pressure_warning: 'waarschuwing', pressure_critical: 'kritiek',
     timeline_title: 'Laatste {h} uur', timeline_gap: 'Geen gegevens', timeline_aria: 'Bedrijfsstand van de laatste {h} uur. Kies een periode met de pijltjestoetsen.',
-    run_series: 'run {n} sinds {t}', run_pause: 'pauze ervoor {d}', run_partial: 'begon vóór de tijdlijn', run_ongoing: 'loopt nog', run_phase: 'bedrijfsperiode, geen compressorgegevens', run_close: 'Sluiten', run_electricity: 'Elektriciteit', run_heat: 'Warmte', sec_units: 'Units', unit: 'Unit', units_running: '{n} van {m} units', unit_off: 'uit', unit_stale: 'warmte niet actueel', run_flow: 'Aanvoer', run_reached: 'bereikt', run_missed: '{d} K eronder', run_heater: 'Verwarmingselement', run_on: 'aan', run_off: 'uit',
+    run_series: 'run {n} sinds {t}', run_pause: 'pauze ervoor {d}', run_partial: 'begon vóór de tijdlijn', run_ongoing: 'loopt nog', run_phase: 'bedrijfsperiode, geen compressorgegevens', run_close: 'Sluiten', run_electricity: 'Elektriciteit', run_heat: 'Warmte', sec_units: 'Units', unit: 'Unit', units_running: '{n} van {m} units', unit_off: 'uit', unit_stale: 'warmte niet actueel', run_flow: 'Aanvoer', run_reached: 'bereikt', run_missed: '{d} K eronder', run_heater: 'Verwarmingselement', run_on: 'aan', run_off: 'uit', run_tank_top: 'Vat boven', run_tank_middle: 'Vat midden', run_tank_bottom: 'Vat onder',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Vakantie' },
     sg_ready: { normal: 'SG normaal', blocked: 'Netblokkering', boost: 'SG-verhoging', forced: 'SG gedwongen aan' },
     valve_heating: 'Verwarmen', valve_cooling: 'Koelen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-overschot', battery: 'Accu', grid: 'Net',
@@ -2344,7 +2344,7 @@ const HFC_I18N = {
     source_flow: 'Šaltinis', target: 'Nust.', curve_offset: 'kreivė', curve_shift: 'poslinkis', mixer: 'Maišytuvas', mixer_opening: 'atsidaro', mixer_closing: 'užsidaro', return_short: 'Grįžt.', error: 'Klaida', circulation: 'Cirk.', circulation_from: 'nuo', circulation_until: 'iki', valve_dhw: 'Karštas vanduo', solar: 'Saulės kolektorius',
     brine_pressure: 'Sūrymo slėgis', hc_pressure: 'Šildymo slėgis', pressure_normal: 'normalus', pressure_warning: 'įspėjimas', pressure_critical: 'kritinis',
     timeline_title: 'Paskutinės {h} val.', timeline_gap: 'Nėra duomenų', timeline_aria: 'Veikimo režimas per paskutines {h} val. Rodyklės pasirenka laikotarpį.',
-    run_series: 'ciklas {n} nuo {t}', run_pause: 'pauzė prieš {d}', run_partial: 'prasidėjo anksčiau', run_ongoing: 'vis dar veikia', run_phase: 'veikimo laikotarpis, nėra kompresoriaus duomenų', run_close: 'Uždaryti', run_electricity: 'Elektra', run_heat: 'Šiluma', sec_units: 'Įrenginiai', unit: 'Įrenginys', units_running: '{n} iš {m} įrenginių', unit_off: 'išj.', unit_stale: 'šiluma neatnaujinta', run_flow: 'Padavimas', run_reached: 'pasiekta', run_missed: '{d} K žemiau', run_heater: 'Elektrinis tenas', run_on: 'įj.', run_off: 'išj.',
+    run_series: 'ciklas {n} nuo {t}', run_pause: 'pauzė prieš {d}', run_partial: 'prasidėjo anksčiau', run_ongoing: 'vis dar veikia', run_phase: 'veikimo laikotarpis, nėra kompresoriaus duomenų', run_close: 'Uždaryti', run_electricity: 'Elektra', run_heat: 'Šiluma', sec_units: 'Įrenginiai', unit: 'Įrenginys', units_running: '{n} iš {m} įrenginių', unit_off: 'išj.', unit_stale: 'šiluma neatnaujinta', run_flow: 'Padavimas', run_reached: 'pasiekta', run_missed: '{d} K žemiau', run_heater: 'Elektrinis tenas', run_on: 'įj.', run_off: 'išj.', run_tank_top: 'Boilerio viršus', run_tank_middle: 'Boilerio vidurys', run_tank_bottom: 'Boilerio apačia',
     programs: { eco: 'Ekonominis', night: 'Naktis', party: 'Vakarėlis', holiday: 'Atostogos' },
     sg_ready: { normal: 'SG normalus', blocked: 'Tinklo blokavimas', boost: 'SG padidinimas', forced: 'SG priverstinis' },
     valve_heating: 'Šildymas', valve_cooling: 'Vėsinimas', bypass: 'Apvadas', pv: 'Saulė', pv_boost: 'Saulės perteklius', battery: 'Baterija', grid: 'Tinklas',
@@ -2393,7 +2393,7 @@ const HFC_I18N = {
     source_flow: 'Kaynak', target: 'Hedef', curve_offset: 'eğri', curve_shift: 'kaydırma', mixer: 'Karışım vanası', mixer_opening: 'açılıyor', mixer_closing: 'kapanıyor', return_short: 'Dön', error: 'Hata', circulation: 'Sirk.', circulation_from: 'başlangıç', circulation_until: 'bitiş', valve_dhw: 'Sıcak su', solar: 'Güneş',
     brine_pressure: 'Salamura basıncı', hc_pressure: 'Isıtma basıncı', system_pressure: 'Sistem basıncı', pressure_normal: 'normal', pressure_warning: 'uyarı', pressure_critical: 'kritik',
     timeline_title: 'Son {h} saat', timeline_gap: 'Veri yok', timeline_aria: 'Son {h} saatin çalışma modu. Ok tuşlarıyla bir dönem seçilir.',
-    run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı',
+    run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı', run_tank_top: 'Boyler üst', run_tank_middle: 'Boyler orta', run_tank_bottom: 'Boyler alt',
     programs: { eco: 'Eko', night: 'Gece', party: 'Parti', holiday: 'Tatil' },
     sg_ready: { normal: 'SG normal', blocked: 'Şebeke kilidi', boost: 'SG yükseltme', forced: 'SG zorunlu açık' },
     valve_heating: 'Isıtma', valve_cooling: 'Soğutma', bypass: 'Baypas', pv: 'Güneş', pv_boost: 'Güneş fazlası', battery: 'Batarya', grid: 'Şebeke',
@@ -2441,7 +2441,7 @@ const HFC_I18N = {
     source_flow: 'Vir', target: 'Želeno', curve_offset: 'krivulja', curve_shift: 'zamik', mixer: 'Mešalni ventil', mixer_opening: 'odpiranje', mixer_closing: 'zapiranje', return_short: 'PV', error: 'Napaka', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'STV', solar: 'Solarno',
     brine_pressure: 'Tlak zem. kolektorja', hc_pressure: 'Tlak ogrevanja', system_pressure: 'Tlak sistema', pressure_normal: 'normalen', pressure_warning: 'opozorilo', pressure_critical: 'kritičen',
     timeline_title: 'Zadnjih {h} ur', timeline_gap: 'Ni podatkov', timeline_aria: 'Način delovanja v zadnjih {h} urah. S puščicami izberite obdobje.',
-    run_series: 'cikel {n} od {t}', run_pause: 'premor pred ciklom: {d}', run_partial: 'začetek pred prikazanim obdobjem', run_ongoing: 'še poteka', run_phase: 'obdobje delovanja, brez podatkov kompresorja', run_close: 'Zapri', run_electricity: 'Električna energija', run_heat: 'Toplota', sec_units: 'Enote', unit: 'Enota', units_running: '{n} od {m} enot', unit_off: 'izklopljena', unit_stale: 'podatek o toploti ni aktualen', run_flow: 'Dvižni vod', run_reached: 'doseženo', run_missed: '{d} K pod želeno', run_heater: 'Električni grelnik', run_on: 'vklop', run_off: 'izklop',
+    run_series: 'cikel {n} od {t}', run_pause: 'premor pred ciklom: {d}', run_partial: 'začetek pred prikazanim obdobjem', run_ongoing: 'še poteka', run_phase: 'obdobje delovanja, brez podatkov kompresorja', run_close: 'Zapri', run_electricity: 'Električna energija', run_heat: 'Toplota', sec_units: 'Enote', unit: 'Enota', units_running: '{n} od {m} enot', unit_off: 'izklopljena', unit_stale: 'podatek o toploti ni aktualen', run_flow: 'Dvižni vod', run_reached: 'doseženo', run_missed: '{d} K pod želeno', run_heater: 'Električni grelnik', run_on: 'vklop', run_off: 'izklop', run_tank_top: 'Bojler zgoraj', run_tank_middle: 'Bojler na sredini', run_tank_bottom: 'Bojler spodaj',
     programs: { eco: 'Eko', night: 'Nočni', party: 'Zabava', holiday: 'Dopust' },
     sg_ready: { normal: 'SG normalno', blocked: 'Blokada omrežja', boost: 'SG povečano', forced: 'SG prisilni vklop' },
     valve_heating: 'Ogrevanje', valve_cooling: 'Hlajenje', bypass: 'Obvod', pv: 'FV', pv_boost: 'Višek FV', battery: 'Baterija', grid: 'Omrežje',
@@ -3912,6 +3912,8 @@ const HFC_DRAWING_KEYS = ['title', 'hc_type', 'hc2_type', 'hc3_type', 'hc4_type'
 const HFC_MAP_KEYS = ['valve_map', 'mode_map', 'dhw_mode_map', 'buffer_mode_map', 'hc_mode_map', 'program_map', 'sg_ready_map', 'heater_map'];
 // How the tap water is heated: a coil in the tank, a fresh-water station on the storage, or a tank in the combined storage.
 const HFC_DHW_TYPES = ['coil', 'fresh_water', 'tank_in_tank'];
+// Tank sensors of the hot-water tank from top to bottom; run_target_tank names one of them (#565).
+const HFC_RUN_TANKS = ['dhw_top', 'dhw_middle', 'dhw_bottom'];
 // Drawing of the outdoor unit: `auto` takes the style of the preset; `unit_size` picks the Vaillant aroTHERM plus class.
 const HFC_UNIT_STYLES = ['auto', 'generic', 'lambda', 'vaillant', 'vaillant_pro', 'panasonic', 'viessmann', 'bosch', 'bosch_cs8800i', 'bosch_compact', 'bosch_square', 'bosch_tall', 'bosch_tall_silent', 'buderus', 'buderus_compact', 'buderus_tall', 'buderus_tall_indoor', 'buderus_tall_silent', 'saunier', 'samsung', 'wolf', 'kronoterm', 'alpha_innotec', 'stiebel', 'nefit'];
 const HFC_UNIT_SIZES = ['small', 'medium', 'large'];
@@ -4440,6 +4442,9 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (config.flow_rate_unit !== undefined && config.flow_rate_unit !== null && !HFC_FLOW_UNITS.includes(String(config.flow_rate_unit).replace('m3/h', 'm³/h'))) {
       throw new Error(`flow_rate_unit must be one of: ${HFC_FLOW_UNITS.join(', ')}`);
+    }
+    if (config.run_target_tank !== undefined && config.run_target_tank !== null && !HFC_RUN_TANKS.includes(config.run_target_tank)) {
+      throw new Error(`run_target_tank must be one of: ${HFC_RUN_TANKS.join(', ')}`);
     }
     if (config.buffer_values !== undefined && config.buffer_values !== null && !HFC_BUFFER_VALUES.includes(config.buffer_values)) {
       throw new Error(`buffer_values must be one of: ${HFC_BUFFER_VALUES.join(', ')}`);
@@ -8726,9 +8731,14 @@ class HeatpumpFlowCard extends HTMLElement {
     const i = this._i;
     const dhw = run.kind === 'dhw';
     const tankKey = this._dhwTankKey() || 'dhw_top';
+    // Every configured tank sensor gets a row (#565): the controller may charge to a lower sensor, and tapping during the charge
+    // can make the top fall while the bottom rises. "Target reached" judges run_target_tank when it is configured, else the top.
+    const tankKeys = HFC_RUN_TANKS.filter((k) => this._has(k));
+    const tanks = tankKeys.length ? tankKeys : [tankKey];
+    const targetKey = tankKeys.includes(this._config.run_target_tank) ? this._config.run_target_tank : tankKey;
     // Rods that heat the hot water: those of its tank; with the condenser in the storage also those of the jacket around it (#253).
     const rodKeys = ['heater', ...HFC_TANK_HEATERS.filter((k) => this._parts?.condenser || k.startsWith('dhw_'))];
-    const keys = (dhw ? [tankKey, 'dhw_target', ...rodKeys, 'defrost']
+    const keys = (dhw ? [...tanks, 'dhw_target', ...rodKeys, 'defrost']
       : ['flow', 'return', 'hc_flow', 'hc_return', 'hc_setpoint', 'compressor_speed', 'volume', 'outdoor', 'defrost']).filter((k) => this._has(k));
     // Energy of the run (#327): power and heat with every member of their sums, the units of a cascade (#173), and flow rate,
     // flow and return for a heat estimate.
@@ -8749,7 +8759,7 @@ class HeatpumpFlowCard extends HTMLElement {
     }, (res) => res || {});
     if (!hist) return null;
     // The rows of a run are computed once per history and minute: _updateTimeline asks on every card update.
-    const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}`;
+    const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}|${this._config.run_target_tank || ''}`;
     // The panel and the tile of the last heating run can show different runs, so the latest few stay.
     this._runMemo = this._runMemo || [];
     const known = this._runMemo.find((m) => m.hist === hist && m.key === memo);
@@ -8822,12 +8832,18 @@ class HeatpumpFlowCard extends HTMLElement {
     const thaw = thawRuns.length ? { known: thawRuns.every((x) => x.known), starts: thawRuns.reduce((sum, x) => sum + x.starts, 0) } : null;
     const defrosts = thaw?.known ? thaw.starts : run.phases.filter((p) => p.kind === 'defrost').length;
     if (dhw) {
-      const tank = nums(tankKey);
-      const a = at(tank, run.from); const b = at(tank, run.to);
-      if (Number.isFinite(a) && Number.isFinite(b)) rows.push([i.tiles.dhw_top, `${this._esc(this._t(a))} → ${this._esc(this._t(b))} <span class="m">(${b >= a ? '+' : '−'}${this._esc(K(Math.abs(b - a)))})</span>`]);
+      // One sensor keeps the name of the tank; with several, each row names its position.
+      const label = (k) => (tanks.length > 1 ? i[`run_tank_${k.slice(4)}`] : i.tiles.dhw_top);
+      let b = NaN;
+      tanks.forEach((k) => {
+        const tank = nums(k);
+        const a0 = at(tank, run.from); const b0 = at(tank, run.to);
+        if (k === targetKey) b = b0;
+        if (Number.isFinite(a0) && Number.isFinite(b0)) rows.push([label(k), `${this._esc(this._t(a0))} → ${this._esc(this._t(b0))} <span class="m">(${b0 >= a0 ? '+' : '−'}${this._esc(K(Math.abs(b0 - a0)))})</span>`]);
+      });
       const target = at(nums('dhw_target'), run.to);
       if (Number.isFinite(target) && Number.isFinite(b)) {
-        rows.push([`${i.target} ${this._fmt(target)} °C`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
+        rows.push([`${i.target} ${this._fmt(target)} °C${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
       }
       const rods = rodKeys.filter((k) => keys.includes(k)).map(onTime).filter((r) => r.known);
       if (rods.length) {
