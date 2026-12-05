@@ -1,1 +1,0 @@
-- `buffer_scale` and `dhw_scale` set the range of a tank's colour scale, for example `buffer_scale: [18, 35]` for the buffer of an underfloor system, which stayed blue on the default 20 to 58 °C (discussion #545). Contributed by sebastiaan001.

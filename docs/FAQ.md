@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-Answers to the questions about settings and configuration that come up most. Something drawn wrong is in [Troubleshooting](../README.md#troubleshooting), sorted by symptom. A question that is not answered here: ask in the [Q&A discussions](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/categories/q-a), where the answer stays with the question and helps the next person.
+Answers to the questions about settings and configuration that come up most. Something drawn wrong is in [Troubleshooting](#troubleshooting), sorted by symptom. A question that is not answered here: ask in the [Q&A discussions](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/categories/q-a), where the answer stays with the question and helps the next person.
 
 ## Where do I ask what?
 
@@ -8,6 +8,29 @@ Answers to the questions about settings and configuration that come up most. Som
 - **Something is drawn wrong, missing, or the card does not load:** a [bug report](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=bug_report.yml) with the diagnostic report.
 - **A preset does not fit your heat pump, or your brand has none:** the [preset feedback form](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml).
 - **Showing your setup, ideas and general talk:** the [Home Assistant Community thread](https://community.home-assistant.io/t/card-heatpump-flow-card-animated-hydraulic-schematic-for-heat-pumps-lambda-viessmann-vaillant-bosch-buderus-panasonic/1029598).
+
+## Troubleshooting
+
+The card editor checks the mapped entities and names most of these cases itself (*Check these fields*); the [diagnostic report](CONFIGURATION.md#diagnostic-report) lists the same checks and where each entity comes from (`[preset]` or `[own]`).
+
+| Symptom | Usual cause | Fix |
+|---|---|---|
+| The card shows only a start hint ("pick a preset") | No supported heat pump integration was found. | Pick the preset in the editor, or map your entities ([any other heat pump](../README.md#any-other-heat-pump)). |
+| The editor says "Not found" at the preset | The integration is missing, has another prefix or reports no entities yet. | Check the integration, set `prefix`, or pick the other preset the editor lists as detected. The report's *Detection* section says what the preset looked for ([diagnostic report](CONFIGURATION.md#diagnostic-report)). |
+| Power, heat or another value is missing although the integration has it | The entity is disabled in Home Assistant (Luxtronik disables power and heat output by default). | The editor names disabled entities the preset would use: enable them under *Settings → Devices & services → Entities* ([Luxtronik](presets/luxtronik.md)). |
+| No live COP | No electrical power, or neither heat output nor flow rate. | Map `power` and `heat`, or `volume` for an estimated heat output ([where the numbers come from](CONFIGURATION.md#where-the-numbers-come-from)). |
+| PV, battery or grid flows are missing | The Energy dashboard has energy counters but no power sensors, or the heat pump has no `power`. | Add the power sensors in the Energy dashboard, or set `pv`, `battery`, `grid` yourself ([where the numbers come from](CONFIGURATION.md#where-the-numbers-come-from)). |
+| Hot water shown while heating, or the other way round | The valve reports 1 or a text for heating. | Set the valve states in the editor (*Advanced*), saved as `valve_map` ([options](CONFIGURATION.md#options)). |
+| No hot-water animation | `valve` maps a temperature, or the preset finds no hot-water signal. | Map the three-way valve or the hot-water state; the editor flags a temperature as the valve. |
+| Always "ready": no spread, no flow and no colours in the timeline, although the heat pump runs | `mode` maps a select with the chosen operating mode ("Heat only", "Auto"), not what the heat pump does now. | Clear `mode` where the preset needs none (HeishaMon, Samsung, ESPAltherma), or map a sensor of the current operation; the editor flags a select there. |
+| Heater rod always red | `heater` or `dhw_heater` maps a counter (starts, hours) or a one-time-charge switch. | Map the on/off state or the power (W) of the heater, or clear the field. |
+| The primary pump runs while the compressor is off | `volume` maps the heating-circuit flow rate. | Map the flow rate of the heat pump loop; the circuit's flow rate goes to `hc_volume`. |
+| A tank shows the heat pump flow temperature | `buffer_top` or `dhw_top` maps the flow sensor. | Map the tank sensor, or clear the field. |
+| The room temperature shows a word | `room` maps a `select` or a text sensor. | Map a temperature sensor or the `climate` entity. |
+| "Starts today" or "Energy today" is far too high | A lifetime counter is mapped to the daily field. | Map the daily counter, or the total counter to `starts_total` / `energy_total`; tiles take daily values from the long-term statistics ([stat tiles](CONFIGURATION.md#stat-tiles)). |
+| Values jump or update slowly | Fields mixed from two integrations (local and cloud), or two entity sets of the same integration. | Take the fields from the preset's integration; the report marks entities of another integration as `[own · <integration>]`. |
+| A heating circuit is missing | `hc_count` is lower than the number of circuits. | Raise *Heating circuits* in the editor ([options](CONFIGURATION.md#options)). |
+| The card looks like an old version, options are missing | An old copy of the card is still loaded (the resource from before the rename). | Delete the old resource and folder ([upgrading](INSTALLATION.md#upgrading-an-installation-from-before-the-rename)); the card shows a notification when it notices this. |
 
 ## Can a part be moved, for example the boiler further to the right?
 
@@ -64,7 +87,7 @@ Switches, buttons, scripts, selects, numbers, climate and water heater entities 
 
 ## The card always shows "ready", although the heat pump runs
 
-`mode` maps a select with the chosen operating mode ("Heat only", "Auto"), or the valve position, not what the heat pump does now. Clear `mode` where the preset needs none, or map a sensor of the current operation; the editor flags a select there ([Troubleshooting](../README.md#troubleshooting)).
+`mode` maps a select with the chosen operating mode ("Heat only", "Auto"), or the valve position, not what the heat pump does now. Clear `mode` where the preset needs none, or map a sensor of the current operation; the editor flags a select there ([Troubleshooting](#troubleshooting)).
 
 With your own `mode`, `mode_map` translates its states into the card's modes: the state your entity reports on the left, the card's mode on the right (`heating`, `dhw`, `cooling`, `defrost`, `idle`, `blocked`, `frost`, `circulate`, `off`). The other way round the card never sees `heating`, and the water stands:
 
@@ -78,7 +101,7 @@ mode_map:
 
 ## The card looks like an old version, or options are missing
 
-An old copy of the card is still loaded, usually the resource from before the rename. Delete the old resource and its folder ([Upgrading an installation from before the rename](../README.md#upgrading-an-installation-from-before-the-rename)); the card shows a notification when it notices this.
+An old copy of the card is still loaded, usually the resource from before the rename. Delete the old resource and its folder ([Upgrading an installation from before the rename](INSTALLATION.md#upgrading-an-installation-from-before-the-rename)); the card shows a notification when it notices this.
 
 ## Which entities does the card use, and where do they come from?
 
