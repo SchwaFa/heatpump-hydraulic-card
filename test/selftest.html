@@ -250,7 +250,7 @@
     check(stubbed.preset === undefined && !Object.keys(stubbed).length, `without a supported integration the stub has no preset (${JSON.stringify(stubbed)})`);
     let card = mount(stubbed, plain); await wait(20);
     const hint = card.shadowRoot.getElementById('start-hint');
-    check(!!hint && !card.shadowRoot.getElementById('svg') && !card._failed && /preset/i.test(hint.textContent) && hint.querySelector('a[href*="#quick-start"]'),
+    check(!!hint && !card.shadowRoot.getElementById('svg') && !card._failed && /preset/i.test(hint.textContent) && hint.querySelector('a[href*="#supported-heat-pumps"]'),
       'the card without preset and entities shows the start hint with a link, no drawing and no error');
     card.hass = { ...plain }; await wait(10);
     check(!!card.shadowRoot.getElementById('start-hint') && !card._failed, 'state updates keep the start state without errors');

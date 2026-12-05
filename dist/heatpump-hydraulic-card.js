@@ -5676,7 +5676,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const T = this._esc(this._config.title ?? i.title);
     if (this._startState()) {
       this._renderRoot().innerHTML = `<style>${HeatpumpFlowCard.styles}</style><ha-card class="start"><div class="head">${T ? `<div class="title">${T}</div>` : '<div></div>'}</div>
-        <div class="hint" id="start-hint">${this._esc(i.start)} <a href="https://github.com/Sturmi77/heatpump-hydraulic-card#quick-start" target="_blank" rel="noopener noreferrer">${this._esc(i.start_link)}</a></div></ha-card>`;
+        <div class="hint" id="start-hint">${this._esc(i.start)} <a href="https://github.com/Sturmi77/heatpump-hydraulic-card#supported-heat-pumps" target="_blank" rel="noopener noreferrer">${this._esc(i.start_link)}</a></div></ha-card>`;
       this._rendered = true;
       return;
     }
@@ -10459,7 +10459,7 @@ const hfcOldCopyText = (conflict, scripts = hfcCardScripts()) => {
     + ' In Settings → Dashboards → ⋮ → Resources, delete the resource of the old copy (on installations from before the rename: every entry with'
     + ' "heatpump-flow-card"), delete the folder /config/www/community/heatpump-flow-card/ if it holds an old copy of this card (the'
     + ' Heatpump Flow Card by Xerolux uses a folder of that name too: keep it if you use that card), and reload the browser.'
-    + ' Details: https://github.com/Sturmi77/heatpump-hydraulic-card#upgrading-an-installation-from-before-the-rename';
+    + ' Details: https://github.com/Sturmi77/heatpump-hydraulic-card/blob/main/docs/INSTALLATION.md#upgrading-an-installation-from-before-the-rename';
 };
 const hfcNotifyOldCopy = (text, getHass = () => document.querySelector('home-assistant')?.hass, tries = 20) => {
   try { if (sessionStorage.getItem('hfc-old-copy')) return; } catch (e) { /* storage blocked: notify anyway */ }
