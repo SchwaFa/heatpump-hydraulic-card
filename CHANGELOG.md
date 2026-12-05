@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.21.1 – 2026-12-05
+- The details drawer shows compressor and heater hours in h, also when the counter reports minutes, seconds or days. With EMS-ESP it showed "1,205,339 min" under "Compressor hours" (follow-up to #349). Contributed by sebastiaan001.
+- Slovenian: the card and the editor in Slovenian (#562). Contributed by prigorus.
 - `narrow_focus` hid the circuit flow and its target on phones without showing them anywhere else, so with a buffer the circuit flow was missing from the card. Both now stand in the line under the schematic, one entry per circuit (#425).
 - `last_heating_run` showed the heating tail of a hot-water charge (a minute or two of heating while the compressor ramps down) as the last heating run. A heating period that follows hot water within the same compressor run now counts only from 5 minutes on; the timeline is unchanged (#561).
 - `buffer_scale` and `dhw_scale` set the range of a tank's colour scale, for example `buffer_scale: [18, 35]` for the buffer of an underfloor system, which stayed blue on the default 20 to 58 °C (discussion #545). Contributed by sebastiaan001.

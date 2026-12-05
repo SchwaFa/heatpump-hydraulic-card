@@ -52,6 +52,7 @@ English is the reference. A text without a translation shows in English.
 | Nederlands (`nl`) | 100 % | 100 % |
 | Lietuvių (`lt`) | 100 % | 100 % |
 | Türkçe (`tr`) | 100 % | 100 % |
+| Slovenščina (`sl`) | 100 % | 100 % |
 
 ## Details per preset
 

@@ -59,7 +59,7 @@ Which preset should come next? Vote in the [poll](https://github.com/Sturmi77/he
 
 ## Current status
 
-The current release is **[0.21.1](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.1)**, a fix release on [0.21.0](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.0), which brought any value or Home Assistant entity as a tile, the last heating run, the NIBE F370 and F470 and Home Comfort on iCom heat pumps. What changed is in the [release notes](https://github.com/Sturmi77/heatpump-hydraulic-card/releases) and the [changelog](CHANGELOG.md), what comes next in the [development plan](docs/ROADMAP.md). Reports from real installations help most, above all for the presets marked *untested*: the [call for testers](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/453).
+The current release is **[0.21.1](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.1)**, a fix release with Slovenian on [0.21.0](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.0), which brought any value or Home Assistant entity as a tile, the last heating run, the NIBE F370 and F470 and Home Comfort on iCom heat pumps. What changed is in the [release notes](https://github.com/Sturmi77/heatpump-hydraulic-card/releases) and the [changelog](CHANGELOG.md), what comes next in the [development plan](docs/ROADMAP.md). Reports from real installations help most, above all for the presets marked *untested*: the [call for testers](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/453).
 
 ## Features
 
@@ -73,7 +73,7 @@ The current release is **[0.21.1](https://github.com/Sturmi77/heatpump-hydraulic
 - **Editor:** detects the integration, fills in the preset, checks every mapping (wrong unit, wrong field, disabled entities) and asks where the integration cannot tell how the installation is built; without a preset it proposes mappings from the heat pump's device. A local **diagnostic report** for support; nothing is uploaded.
 - **Layouts and look:** default, compact, wide and wall display, full screen, a phone view with larger key values (`narrow_focus`), card themes and every colour as a CSS variable (`--hfc-*`).
 - **Accessible:** keyboard operation with a visible focus frame, screen-reader labels, and `prefers-reduced-motion` is respected.
-- **Languages:** English, German, Dutch, Polish, Slovak, Czech, Lithuanian and Turkish built in (a text not yet translated shows in English); your own texts or languages with `texts`.
+- **Languages:** English, German, Dutch, Polish, Slovak, Czech, Lithuanian, Turkish and Slovenian built in (a text not yet translated shows in English); your own texts or languages with `texts`.
 - **Only what you have:** parts without entities (buffer, tank, power sources, house) are simply not drawn.
 
 | Viessmann preset, radiators | Vaillant preset, DHW run | Lambda zero-config, DHW run |
@@ -155,6 +155,7 @@ The card follows the Home Assistant language. Built in, and how complete (genera
 | Nederlands (`nl`) | 100 % | 100 % |
 | Lietuvių (`lt`) | 100 % | 100 % |
 | Türkçe (`tr`) | 100 % | 100 % |
+| Slovenščina (`sl`) | 100 % | 100 % |
 <!-- /coverage:languages -->
 
 Your own wording or another language with `texts` ([custom texts](docs/CONFIGURATION.md#custom-texts-and-languages)); a new built-in language for everybody, editor included: [docs/TRANSLATING.md](docs/TRANSLATING.md).
@@ -175,7 +176,7 @@ The development plan is in [docs/ROADMAP.md](docs/ROADMAP.md). With Node.js 22 o
 
 ## Deutsch (Kurzfassung)
 
-Animiertes Hydraulikschema für Wärmepumpen mit Luft, Erdreich (Sole) oder Grundwasser als Quelle: Strom aus PV, Akku und Netz → Wärmepumpe → Umschaltventil → Warmwasser oder Puffer → bis zu sechs Heizkreise. Dazu Kacheln mit über 40 Kennzahlen je Zeitraum, Kosten, Zeitleiste mit Laufdetails, Schnellbedienung, Kombispeicher und Frischwasserstation, Heizkessel als zweiter Wärmeerzeuger, Mischer, Raumübersicht aller Heizkreise und ein Wanddisplay-Layout. Sprachen: Deutsch, Englisch, Niederländisch, Polnisch, Slowakisch, Tschechisch, Litauisch und Türkisch.
+Animiertes Hydraulikschema für Wärmepumpen mit Luft, Erdreich (Sole) oder Grundwasser als Quelle: Strom aus PV, Akku und Netz → Wärmepumpe → Umschaltventil → Warmwasser oder Puffer → bis zu sechs Heizkreise. Dazu Kacheln mit über 40 Kennzahlen je Zeitraum, Kosten, Zeitleiste mit Laufdetails, Schnellbedienung, Kombispeicher und Frischwasserstation, Heizkessel als zweiter Wärmeerzeuger, Mischer, Raumübersicht aller Heizkreise und ein Wanddisplay-Layout. Sprachen: Deutsch, Englisch, Niederländisch, Polnisch, Slowakisch, Tschechisch, Litauisch, Türkisch und Slowenisch.
 
 Voreinstellungen gibt es für Lambda, Viessmann (ViCare, Open3E), Vaillant und verwandte Marken (myPyllant, ebusd), Bosch/Buderus und verwandte Marken (EMS-ESP, Home Comfort), Panasonic (HeishaMon), Samsung (ESPHome, EHS Sentinel), Daikin (ESPAltherma), NIBE, Wolf, Kronoterm, Luxtronik-Regler, Stiebel Eltron und Tecalor (ISG, THZ) sowie Aira; welche auf echten Anlagen bestätigt sind, zeigt die Liste [Supported heat pumps](#supported-heat-pumps). Andere Wärmepumpen über den Zuordnungsassistenten im Editor oder `entities` und `mode_map`.
 
