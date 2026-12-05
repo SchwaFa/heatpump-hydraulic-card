@@ -5306,13 +5306,20 @@ class HeatpumpFlowCard extends HTMLElement {
     return true;
   }
 
-  // The line under the schematic in the narrow focus view: outdoor and air inlet temperatures, the power from PV, battery and grid
-  // (as configured, in the format of the schematic) and the room humidity of a single circuit. Missing values are left out.
-  _focusLine(srcParts) {
+  // The line under the schematic in the narrow focus view: outdoor and air inlet temperatures, the flow and target of each circuit
+  // (whose labels narrow_focus hides, #425), the power from PV, battery and grid (as configured, in the format of the schematic) and
+  // the room humidity of a single circuit. Missing values are left out.
+  _focusLine(srcParts, circuits = []) {
     const el = this._$('focus-line'); const i = this._i; const P = this._parts;
     const parts = [];
     if (this._has('outdoor')) parts.push(`${i.outdoor} ${this._t(this._n('outdoor'))}`);
     if (this._sourceType === 'air') parts.push(...srcParts);
+    circuits.forEach(({ n, flow, set }) => {
+      const values = [Number.isFinite(flow) ? this._t(flow) : '', Number.isFinite(set) ? `${i.target} ${this._fmt(set)}` : ''].filter(Boolean);
+      if (!values.length) return;
+      const name = this._config[n === 1 ? 'hc_name' : `hc${n}_name`] || (this._hcCount > 1 ? `${i.heating_circuit} ${n}` : i.heating_circuit);
+      parts.push({ name, values: values.join(', ') });
+    });
     if (P.power) {
       const split = P.power === 'energy' ? this._energySplit() : null;
       const labels = { pv: i.pv, battery: i.battery, grid: i.grid };
@@ -5323,7 +5330,10 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     const humidity = P.house && this._hcCount === 1 ? this._roomHumidity(1) : NaN;
     if (Number.isFinite(humidity)) parts.push(`${i.humidity} ${this._fmt(humidity, 0)} %`);
-    const html = parts.map((p) => `<span>${this._esc(p)}</span>`).join(' · ');
+    // A circuit entry may break between its name and its values, so a long hc_name does not run past a phone-sized card (Codex
+    // review of #559); the values stay together, as every other entry does.
+    const html = parts.map((p) => (typeof p === 'string' ? `<span>${this._esc(p)}</span>`
+      : `<span class="fl-circuit">${this._esc(p.name)} <span>${this._esc(p.values)}</span></span>`)).join(' · ');
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
@@ -9098,6 +9108,8 @@ class HeatpumpFlowCard extends HTMLElement {
       stroke('fws-a', this._vlColor(this._n(top))); stroke('fws-b', this._rlColor(this._n(bottom)));
     }
 
+    // Flow and target per circuit for the line under the schematic, where narrow_focus hides the circuit labels (#425).
+    const focusCircuits = [];
     if (P.hc || this._hcCount > 1) {
       const pick = (...v) => v.find((x) => Number.isFinite(x)) ?? NaN;
       // The shared trunk carries the water before it splits. An explicitly drawn, unmeasured buffer decouples the circuits, so
@@ -9132,6 +9144,8 @@ class HeatpumpFlowCard extends HTMLElement {
         this._cls(`waves${s}`, hcOn && cMode !== 'cooling' && (!!P.buffer || toHeat));
         const set = this._n(k('setpoint'));
         const showFlow = this._hcFlowLabel && (this._has(k('flow')) || (n === 1 && !P.buffer && this._has('flow')));
+        // The heat pump's own flow already stands large at the VL label, so the line only takes a circuit's own flow sensor.
+        focusCircuits.push({ n, flow: this._hcFlowLabel && this._has(k('flow')) ? tHc : NaN, set });
         const hcVol = this._lh(k('volume'));
         const ownFlow = this._e[k('flow')];
         // A configured circuit sensor that is unavailable is unknown, not a license to assess condensation from the warmer
@@ -9377,7 +9391,7 @@ class HeatpumpFlowCard extends HTMLElement {
         this._txt(`t-src-${id}-v`, on ? `${P.power === 'energy' ? '≈' : ''}${this._fmt(w, 0)} W` : '');
       });
     }
-    if (this._$('focus-line')) this._focusLine(srcParts);
+    if (this._$('focus-line')) this._focusLine(srcParts, focusCircuits);
 
     // header chips
     const chip = this._$('chip-mode');
@@ -9891,6 +9905,7 @@ HeatpumpFlowCard.styles = `
   #t-hp-heat, .focus-line { display: none; }
   .focus-line { margin: 2px 4px 0; text-align: center; font-size: .85em; line-height: 1.45; color: var(--primary-text-color); }
   .focus-line span { white-space: nowrap; }
+  .focus-line .fl-circuit { white-space: normal; }
   @container (max-width: 500px) {
     .narrow-focus #t-hp-status, .narrow-focus #t-hp-power, .narrow-focus .src text, .narrow-focus .nf-moved, .narrow-focus #t-outdoor, .narrow-focus #t-outdoor-hp,
     .narrow-focus .pipe-label[id^="t-hc"]:not(.dew-warning), .narrow-focus [id^="t-hc-mode"], .narrow-focus #t-valve, .narrow-focus #t-bypass, .narrow-focus .nf-tail { display: none; }
