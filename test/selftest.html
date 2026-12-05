@@ -7916,6 +7916,31 @@
     named.card.remove();
   }
 
+  // 22d1. #561: after a hot-water charge the unit can switch to heating for a minute or two while the compressor ramps down. That
+  // tail is no heating run for last_heating_run; a heating period that goes on after a charge (a modulating unit) still is one.
+  {
+    const M = 60000;
+    const at = (now, list) => list.map(([min, s]) => ({ s: String(s), lu: (now - min * M) / 1000 }));
+    const runHass = (hist) => ({ ...hassOf(toStates({ 'binary_sensor.c': 'off', 'binary_sensor.v': 'off' })), config: { time_zone: 'UTC' }, callWS: (msg) => {
+      if (msg.type !== 'history/history_during_period') return Promise.reject(new Error('n/a'));
+      const now = Date.now(); return Promise.resolve(Object.fromEntries(msg.entity_ids.map((id) => [id, at(now, hist[id] || [])])));
+    } });
+    // Minutes before now: compressor and hot-water valve
+    const last = async (comp, valve) => {
+      const card = mount({ power_sources: 'manual', entities: { compressor: 'binary_sensor.c', valve: 'binary_sensor.v' }, tiles: ['last_heating_run'], timeline_hours: 11 },
+        runHass({ 'binary_sensor.c': comp, 'binary_sensor.v': valve })); await wait(60);
+      const text = (tileRows(card)[0] || [])[1] || ''; card.remove(); return text.split(' · ')[0];
+    };
+    // heating for an hour, later a charge of 48 min with a heating tail of 2 min before the compressor stops
+    const tail = await last([[2000, 'off'], [400, 'on'], [340, 'off'], [200, 'on'], [150, 'off']], [[2000, 'off'], [200, 'on'], [152, 'off']]);
+    // the same charge, then 30 min of heating in the same compressor run
+    const goesOn = await last([[2000, 'off'], [400, 'on'], [340, 'off'], [200, 'on'], [150, 'off']], [[2000, 'off'], [200, 'on'], [180, 'off']]);
+    // a modulating unit heating for hours with a charge inside one compressor run: the heating after the charge is the last run
+    const modulating = await last([[2000, 'off'], [400, 'on'], [100, 'off']], [[2000, 'off'], [300, 'on'], [280, 'off']]);
+    check(tail === '1 h 00 min' && goesOn === '30 min' && modulating === '3 h 00 min',
+      `#561: a short heating tail after hot water is skipped, a longer heating period after it counts (${tail} | ${goesOn} | ${modulating})`);
+  }
+
   // 22e. pressure of the heating system at the heat pump's return (forum, system_pressure)
   {
     const q = (c, id) => c.shadowRoot.getElementById(id);
