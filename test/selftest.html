@@ -471,6 +471,32 @@
       `ebusd: another daemon without its status code stays out of the errors (${JSON.stringify(ns.errors)})`);
     check(r.entities.buffer_top === undefined, 'ebusd: buffer stays unmapped');
     check(r.tiles.env_energy?.total === 'sensor.ebusd_hmu_statenvironmentenergysum', 'ebusd: environmental energy tile');
+    // #331: today's circulation window from the controller's CcTimer, by the Home Assistant clock.
+    {
+      const RealDate = Date;
+      const cc = (iso, tz, slots) => {
+        const fixed = RealDate.parse(iso);
+        const st = { ...s.states('heat') };
+        for (const [day, list] of Object.entries(slots)) list.forEach(([from, until], n) => {
+          st[`sensor.ebusd_ctlv2_cctimer_${day}${n}_htm`] = from; st[`sensor.ebusd_ctlv2_cctimer_${day}${n}_htm_1`] = until;
+        });
+        const h = hassOf(toStates(st), { ...s.registry, ...Object.fromEntries(Object.keys(st).filter((id) => id.includes('_cctimer_')).map((id) => [id, { platform: 'mqtt' }])) });
+        h.config = { time_zone: tz };
+        window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } };
+        try { const e = C._resolve(s.config, h).entities; return [e.circulation_start, e.circulation_end].map((id) => id?.replace('sensor.ebusd_ctlv2_cctimer_', '')).join(' '); }
+        finally { window.Date = RealDate; }
+      };
+      const week = { wednesday: [['05:30', '24:00'], ['00:00', '00:00'], ['00:00', '00:00']], thursday: [['06:00', '22:00']] };
+      check(cc('2026-12-02T09:00:00Z', 'Europe/Berlin', week) === 'wednesday0_htm wednesday0_htm_1', `#331: Wednesday's slot 0; the empty slots 1 and 2 are skipped (${cc('2026-12-02T09:00:00Z', 'Europe/Berlin', week)})`);
+      check(cc('2026-12-02T23:30:00Z', 'Europe/Berlin', week) === 'thursday0_htm thursday0_htm_1', '#331: the weekday follows the Home Assistant time zone (00:30 Thursday in Berlin)');
+      check(cc('2026-12-02T23:30:00Z', 'America/New_York', week) === 'wednesday0_htm wednesday0_htm_1', '#331: … and is still Wednesday in New York');
+      const two = { wednesday: [['06:00', '08:00'], ['17:00', '19:00']] };
+      check(cc('2026-12-02T11:00:00Z', 'UTC', two) === 'wednesday1_htm wednesday1_htm_1', '#331: between two slots, the next one');
+      check(cc('2026-12-02T07:00:00Z', 'UTC', two) === 'wednesday0_htm wednesday0_htm_1', '#331: inside a slot, that one');
+      check(cc('2026-12-02T20:00:00Z', 'UTC', two) === 'wednesday0_htm wednesday0_htm_1', '#331: after the last slot, the first one of the day');
+      check(cc('2026-12-02T09:00:00Z', 'UTC', { wednesday: [['00:00', '00:00']] }) === ' ' && cc('2026-12-02T09:00:00Z', 'UTC', { thursday: [['06:00', '22:00']] }) === ' ',
+        '#331: no window without a slot of today');
+    }
 
     const multi = toStates({
       'sensor.ebus_arotherm_hmu_rundatastatuscode': 'standby', 'sensor.ebus_arotherm_hmu_rundataflowtemp': ['31', '°C'],

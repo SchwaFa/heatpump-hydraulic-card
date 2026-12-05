@@ -132,6 +132,24 @@ function hfcEbusdInstances(ctx, requested) {
 // Entity-id stem for the ebusd regexes: always one concrete group, so the fields never mix daemons; the prefix itself only when
 // no entity of any group exists.
 const hfcEbusdStem = (ctx, p) => hfcEbusdInstances(ctx, p)[0]?.stem || String(p || '').replace(/[^a-z0-9_]/g, '');
+// The controller's circulation program for today (#331). ebusd reads it per weekday and slot as CcTimer_<Weekday><slot> with the
+// fields htm (from) and htm_1 (until); ebusd-configuration defines slot 0, a local configuration may read slots 1 and 2. A slot
+// 00:00–00:00 is empty. The window is today's slot that runs now, else the next one, else the first one, by the Home Assistant
+// clock; the preset is dynamic, so it maps again when the day or the slot changes. Returns [from, until] or [].
+function hfcEbusdCirculation(ctx, x) {
+  const opts = { weekday: 'long', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' };
+  let fmt; try { fmt = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: ctx.timeZone }); } catch (err) { fmt = new Intl.DateTimeFormat('en-US', opts); }
+  const p = Object.fromEntries(fmt.formatToParts(new Date()).map((part) => [part.type, part.value]));
+  const now = +p.hour * 60 + +p.minute; const day = String(p.weekday).toLowerCase();
+  const minutes = (id) => { const m = /^(\d{1,2}):(\d{2})$/.exec(ctx.state(id) || ''); return m ? +m[1] * 60 + +m[2] : NaN; };
+  const slots = [0, 1, 2].map((n) => {
+    const from = ctx.match(new RegExp(`^sensor\\.${x}_ctl[sv]\\d_cctimer_${day}${n}_htm$`), 'mqtt');
+    const until = from && ctx.match(new RegExp(`^sensor\\.${x}_ctl[sv]\\d_cctimer_${day}${n}_htm_1$`), 'mqtt');
+    return until && { from, until, a: minutes(from), b: minutes(until) };
+  }).filter((slot) => slot && slot.b > slot.a);
+  const slot = slots.find((t) => t.a <= now && now < t.b) || slots.find((t) => t.a > now) || slots[0];
+  return slot ? [slot.from, slot.until] : [];
+}
 // Home Comfort 0.9.1 reports the heat generators of a gateway in one sensor (`<gateway>:heat_generator`): the product name of the
 // main heat generator as its state, and the attributes heat_generators, primary and outdoor_unit. Families, roles and names come
 // from the integration's model table; nothing here is derived from a part of a name that the rules below do not list.
@@ -1610,6 +1628,7 @@ const HFC_PRESETS = {
       const cd = (domain, n) => ctx.match(new RegExp(`^${domain}\\.${x}_ctl[sv]\\d_${n}$`), 'mqtt');
       const output = h('rundataheatoutput');
       const parts = [h('currentyieldpower'), h('currentconsumedpower')];
+      const [circulationStart, circulationEnd] = hfcEbusdCirculation(ctx, x);
       const direct = output && !['unknown', 'unavailable'].includes(ctx.state(output));
       return {
         mode: h('rundatastatuscode'),
@@ -1631,6 +1650,9 @@ const HFC_PRESETS = {
         dhw_top: [c('hwcstoragetemp'), w('statusdhw_hwcstoragetemp')],
         dhw_target: [c('hwctempdesired'), cd('number', 'hwctempdesired')],
         dhw_mode: cd('select', 'hwcopmode'),
+        // Today's circulation window from the controller's program (#331).
+        circulation_start: circulationStart,
+        circulation_end: circulationEnd,
         fan_speed: h('rundatafan1speed'),
         hc_flow: c(`hc${i.hc}flowtemp`),
         hc_setpoint: c(`hc${i.hc}actualflowtempdesired`),
@@ -4109,6 +4131,8 @@ class HeatpumpFlowCard extends HTMLElement {
       idx,
       registry: reg,
       device,
+      // The Home Assistant time zone, for presets that read a program per weekday.
+      timeZone: hass?.config?.time_zone,
       key: (platform, domain, tk) => ids.find((e) => e.startsWith(`${domain}.`) && reg[e]?.platform === platform
         && reg[e]?.translation_key === tk && onDevice(e)),
       // Without a registry entry (YAML entities) the platform cannot be checked; accept the pattern match.
