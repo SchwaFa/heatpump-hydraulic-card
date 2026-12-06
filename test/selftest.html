@@ -250,7 +250,7 @@
     check(stubbed.preset === undefined && !Object.keys(stubbed).length, `without a supported integration the stub has no preset (${JSON.stringify(stubbed)})`);
     let card = mount(stubbed, plain); await wait(20);
     const hint = card.shadowRoot.getElementById('start-hint');
-    check(!!hint && !card.shadowRoot.getElementById('svg') && !card._failed && /preset/i.test(hint.textContent) && hint.querySelector('a[href*="#quick-start"]'),
+    check(!!hint && !card.shadowRoot.getElementById('svg') && !card._failed && /preset/i.test(hint.textContent) && hint.querySelector('a[href*="#supported-heat-pumps"]'),
       'the card without preset and entities shows the start hint with a link, no drawing and no error');
     card.hass = { ...plain }; await wait(10);
     check(!!card.shadowRoot.getElementById('start-hint') && !card._failed, 'state updates keep the start state without errors');
@@ -471,6 +471,32 @@
       `ebusd: another daemon without its status code stays out of the errors (${JSON.stringify(ns.errors)})`);
     check(r.entities.buffer_top === undefined, 'ebusd: buffer stays unmapped');
     check(r.tiles.env_energy?.total === 'sensor.ebusd_hmu_statenvironmentenergysum', 'ebusd: environmental energy tile');
+    // #331: today's circulation window from the controller's CcTimer, by the Home Assistant clock.
+    {
+      const RealDate = Date;
+      const cc = (iso, tz, slots) => {
+        const fixed = RealDate.parse(iso);
+        const st = { ...s.states('heat') };
+        for (const [day, list] of Object.entries(slots)) list.forEach(([from, until], n) => {
+          st[`sensor.ebusd_ctlv2_cctimer_${day}${n}_htm`] = from; st[`sensor.ebusd_ctlv2_cctimer_${day}${n}_htm_1`] = until;
+        });
+        const h = hassOf(toStates(st), { ...s.registry, ...Object.fromEntries(Object.keys(st).filter((id) => id.includes('_cctimer_')).map((id) => [id, { platform: 'mqtt' }])) });
+        h.config = { time_zone: tz };
+        window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } };
+        try { const e = C._resolve(s.config, h).entities; return [e.circulation_start, e.circulation_end].map((id) => id?.replace('sensor.ebusd_ctlv2_cctimer_', '')).join(' '); }
+        finally { window.Date = RealDate; }
+      };
+      const week = { wednesday: [['05:30', '24:00'], ['00:00', '00:00'], ['00:00', '00:00']], thursday: [['06:00', '22:00']] };
+      check(cc('2026-12-02T09:00:00Z', 'Europe/Berlin', week) === 'wednesday0_htm wednesday0_htm_1', `#331: Wednesday's slot 0; the empty slots 1 and 2 are skipped (${cc('2026-12-02T09:00:00Z', 'Europe/Berlin', week)})`);
+      check(cc('2026-12-02T23:30:00Z', 'Europe/Berlin', week) === 'thursday0_htm thursday0_htm_1', '#331: the weekday follows the Home Assistant time zone (00:30 Thursday in Berlin)');
+      check(cc('2026-12-02T23:30:00Z', 'America/New_York', week) === 'wednesday0_htm wednesday0_htm_1', '#331: … and is still Wednesday in New York');
+      const two = { wednesday: [['06:00', '08:00'], ['17:00', '19:00']] };
+      check(cc('2026-12-02T11:00:00Z', 'UTC', two) === 'wednesday1_htm wednesday1_htm_1', '#331: between two slots, the next one');
+      check(cc('2026-12-02T07:00:00Z', 'UTC', two) === 'wednesday0_htm wednesday0_htm_1', '#331: inside a slot, that one');
+      check(cc('2026-12-02T20:00:00Z', 'UTC', two) === 'wednesday0_htm wednesday0_htm_1', '#331: after the last slot, the first one of the day');
+      check(cc('2026-12-02T09:00:00Z', 'UTC', { wednesday: [['00:00', '00:00']] }) === ' ' && cc('2026-12-02T09:00:00Z', 'UTC', { thursday: [['06:00', '22:00']] }) === ' ',
+        '#331: no window without a slot of today');
+    }
 
     const multi = toStates({
       'sensor.ebus_arotherm_hmu_rundatastatuscode': 'standby', 'sensor.ebus_arotherm_hmu_rundataflowtemp': ['31', '°C'],
@@ -7722,13 +7748,13 @@
       && [...c.shadowRoot.querySelectorAll('.src text')].every((t) => getComputedStyle(t).display === 'none'),
     'narrow_focus: circuit label, circuit status, air inlet, outdoor and power source texts leave the drawing');
     const line = el(c, 'focus-line');
-    check(getComputedStyle(line).display === 'block' && line.textContent === 'Outdoor 10.4 °C · Air inlet 9.8 °C · PV 820 W · Battery 0 W · Grid 420 W'
-      && line.querySelectorAll('span').length === 5, `narrow_focus: one line under the schematic ("${line.textContent}")`);
+    check(getComputedStyle(line).display === 'block' && line.textContent === 'Outdoor 10.4 °C · Air inlet 9.8 °C · Heating circuit 30.1 °C, Target 30.2 · PV 820 W · Battery 0 W · Grid 420 W'
+      && line.querySelectorAll(':scope > span').length === 6, `narrow_focus: one line under the schematic ("${line.textContent}")`);
     check(getComputedStyle(el(c, 't-rl')).transform !== 'none', 'narrow_focus: the return label moves beside the return riser');
     c.remove();
     // only the parts that exist: no power sources, no humidity
     c = await at(ems, 400, { narrow_focus: true });
-    check(el(c, 'focus-line').textContent === 'Outdoor 2.8 °C · Air inlet 3.4 °C', `narrow_focus: missing sources are left out ("${el(c, 'focus-line').textContent}")`);
+    check(el(c, 'focus-line').textContent === 'Outdoor 2.8 °C · Air inlet 3.4 °C · Heating circuit 34.0 °C',`narrow_focus: missing sources are left out ("${el(c, 'focus-line').textContent}")`);
     c.remove();
     // the heat pump is off: a short, smaller status instead of the values
     c = await at(ems, 400, { narrow_focus: true }, 'idle');
@@ -7763,6 +7789,50 @@
     c = await at(lambda, 400, { narrow_focus: true, narrow_values: true, hc_return_label: true });
     check(shown(c, 't-buf-bottom') && shown(c, 't-dhw-mode') && !shown(c, 't-hc') && size(c, 't-vl') === 30 && shown(c, 'focus-line'),
       'narrow_focus with narrow_values: tank sub-values stay, circuit label hidden, flow enlarged');
+    c.remove();
+  }
+
+  // 22a. narrow_focus keeps the circuit flow and target: the circuit label leaves the drawing, so they join the line (#425)
+  {
+    const byName = (name) => setups.find((s) => s.name === name);
+    const ems = byName('Buderus / Bosch'); const ground = byName('Ground source heat pump');
+    const hassFor = (s, states = {}) => hassOf({ ...toStates(s.states('heat')), ...toStates(states) }, s.registry || {}, s.energy, s);
+    const at = async (s, extra = {}, states = {}) => {
+      const c = mount({ ...s.config, narrow_focus: true, ...extra }, hassFor(s, states)); c.style.display = 'block'; c.style.width = '400px'; await wait(40);
+      c.hass = hassFor(s, states); await wait(20); return c;
+    };
+    const line = (c) => c.shadowRoot.getElementById('focus-line').textContent;
+    const parts = (c) => [...c.shadowRoot.querySelectorAll('#focus-line > span')].map((s) => s.textContent);
+    const hidden = (c) => getComputedStyle(c.shadowRoot.getElementById('t-hc')).display === 'none';
+    // Kladower's case: EMS-ESP with a buffer, the circuit flow from its own sensor, no flow target
+    let c = await at(ems);
+    const flowText = (card) => card._t(card._n('hc_flow'));
+    check(hidden(c) && parts(c).includes(`Heating circuit ${flowText(c)}`), `narrow_focus: the circuit flow moves to the line ("${line(c)}")`);
+    c.remove();
+    // with a flow target: one entry "name flow, Target x"; with hc_flow_label: false the target stands alone
+    c = await at(ems, { entities: { hc_setpoint: 'sensor.nf_hc_target' } }, { 'sensor.nf_hc_target': { state: '35.5', attributes: { unit_of_measurement: '°C' } } });
+    check(parts(c).includes(`Heating circuit ${flowText(c)}, Target 35.5`), `narrow_focus: flow and target as one entry ("${line(c)}")`);
+    c.remove();
+    c = await at(ems, { hc_flow_label: false, entities: { hc_setpoint: 'sensor.nf_hc_target' } }, { 'sensor.nf_hc_target': { state: '35.5', attributes: { unit_of_measurement: '°C' } } });
+    check(parts(c).includes('Heating circuit Target 35.5') && !line(c).includes(flowText(c)), `narrow_focus: hc_flow_label: false leaves the flow out ("${line(c)}")`);
+    c.remove();
+    // two circuits: one entry each, under the configured names, in circuit order
+    c = await at(ground);
+    const names = parts(c).filter((p) => /^(Ground floor|Upstairs) /.test(p)).map((p) => p.split(' ')[0]);
+    check(names.join() === 'Ground,Upstairs', `narrow_focus: one entry per circuit under its name ("${line(c)}")`);
+    c.remove();
+    // a long circuit name breaks before its values instead of running past the card (Codex review of #559)
+    c = await at(ems, { hc_name: 'Ground floor underfloor heating living area', entities: { hc_setpoint: 'sensor.nf_hc_target' } },
+      { 'sensor.nf_hc_target': { state: '35.5', attributes: { unit_of_measurement: '°C' } } });
+    c.style.width = '300px'; await wait(40);
+    const entry = c.shadowRoot.querySelector('#focus-line .fl-circuit'); const card = c.shadowRoot.querySelector('ha-card').getBoundingClientRect();
+    const values = entry?.querySelector('span'); const right = Math.max(...[...(entry?.getClientRects() || [])].map((r) => r.right));
+    check(!!values && values.textContent === `${flowText(c)}, Target 35.5` && entry.getClientRects().length > 1 && right <= card.right + 0.5
+      && values.getClientRects().length === 1, `narrow_focus: a long circuit name wraps, its values stay together (${entry?.getClientRects().length} lines, right ${Math.round(right)} of ${Math.round(card.right)})`);
+    c.remove();
+    // the option off: no line at all
+    c = mount({ ...ems.config }, hassFor(ems)); c.style.display = 'block'; c.style.width = '400px'; await wait(40);
+    check(!c.shadowRoot.getElementById('focus-line'), 'narrow_focus off: no focus line');
     c.remove();
   }
 
@@ -7870,6 +7940,31 @@
     named.card.shadowRoot.querySelector('#stats .stat').click();
     check(named.label === 'My run' && !named.card._tlRun, `#481: an own name and an own action stay (${named.label})`);
     named.card.remove();
+  }
+
+  // 22d1. #561: after a hot-water charge the unit can switch to heating for a minute or two while the compressor ramps down. That
+  // tail is no heating run for last_heating_run; a heating period that goes on after a charge (a modulating unit) still is one.
+  {
+    const M = 60000;
+    const at = (now, list) => list.map(([min, s]) => ({ s: String(s), lu: (now - min * M) / 1000 }));
+    const runHass = (hist) => ({ ...hassOf(toStates({ 'binary_sensor.c': 'off', 'binary_sensor.v': 'off' })), config: { time_zone: 'UTC' }, callWS: (msg) => {
+      if (msg.type !== 'history/history_during_period') return Promise.reject(new Error('n/a'));
+      const now = Date.now(); return Promise.resolve(Object.fromEntries(msg.entity_ids.map((id) => [id, at(now, hist[id] || [])])));
+    } });
+    // Minutes before now: compressor and hot-water valve
+    const last = async (comp, valve) => {
+      const card = mount({ power_sources: 'manual', entities: { compressor: 'binary_sensor.c', valve: 'binary_sensor.v' }, tiles: ['last_heating_run'], timeline_hours: 11 },
+        runHass({ 'binary_sensor.c': comp, 'binary_sensor.v': valve })); await wait(60);
+      const text = (tileRows(card)[0] || [])[1] || ''; card.remove(); return text.split(' · ')[0];
+    };
+    // heating for an hour, later a charge of 48 min with a heating tail of 2 min before the compressor stops
+    const tail = await last([[2000, 'off'], [400, 'on'], [340, 'off'], [200, 'on'], [150, 'off']], [[2000, 'off'], [200, 'on'], [152, 'off']]);
+    // the same charge, then 30 min of heating in the same compressor run
+    const goesOn = await last([[2000, 'off'], [400, 'on'], [340, 'off'], [200, 'on'], [150, 'off']], [[2000, 'off'], [200, 'on'], [180, 'off']]);
+    // a modulating unit heating for hours with a charge inside one compressor run: the heating after the charge is the last run
+    const modulating = await last([[2000, 'off'], [400, 'on'], [100, 'off']], [[2000, 'off'], [300, 'on'], [280, 'off']]);
+    check(tail === '1 h 00 min' && goesOn === '30 min' && modulating === '3 h 00 min',
+      `#561: a short heating tail after hot water is skipped, a longer heating period after it counts (${tail} | ${goesOn} | ${modulating})`);
   }
 
   // 22e. pressure of the heating system at the heat pump's return (forum, system_pressure)
@@ -8287,7 +8382,6 @@
       `#524: a mixer, a buffer and normal running keep the circuit's own colour (${JSON.stringify({ mixed, buffered, running })})`);
   }
 
-
   // 32. unit_style nefit (Nefit EnviLine): only set by hand. EMS-ESP names product id 172 "Enviline, Compress 6000AW, Hybrid
   // 3000-7000iAW, SupraEco/Geo 5xx, WLW196i/WSW196i" for several casings, so the preset keeps its automatic drawing. The drawing
   // has five broad sickle blades behind an open grille; the other drawings keep their blades.
@@ -8351,7 +8445,82 @@
     check(refuse({ buffer_scale: null, dhw_scale: [10.5, 60] }) === '', 'null and a valid range are accepted');
   }
 
-  // 34. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
+  // 34. Details drawer: operating hours in h like the tiles (#349 follow-up). EMS-ESP counts the compressor run time in minutes,
+  // which the drawer showed as "1,205,339 min" under "Compressor hours"; other units convert with the tiles' rule as well.
+  {
+    const drawer = async (unitH, unitAux, h = '1205339', aux = '7200') => {
+      const st = toStates({ 'sensor.run': [h, unitH], 'sensor.rod': [aux, unitAux], 'sensor.starts': ['4338', ''] });
+      const card = mount({ entities: { hours: 'sensor.run', aux_hours: 'sensor.rod', starts_total: 'sensor.starts' } }, hassOf(st)); await wait(20);
+      const rows = Object.fromEntries(card._drawerRows().flatMap(([, list]) => list).map(([id, , , value]) => [id, value()]));
+      card.remove(); return rows;
+    };
+    const min = await drawer('min', 's');
+    check(min.hours === '20,089 h' && min.aux_hours === '2.0 h' && min.starts_total === '4,338',
+      `minutes and seconds are shown in hours, starts stay a count (${min.hours} / ${min.aux_hours} / ${min.starts_total})`);
+    const h = await drawer('h', 'd', '19574', '1.5');
+    check(h.hours === '19,574 h' && h.aux_hours === '36.0 h', `hours stay hours, days become hours (${h.hours} / ${h.aux_hours})`);
+    const gone = await drawer('min', 's', 'unavailable');
+    check(!('hours' in gone) && gone.aux_hours === '2.0 h', 'an unavailable counter is left out of the drawer');
+  }
+
+  // 35. #566: the circuit flow ran into the radiator's top header 5 px higher than the header started, a visible step at every
+  // radiator circuit. Flow, emitter body and return of each circuit join without a step, for every emitter type and circuit.
+  {
+    const ends = (el) => { const l = el.getTotalLength(); return [el.getPointAtLength(0), el.getPointAtLength(l)]; };
+    const near = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
+    const cfg = { entities: { power: 'sensor.p', flow: 'sensor.f', return: 'sensor.r' }, hc_count: 3, hc_type: 'radiator', hc2_type: 'column', hc3_type: 'underfloor' };
+    const card = mount(cfg, hassOf(toStates({ 'sensor.p': ['900', 'W'], 'sensor.f': ['35', '°C'], 'sensor.r': ['30', '°C'] }))); await wait(20);
+    const root = card.shadowRoot;
+    ['radiator', 'column', 'underfloor'].forEach((type, n) => {
+      const s = n ? String(n + 1) : '';
+      const [vl, body, rl] = ['vl', 'body', 'rl'].map((p) => root.getElementById(`p-hc-${p}${s}`));
+      if (!vl || !body || !rl) { check(false, `${type}: circuit ${n + 1} has flow, body and return (${[vl, body, rl].map((e) => !!e)})`); return; }
+      const [, vlEnd] = ends(vl); const [bodyStart, bodyEnd] = ends(body); const [rlStart] = ends(rl);
+      check(near(vlEnd, bodyStart), `${type}: the circuit flow joins the emitter without a step (${vlEnd.x},${vlEnd.y} → ${bodyStart.x},${bodyStart.y})`);
+      check(near(bodyEnd, rlStart), `${type}: the emitter joins the circuit return without a step (${bodyEnd.x},${bodyEnd.y} → ${rlStart.x},${rlStart.y})`);
+    });
+    card.remove();
+  }
+
+  // 36. #565: the run details of a hot-water run show every configured tank sensor. The controller may charge to a lower sensor:
+  // tapping during the charge made the top fall while the bottom rose. run_target_tank chooses the sensor "target reached" judges.
+  {
+    const M = 60000; const T0 = Date.parse('2030-01-01T10:00:00Z');
+    const at = (min, s) => ({ s: String(s), lu: (T0 + min * M) / 1000 });
+    const series = { 'sensor.top': [at(0, 42.9), at(30, 41.8)], 'sensor.bot': [at(0, 32), at(30, 40.6)], 'sensor.tgt': [at(0, 42)], 'sensor.c': [at(0, 'on')] };
+    const st = toStates({ 'sensor.top': ['41.8', '°C'], 'sensor.bot': ['40.6', '°C'], 'sensor.tgt': ['42', '°C'], 'sensor.c': 'on' });
+    const hass = { ...hassOf(st), callWS: (m) => (m.type === 'history/history_during_period'
+      ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+    const run = { from: T0, to: T0 + 30 * M, kind: 'dhw', source: 'run', partial: false, ongoing: false, pause: null, series: 1, seriesFrom: T0,
+      phases: [{ kind: 'dhw', from: T0, to: T0 + 30 * M }] };
+    const text = (rows) => rows.map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, '')}`).join(' | ');
+    const rowsOf = async (entities, extra = {}) => {
+      const card = mount({ timeline: true, entities: { compressor: 'sensor.c', dhw_target: 'sensor.tgt', ...entities }, ...extra }, hass); await wait(20);
+      card._runValues(run); await wait(20);
+      const out = text(card._runValues(run)); card.remove(); return out;
+    };
+    const one = await rowsOf({ dhw_top: 'sensor.top' });
+    check(/^DHW tank: 42\.9 °C → 41\.8 °C \(−1\.1 K\) \| Target 42\.0 °C: reached/.test(one), `one tank sensor: one row named after the tank, the target row unchanged (${one})`);
+    const bottomOnly = await rowsOf({ dhw_bottom: 'sensor.bot' });
+    check(/^DHW tank: 32\.0 °C → 40\.6 °C \(\+8\.6 K\) \| Target 42\.0 °C: 1\.4 K below/.test(bottomOnly), `only a bottom sensor: it is the tank, as before (${bottomOnly})`);
+    const both = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' });
+    check(/^Tank top: 42\.9 °C → 41\.8 °C \(−1\.1 K\) \| Tank bottom: 32\.0 °C → 40\.6 °C \(\+8\.6 K\) \| Target 42\.0 °C \(Tank top\): reached/.test(both),
+      `two tank sensors: a row each, top first; the target row judges the top by default and says so (${both})`);
+    const bottom = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' }, { run_target_tank: 'dhw_bottom' });
+    check(/Tank bottom: 32\.0 °C → 40\.6 °C \(\+8\.6 K\) \| Target 42\.0 °C \(Tank bottom\): 1\.4 K below/.test(bottom), `run_target_tank dhw_bottom: the target row judges the bottom (${bottom})`);
+    const unmapped = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' }, { run_target_tank: 'dhw_middle' });
+    check(/Target 42\.0 °C \(Tank top\): reached/.test(unmapped), `run_target_tank on a sensor that is not mapped: the uppermost configured sensor (${unmapped})`);
+    const de = await rowsOf({ dhw_top: 'sensor.top', dhw_bottom: 'sensor.bot' }, { run_target_tank: 'dhw_bottom', language: 'de' });
+    check(/Speicher oben: .* \| Speicher unten: .* \| Soll 42[.,]0 °C \(Speicher unten\)/.test(de), `the rows are translated (${de})`);
+    check(Object.keys(HFC_I18N).every((l) => ['top', 'middle', 'bottom'].every((p) => HFC_I18N[l][`run_tank_${p}`])),
+      'top, middle and bottom are named in every built-in language');
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const bad = refuse({ run_target_tank: 'tw1' });
+    check(/run_target_tank must be one of: dhw_top, dhw_middle, dhw_bottom/.test(bad), `an unknown run_target_tank is rejected (${bad})`);
+    check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
+  }
+
+  // 37. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
   // turns with its state, else while the tank charges; the circulation loop and its pump come with the circulation keys and turn
   // with `circulation`; a pump name stands under its pump only when it is configured.
   {

@@ -4,7 +4,7 @@
 
 ## Pull requests
 
-[Open pull requests](https://github.com/Sturmi77/heatpump-hydraulic-card/pulls). Everything on `main` up to 22 November is in `0.20.0`: #418, #419, #426, #440–#448, #450, #451 in beta.1; #454–#457 in beta.2; #452, #459, #460, #462, #463 and #464 in beta.3; after beta.3 #476 (upstream review: Luxtronik air inverters, Wolf fault) and #477 (Lithuanian completed). Everything on `main` up to 3 December is in `0.21.0`: #488–#512 in beta.1, #515–#520 in beta.2, #522–#527 in beta.3; after beta.3 #518, #532–#535, #548–#552 and #554.
+[Open pull requests](https://github.com/Sturmi77/heatpump-hydraulic-card/pulls). Everything on `main` up to 22 November is in `0.20.0`: #418, #419, #426, #440–#448, #450, #451 in beta.1; #454–#457 in beta.2; #452, #459, #460, #462, #463 and #464 in beta.3; after beta.3 #476 (upstream review: Luxtronik air inverters, Wolf fault) and #477 (Lithuanian completed). Everything on `main` up to 3 December is in `0.21.0`: #488–#512 in beta.1, #515–#520 in beta.2, #522–#527 in beta.3; after beta.3 #518, #532–#535, #548–#552 and #554. Everything on `main` up to 5 December is in `0.21.1`: #556, #557, #558, #559, #562 and #563, plus the radiator fix for #566 on the release branch.
 
 ## GitHub milestones
 

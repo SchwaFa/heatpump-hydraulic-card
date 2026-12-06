@@ -6,7 +6,7 @@
  *
  * https://github.com/Sturmi77/heatpump-hydraulic-card · MIT License
  */
-const HFC_VERSION = '0.21.0';
+const HFC_VERSION = '0.21.1';
 // Address this file was loaded from: shows at once when a dashboard resource still points to an old file.
 const HFC_SCRIPT_URL = (() => {
   try {
@@ -132,6 +132,24 @@ function hfcEbusdInstances(ctx, requested) {
 // Entity-id stem for the ebusd regexes: always one concrete group, so the fields never mix daemons; the prefix itself only when
 // no entity of any group exists.
 const hfcEbusdStem = (ctx, p) => hfcEbusdInstances(ctx, p)[0]?.stem || String(p || '').replace(/[^a-z0-9_]/g, '');
+// The controller's circulation program for today (#331). ebusd reads it per weekday and slot as CcTimer_<Weekday><slot> with the
+// fields htm (from) and htm_1 (until); ebusd-configuration defines slot 0, a local configuration may read slots 1 and 2. A slot
+// 00:00–00:00 is empty. The window is today's slot that runs now, else the next one, else the first one, by the Home Assistant
+// clock; the preset is dynamic, so it maps again when the day or the slot changes. Returns [from, until] or [].
+function hfcEbusdCirculation(ctx, x) {
+  const opts = { weekday: 'long', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' };
+  let fmt; try { fmt = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: ctx.timeZone }); } catch (err) { fmt = new Intl.DateTimeFormat('en-US', opts); }
+  const p = Object.fromEntries(fmt.formatToParts(new Date()).map((part) => [part.type, part.value]));
+  const now = +p.hour * 60 + +p.minute; const day = String(p.weekday).toLowerCase();
+  const minutes = (id) => { const m = /^(\d{1,2}):(\d{2})$/.exec(ctx.state(id) || ''); return m ? +m[1] * 60 + +m[2] : NaN; };
+  const slots = [0, 1, 2].map((n) => {
+    const from = ctx.match(new RegExp(`^sensor\\.${x}_ctl[sv]\\d_cctimer_${day}${n}_htm$`), 'mqtt');
+    const until = from && ctx.match(new RegExp(`^sensor\\.${x}_ctl[sv]\\d_cctimer_${day}${n}_htm_1$`), 'mqtt');
+    return until && { from, until, a: minutes(from), b: minutes(until) };
+  }).filter((slot) => slot && slot.b > slot.a);
+  const slot = slots.find((t) => t.a <= now && now < t.b) || slots.find((t) => t.a > now) || slots[0];
+  return slot ? [slot.from, slot.until] : [];
+}
 // Home Comfort 0.9.1 reports the heat generators of a gateway in one sensor (`<gateway>:heat_generator`): the product name of the
 // main heat generator as its state, and the attributes heat_generators, primary and outdoor_unit. Families, roles and names come
 // from the integration's model table; nothing here is derived from a part of a name that the rules below do not list.
@@ -1610,6 +1628,7 @@ const HFC_PRESETS = {
       const cd = (domain, n) => ctx.match(new RegExp(`^${domain}\\.${x}_ctl[sv]\\d_${n}$`), 'mqtt');
       const output = h('rundataheatoutput');
       const parts = [h('currentyieldpower'), h('currentconsumedpower')];
+      const [circulationStart, circulationEnd] = hfcEbusdCirculation(ctx, x);
       const direct = output && !['unknown', 'unavailable'].includes(ctx.state(output));
       return {
         mode: h('rundatastatuscode'),
@@ -1631,6 +1650,9 @@ const HFC_PRESETS = {
         dhw_top: [c('hwcstoragetemp'), w('statusdhw_hwcstoragetemp')],
         dhw_target: [c('hwctempdesired'), cd('number', 'hwctempdesired')],
         dhw_mode: cd('select', 'hwcopmode'),
+        // Today's circulation window from the controller's program (#331).
+        circulation_start: circulationStart,
+        circulation_end: circulationEnd,
         fan_speed: h('rundatafan1speed'),
         hc_flow: c(`hc${i.hc}flowtemp`),
         hc_setpoint: c(`hc${i.hc}actualflowtempdesired`),
@@ -2011,7 +2033,7 @@ function hfcNibeTank(devices) {
 // Built-in languages: one entry here, one block in HFC_I18N (card texts) and one in HFC_EDITOR (editor labels), see
 // docs/TRANSLATING.md. The value is the name of the language in that language. A language may be translated in part:
 // every missing text falls back to English. `npm run i18n:check` verifies the blocks.
-const HFC_LANGUAGES = { en: 'English', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina', cs: 'Čeština', nl: 'Nederlands', lt: 'Lietuvių', tr: 'Türkçe' };
+const HFC_LANGUAGES = { en: 'English', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina', cs: 'Čeština', nl: 'Nederlands', lt: 'Lietuvių', tr: 'Türkçe', sl: 'Slovenščina' };
 
 const HFC_I18N = {
   en: {
@@ -2038,7 +2060,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2087,7 +2109,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -2135,7 +2157,7 @@ const HFC_I18N = {
     source_flow: 'Źródło', target: 'Cel', curve_offset: 'krzywa', curve_shift: 'przesunięcie', return_short: 'Powrót', error: 'Błąd', circulation: 'Cyrk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'C.W.U.', solar: 'Kolektor słoneczny',
     brine_pressure: 'Ciśnienie solanki', hc_pressure: 'Ciśnienie c.o.', pressure_normal: 'normalne', pressure_warning: 'ostrzeżenie', pressure_critical: 'krytyczne',
     timeline_title: 'Ostatnie {h} godz.', timeline_gap: 'Brak danych', timeline_aria: 'Tryb pracy z ostatnich {h} godzin. Strzałki wybierają okres.',
-    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona',
+    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona', run_tank_top: 'Zasobnik góra', run_tank_middle: 'Zasobnik środek', run_tank_bottom: 'Zasobnik dół',
     programs: { eco: 'Eco', night: 'Noc', party: 'Party', holiday: 'Wakacje' },
     sg_ready: { normal: 'SG normalny', blocked: 'Blokada dostawcy', boost: 'SG podbicie', forced: 'SG wymuszenie' },
     valve_heating: 'Ogrzewanie', valve_cooling: 'Chłodzenie', bypass: 'Bypass', pv: 'PV', pv_boost: 'Nadwyżka PV', battery: 'Bateria', grid: 'Sieć',
@@ -2181,7 +2203,7 @@ const HFC_I18N = {
     source_flow: 'Zdroj', target: 'Cieľ', curve_offset: 'krivka', curve_shift: 'posun', return_short: 'RL', error: 'Chyba', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'TÚV', solar: 'Solár',
     brine_pressure: 'Tlak nemrznúcej zmesi', hc_pressure: 'Tlak vykurovania', pressure_normal: 'normálny', pressure_warning: 'varovanie', pressure_critical: 'kritický',
     timeline_title: 'Posledných {h} hodín', timeline_gap: 'Žiadne dáta', timeline_aria: 'Prevádzkový režim za posledných {h} hodín. Šípkami vyberte obdobie.',
-    run_series: '{n}. beh od {t}', run_pause: 'prestávka predtým {d}', run_partial: 'začal pred časovou osou', run_ongoing: 'stále beží', run_phase: 'prevádzková fáza, bez údajov kompresora', run_close: 'Zavrieť', run_electricity: 'Elektrina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotiek', unit_off: 'vyp.', unit_stale: 'teplo nie je aktuálne', run_flow: 'Prívod', run_reached: 'dosiahnutý', run_missed: '{d} K pod', run_heater: 'Vykurovacia tyč', run_on: 'zap', run_off: 'vyp',
+    run_series: '{n}. beh od {t}', run_pause: 'prestávka predtým {d}', run_partial: 'začal pred časovou osou', run_ongoing: 'stále beží', run_phase: 'prevádzková fáza, bez údajov kompresora', run_close: 'Zavrieť', run_electricity: 'Elektrina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotiek', unit_off: 'vyp.', unit_stale: 'teplo nie je aktuálne', run_flow: 'Prívod', run_reached: 'dosiahnutý', run_missed: '{d} K pod', run_heater: 'Vykurovacia tyč', run_on: 'zap', run_off: 'vyp', run_tank_top: 'Nádrž hore', run_tank_middle: 'Nádrž v strede', run_tank_bottom: 'Nádrž dole',
     programs: { eco: 'Eko', night: 'Nočný', party: 'Párty', holiday: 'Dovolenka' },
     sg_ready: { normal: 'SG normálna prevádzka', blocked: 'Blokovanie distribučnou sieťou', boost: 'SG zvýšená prevádzka', forced: 'SG vynútená prevádzka' },
     valve_heating: 'Vykurovanie', valve_cooling: 'Chladenie', bypass: 'Obtok (Bypass)', pv: 'FVE', pv_boost: 'Prebytok FVE', battery: 'Batéria', grid: 'Sieť',
@@ -2227,7 +2249,7 @@ const HFC_I18N = {
     source_flow: 'Zdroj', target: 'Cíl', curve_offset: 'křivka', curve_shift: 'posun', return_short: 'RL', error: 'Chyba', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'TUV', solar: 'Solár',
     brine_pressure: 'Tlak nemrznoucí směsi', hc_pressure: 'Tlak vytápění', pressure_normal: 'normální', pressure_warning: 'varování', pressure_critical: 'kritický',
     timeline_title: 'Posledních {h} hodin', timeline_gap: 'Žádná data', timeline_aria: 'Provozní režim za posledních {h} hodin. Šipkami vyberte období.',
-    run_series: '{n}. běh od {t}', run_pause: 'pauza předtím {d}', run_partial: 'začal před časovou osou', run_ongoing: 'stále běží', run_phase: 'provozní fáze, bez údajů kompresoru', run_close: 'Zavřít', run_electricity: 'Elektřina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotek', unit_off: 'vyp.', unit_stale: 'teplo není aktuální', run_flow: 'Přívod', run_reached: 'dosažen', run_missed: '{d} K pod', run_heater: 'Topná tyč', run_on: 'zap', run_off: 'vyp',
+    run_series: '{n}. běh od {t}', run_pause: 'pauza předtím {d}', run_partial: 'začal před časovou osou', run_ongoing: 'stále běží', run_phase: 'provozní fáze, bez údajů kompresoru', run_close: 'Zavřít', run_electricity: 'Elektřina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotek', unit_off: 'vyp.', unit_stale: 'teplo není aktuální', run_flow: 'Přívod', run_reached: 'dosažen', run_missed: '{d} K pod', run_heater: 'Topná tyč', run_on: 'zap', run_off: 'vyp', run_tank_top: 'Nádrž nahoře', run_tank_middle: 'Nádrž uprostřed', run_tank_bottom: 'Nádrž dole',
     programs: { eco: 'Eko', night: 'Noční', party: 'Párty', holiday: 'Dovolená' },
     sg_ready: { normal: 'SG normální provoz', blocked: 'Blokování distribuční sítí', boost: 'SG zvýšený provoz', forced: 'SG vynucený provoz' },
     valve_heating: 'Vytápění', valve_cooling: 'Chlazení', bypass: 'Obtok (Bypass)', pv: 'FVE', pv_boost: 'Přebytek FVE', battery: 'Baterie', grid: 'Síť',
@@ -2272,7 +2294,7 @@ const HFC_I18N = {
     source_flow: 'Bron', target: 'Doel', curve_offset: 'stooklijn', curve_shift: 'verschuiving', return_short: 'RL', error: 'Storing', circulation: 'Circ.', circulation_from: 'vanaf', circulation_until: 'tot', valve_dhw: 'WW', solar: 'Zon',
     brine_pressure: 'Brondruk', hc_pressure: 'Verwarmingsdruk', pressure_normal: 'normaal', pressure_warning: 'waarschuwing', pressure_critical: 'kritiek',
     timeline_title: 'Laatste {h} uur', timeline_gap: 'Geen gegevens', timeline_aria: 'Bedrijfsstand van de laatste {h} uur. Kies een periode met de pijltjestoetsen.',
-    run_series: 'run {n} sinds {t}', run_pause: 'pauze ervoor {d}', run_partial: 'begon vóór de tijdlijn', run_ongoing: 'loopt nog', run_phase: 'bedrijfsperiode, geen compressorgegevens', run_close: 'Sluiten', run_electricity: 'Elektriciteit', run_heat: 'Warmte', sec_units: 'Units', unit: 'Unit', units_running: '{n} van {m} units', unit_off: 'uit', unit_stale: 'warmte niet actueel', run_flow: 'Aanvoer', run_reached: 'bereikt', run_missed: '{d} K eronder', run_heater: 'Verwarmingselement', run_on: 'aan', run_off: 'uit',
+    run_series: 'run {n} sinds {t}', run_pause: 'pauze ervoor {d}', run_partial: 'begon vóór de tijdlijn', run_ongoing: 'loopt nog', run_phase: 'bedrijfsperiode, geen compressorgegevens', run_close: 'Sluiten', run_electricity: 'Elektriciteit', run_heat: 'Warmte', sec_units: 'Units', unit: 'Unit', units_running: '{n} van {m} units', unit_off: 'uit', unit_stale: 'warmte niet actueel', run_flow: 'Aanvoer', run_reached: 'bereikt', run_missed: '{d} K eronder', run_heater: 'Verwarmingselement', run_on: 'aan', run_off: 'uit', run_tank_top: 'Vat boven', run_tank_middle: 'Vat midden', run_tank_bottom: 'Vat onder',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Vakantie' },
     sg_ready: { normal: 'SG normaal', blocked: 'Netblokkering', boost: 'SG-verhoging', forced: 'SG gedwongen aan' },
     valve_heating: 'Verwarmen', valve_cooling: 'Koelen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-overschot', battery: 'Accu', grid: 'Net',
@@ -2322,7 +2344,7 @@ const HFC_I18N = {
     source_flow: 'Šaltinis', target: 'Nust.', curve_offset: 'kreivė', curve_shift: 'poslinkis', mixer: 'Maišytuvas', mixer_opening: 'atsidaro', mixer_closing: 'užsidaro', return_short: 'Grįžt.', error: 'Klaida', circulation: 'Cirk.', circulation_from: 'nuo', circulation_until: 'iki', valve_dhw: 'Karštas vanduo', solar: 'Saulės kolektorius',
     brine_pressure: 'Sūrymo slėgis', hc_pressure: 'Šildymo slėgis', pressure_normal: 'normalus', pressure_warning: 'įspėjimas', pressure_critical: 'kritinis',
     timeline_title: 'Paskutinės {h} val.', timeline_gap: 'Nėra duomenų', timeline_aria: 'Veikimo režimas per paskutines {h} val. Rodyklės pasirenka laikotarpį.',
-    run_series: 'ciklas {n} nuo {t}', run_pause: 'pauzė prieš {d}', run_partial: 'prasidėjo anksčiau', run_ongoing: 'vis dar veikia', run_phase: 'veikimo laikotarpis, nėra kompresoriaus duomenų', run_close: 'Uždaryti', run_electricity: 'Elektra', run_heat: 'Šiluma', sec_units: 'Įrenginiai', unit: 'Įrenginys', units_running: '{n} iš {m} įrenginių', unit_off: 'išj.', unit_stale: 'šiluma neatnaujinta', run_flow: 'Padavimas', run_reached: 'pasiekta', run_missed: '{d} K žemiau', run_heater: 'Elektrinis tenas', run_on: 'įj.', run_off: 'išj.',
+    run_series: 'ciklas {n} nuo {t}', run_pause: 'pauzė prieš {d}', run_partial: 'prasidėjo anksčiau', run_ongoing: 'vis dar veikia', run_phase: 'veikimo laikotarpis, nėra kompresoriaus duomenų', run_close: 'Uždaryti', run_electricity: 'Elektra', run_heat: 'Šiluma', sec_units: 'Įrenginiai', unit: 'Įrenginys', units_running: '{n} iš {m} įrenginių', unit_off: 'išj.', unit_stale: 'šiluma neatnaujinta', run_flow: 'Padavimas', run_reached: 'pasiekta', run_missed: '{d} K žemiau', run_heater: 'Elektrinis tenas', run_on: 'įj.', run_off: 'išj.', run_tank_top: 'Boilerio viršus', run_tank_middle: 'Boilerio vidurys', run_tank_bottom: 'Boilerio apačia',
     programs: { eco: 'Ekonominis', night: 'Naktis', party: 'Vakarėlis', holiday: 'Atostogos' },
     sg_ready: { normal: 'SG normalus', blocked: 'Tinklo blokavimas', boost: 'SG padidinimas', forced: 'SG priverstinis' },
     valve_heating: 'Šildymas', valve_cooling: 'Vėsinimas', bypass: 'Apvadas', pv: 'Saulė', pv_boost: 'Saulės perteklius', battery: 'Baterija', grid: 'Tinklas',
@@ -2371,7 +2393,7 @@ const HFC_I18N = {
     source_flow: 'Kaynak', target: 'Hedef', curve_offset: 'eğri', curve_shift: 'kaydırma', mixer: 'Karışım vanası', mixer_opening: 'açılıyor', mixer_closing: 'kapanıyor', return_short: 'Dön', error: 'Hata', circulation: 'Sirk.', circulation_from: 'başlangıç', circulation_until: 'bitiş', valve_dhw: 'Sıcak su', solar: 'Güneş',
     brine_pressure: 'Salamura basıncı', hc_pressure: 'Isıtma basıncı', system_pressure: 'Sistem basıncı', pressure_normal: 'normal', pressure_warning: 'uyarı', pressure_critical: 'kritik',
     timeline_title: 'Son {h} saat', timeline_gap: 'Veri yok', timeline_aria: 'Son {h} saatin çalışma modu. Ok tuşlarıyla bir dönem seçilir.',
-    run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı',
+    run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı', run_tank_top: 'Boyler üst', run_tank_middle: 'Boyler orta', run_tank_bottom: 'Boyler alt',
     programs: { eco: 'Eko', night: 'Gece', party: 'Parti', holiday: 'Tatil' },
     sg_ready: { normal: 'SG normal', blocked: 'Şebeke kilidi', boost: 'SG yükseltme', forced: 'SG zorunlu açık' },
     valve_heating: 'Isıtma', valve_cooling: 'Soğutma', bypass: 'Baypas', pv: 'Güneş', pv_boost: 'Güneş fazlası', battery: 'Batarya', grid: 'Şebeke',
@@ -2393,6 +2415,55 @@ const HFC_I18N = {
     modes: {
       idle: 'Beklemede', heating: 'Isıtma', dhw: 'Sıcak su', cooling: 'Soğutma', defrost: 'Defrost', blocked: 'Kilitli',
       frost: 'Don koruma', circulate: 'Sirkülasyon', off: 'Kapalı', legionella: 'Lejyonella', trailing: 'Ardıl çalışma',
+    },
+  },
+  sl: {
+    not_found: 'Ni najdenih entitet te predloge. Preverite integracijo in predpono ali odprite urejevalnik kartice.',
+    start: 'Ni najdene podprte integracije toplotne črpalke. V urejevalniku izberite predlogo ali določite entitete.', start_link: 'Podprte integracije',
+    title: 'Toplotna črpalka', heat_pump: 'Toplotna črpalka', boiler: 'Kotel', boiler_off: 'Kotel izklopljen', dhw: 'Sanitarna voda', buffer: 'Zalogovnik', series_tank: 'Zaporedni zalogovnik', combined_tank: 'Kombinirani zalogovnik', heating_zone: 'Ogrevanje', fresh_water_station: 'Postaja za sanitarno vodo', heating_circuit: 'Ogrevalni krog',
+    house: 'Prostori', room: 'Prostor', room_target: 'Želena sobna temp.', humidity: 'Vlažnost', dew_point: 'Rosišče', dew_margin: 'Odmik od rosišča', dew_warning: 'nevarnost kondenzacije', flow_short: 'Dvižni vod', comfort_below: 'pod želeno', comfort_on: 'na želeni', comfort_above: 'nad želeno', running: 'deluje', compressor_off: 'Kompresor izklopljen', source_in: 'Vstop zraka', outdoor: 'Zunaj',
+    energy_missing: 'Nadzorna plošča Energija: manjka senzor moči za {sources}; števci energije ne zadostujejo za prikaz trenutnega toka.',
+    brine_in: 'Zem. Kolektor vstop', brine_out: 'Zem. kol izstop', well_in: 'Voda vstop', well_out: 'Voda izstop', exhaust_in: 'Odvodni zrak', exhaust_out: 'Zavrženi zrak',
+    details: 'Podrobnosti', sec_operation: 'Delovanje', sec_hydraulic: 'Tlak v hidravliki', sec_refrigerant: 'Hladilni krog', sec_cutouts: 'Zaščitni izklopi (število)', sec_more: 'Več',
+    diagnostic_copy: 'Kopiraj diagnostično poročilo', diagnostic_copied: 'Diagnostično poročilo kopirano', diagnostic_failed: 'Kopiranje diagnostičnega poročila ni uspelo',
+    fullscreen_open: 'Odpri celozaslonski prikaz', fullscreen_close: 'Zapri celozaslonski prikaz',
+    rolling: { '7d': '7 dni', '30d': '30 dni' },
+    trend_up: '{p} % več kot v predhodnem obdobju ({n} dni)', trend_down: '{p} % manj kot v predhodnem obdobju ({n} dni)', trend_steady: 'približno enako kot v predhodnem obdobju ({n} dni)',
+    weather_up: '{p} % nad običajno vrednostjo pri tej zunanji temperaturi', weather_down: '{p} % pod običajno vrednostjo pri tej zunanji temperaturi', weather_steady: 'običajno za to zunanjo temperaturo',
+    weather_unsure: 'nezanesljivo: zunanje temperature se razlikujejo od preteklih tednov',
+    det: {
+      hours: 'Ure kompresorja', starts_total: 'Vsi zagoni kompresorja', aux_hours: 'Ure grelnika', aux_starts: 'Vsi zagoni grelnika', energy_total: 'Električna energija skupaj',
+      cutout_high_pressure: 'Izklopi zaradi visokega tlaka', cutout_low_pressure: 'Izklopi zaradi nizkega tlaka', cutout_temperature: 'Temperaturni izklopi',
+      env_energy: 'Energija okolja skupaj', heat_total: 'Toplota skupaj', cop_total: 'Skupni COP', compressor_speed: 'Kompresor', evap_temp: 'Uparjanje', cond_temp: 'Kondenzacija',
+      suction_temp: 'Sesalni plin', hot_gas: 'Vroči plin', liquid_temp: 'Tekočinski vod', low_pressure: 'Nizki tlak', high_pressure: 'Visoki tlak',
+      eev: 'Ekspanzijski ventil', superheat: 'Pregretje', subcooling: 'Podhladitev',
+    },
+    source_flow: 'Vir', target: 'Želeno', curve_offset: 'krivulja', curve_shift: 'zamik', mixer: 'Mešalni ventil', mixer_opening: 'odpiranje', mixer_closing: 'zapiranje', return_short: 'PV', error: 'Napaka', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'STV', solar: 'Solarno',
+    brine_pressure: 'Tlak zem. kolektorja', hc_pressure: 'Tlak ogrevanja', system_pressure: 'Tlak sistema', pressure_normal: 'normalen', pressure_warning: 'opozorilo', pressure_critical: 'kritičen',
+    timeline_title: 'Zadnjih {h} ur', timeline_gap: 'Ni podatkov', timeline_aria: 'Način delovanja v zadnjih {h} urah. S puščicami izberite obdobje.',
+    run_series: 'cikel {n} od {t}', run_pause: 'premor pred ciklom: {d}', run_partial: 'začetek pred prikazanim obdobjem', run_ongoing: 'še poteka', run_phase: 'obdobje delovanja, brez podatkov kompresorja', run_close: 'Zapri', run_electricity: 'Električna energija', run_heat: 'Toplota', sec_units: 'Enote', unit: 'Enota', units_running: '{n} od {m} enot', unit_off: 'izklopljena', unit_stale: 'podatek o toploti ni aktualen', run_flow: 'Dvižni vod', run_reached: 'doseženo', run_missed: '{d} K pod želeno', run_heater: 'Električni grelnik', run_on: 'vklop', run_off: 'izklop', run_tank_top: 'Bojler zgoraj', run_tank_middle: 'Bojler na sredini', run_tank_bottom: 'Bojler spodaj',
+    programs: { eco: 'Eko', night: 'Nočni', party: 'Zabava', holiday: 'Dopust' },
+    sg_ready: { normal: 'SG normalno', blocked: 'Blokada omrežja', boost: 'SG povečano', forced: 'SG prisilni vklop' },
+    valve_heating: 'Ogrevanje', valve_cooling: 'Hlajenje', bypass: 'Obvod', pv: 'FV', pv_boost: 'Višek FV', battery: 'Baterija', grid: 'Omrežje',
+    stat_cop_heating: 'COP ogrevanja danes', stat_cop_dhw: 'COP STV danes', stat_energy: 'Energija danes',
+    stat_starts: 'Zagoni danes', stat_spread: 'Temp. razlika', stat_volume: 'Pretok', stat_heat: 'Toplotna moč', pv_share: 'FV',
+    tiles: {
+      cop_live: 'Trenutni COP', cop_heating: 'COP ogrevanja', cop_dhw: 'COP STV', cop_cooling: 'EER hlajenja', cop_total: 'Skupni COP', spf: 'SPF (leto)',
+      cop_weather: 'COP glede na vreme', cop_heating_weather: 'COP ogrevanja glede na vreme',
+      energy: 'Električna energija', env_energy: 'Energija okolja', energy_heating: 'Elektrika za ogrevanje', energy_dhw: 'Elektrika za STV', energy_cooling: 'Elektrika za hlajenje',
+      energy_defrost: 'Elektrika za odtaljevanje', energy_standby: 'Pripravljenost', energy_aux: 'Elektrika grelnika',
+      heat: 'Toplota', heat_heating: 'Toplota za ogrevanje', heat_dhw: 'Toplota za STV', heat_cooling: 'Hladilna energija', heat_defrost: 'Toplota za odtaljevanje',
+      starts: 'Zagoni kompresorja', cycles_heating: 'Cikli ogrevanja', cycles_dhw: 'Cikli STV', cycles_cooling: 'Cikli hlajenja', defrosts: 'Odtaljevanja',
+      hours_heating: 'Čas ogrevanja', hours_dhw: 'Čas priprave STV', hours_defrost: 'Čas odtaljevanja',
+      hours: 'Ure kompresorja', hours_per_start: 'Čas na zagon', load_classes: 'Razredi obremenitve 1–5', aux_hours: 'Ure grelnika', aux_starts: 'Zagoni grelnika',
+      spread: 'Temp. razlika', volume: 'Pretok', heat_estimated: 'Toplotna moč', power: 'Električna moč', heat_live: 'Toplotna moč', compressor_speed: 'Kompresor',
+      source_spread: 'Temp. razlika vira', outdoor: 'Zunaj', dhw_top: 'Bojler STV', room: 'Prostor', brine_pressure: 'Tlak zem. kolektorja', hc_pressure: 'Tlak ogrevanja', hc_spread: 'Temp. razlika kroga', pv_share: 'Delež FV danes',
+      pv_boost_share: 'Delež ogrevanja z viškom FV', pv_production: 'Proizvodnja FV', solar_thermal: 'Sončna toplota', cost: 'Strošek', dhw_loss: 'Toplotne izgube STV', last_heating_run: 'Zadnji cikel ogrevanja',
+    },
+    periods: { now: 'zdaj', today: 'danes', yesterday: 'včeraj', week: 'teden', month: 'mesec', last_month: 'prejšnji mesec', year: 'leto', total: 'skupaj' },
+    modes: {
+      idle: 'Pripravljenost', heating: 'Ogrevanje', dhw: 'Sanitarna voda', cooling: 'Hlajenje', defrost: 'Odtaljevanje', blocked: 'Blokirano',
+      frost: 'Zaščita pred zmrzaljo', circulate: 'Cirkulacija', off: 'Izklop', legionella: 'Legionela', trailing: 'Naknadno delovanje',
     },
   },
 };
@@ -3348,6 +3419,311 @@ const HFC_EDITOR = {
     cop_heating_today: 'Bugünkü ısıtma COP', cop_dhw_today: 'Bugünkü sıcak su COP', energy_today: 'Bugünkü enerji (kWh)',
     pv_share_today: 'Bugünkü güneş payı (%)', starts_today: 'Bugünkü kompresör çalışmaları',
   },
+  sl: {
+    preset: 'Predloga',
+    prefix: 'Predpona (prazno = samodejno zaznavanje)',
+    device: 'Naprava (neobvezno, omeji predlogo)',
+    title: 'Naslov',
+    language: 'Jezik',
+    power_threshold: 'Delovanje nad (W)',
+    hc_type: 'Ogrevalo',
+    power_sources: 'FV / baterija / omrežje',
+    ps_auto: 'Nadzorna plošča Energija, razen če je določeno spodaj',
+    ps_manual: 'Samo spodnji senzorji',
+    source_type: 'Vir toplote',
+    src_air: 'Zrak',
+    src_brine: 'Zemeljski kolektor',
+    src_water: 'Voda',
+    src_exhaust: 'Odvodni zrak (prezračevanje)',
+    condenser: 'Kondenzator',
+    condenser_water: 'V toplotni črpalki (vodne cevi do zalogovnika)',
+    condenser_tank: 'V kombiniranem zalogovniku (brez vodnih cevi)',
+    hc_count: 'Ogrevalni krogi',
+    hc2_type: 'Ogrevalo kroga 2',
+    hc3_type: 'Ogrevalo kroga 3',
+    hc4_type: 'Ogrevalo kroga 4',
+    hc5_type: 'Ogrevalo kroga 5',
+    hc6_type: 'Ogrevalo kroga 6',
+    unit_style: 'Prikaz enote',
+    unit_auto: 'Samodejno (iz predloge)',
+    unit_generic: 'Splošno (ventilator)',
+    unit_lambda: 'Lambda EU-L',
+    unit_vaillant: 'Vaillant aroTHERM plus',
+    unit_vaillant_pro: 'Vaillant aroTHERM pro',
+    unit_panasonic: 'Panasonic Aquarea',
+    unit_viessmann: 'Viessmann Vitocal',
+    unit_bosch: 'Bosch Compress 5800i / 6800i AW',
+    unit_bosch_cs8800i: 'Bosch Compress 8800i AW',
+    unit_bosch_compact: 'Bosch Compress 3800i AW',
+    unit_bosch_square: 'Bosch Compress 5000 AW',
+    unit_bosch_tall: 'Bosch Compress 7001i AW',
+    unit_bosch_tall_silent: 'Bosch Compress 7400i AW',
+    unit_buderus: 'Buderus Logatherm WLW MB AR',
+    unit_buderus_compact: 'Buderus Logatherm WLW166i',
+    unit_buderus_tall: 'Buderus Logatherm WLW196i AR',
+    unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR',
+    unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+',
+    unit_nefit: 'Nefit EnviLine',
+    unit_saunier: 'Saunier Duval GeniaAir',
+    unit_samsung: 'Samsung EHS Mono',
+    unit_wolf: 'Wolf CHA',
+    unit_kronoterm: 'Kronoterm ADAPT',
+    unit_alpha_innotec: 'Alpha Innotec Hybrox',
+    unit_stiebel: 'Stiebel Eltron WPL-A',
+    unit_size: 'Velikost prikaza enote',
+    size_pana_medium: '1 ventilator (3 do 9 kW)',
+    size_pana_large: '2 ventilatorja (T-CAP, 12 in 16 kW)',
+    size_compact_medium: '1 ventilator',
+    size_compact_large: '2 ventilatorja',
+    size_wide_medium: '4 do 7 kW',
+    size_wide_large: '10 in 12 kW',
+    size_small: '3,5 / 5,5 kW (1 ventilator, nizka enota)',
+    size_medium: '7,5 kW (1 ventilator)',
+    size_large: '10,5 / 12,5 kW (2 ventilatorja)',
+    timeline: 'Časovnica načina delovanja',
+    timeline_hours: 'Dolžina časovnice (ure)',
+    timeline_details: 'Podrobnosti ciklov pod časovnico',
+    timeline_marks: 'Prikaži oznake (npr. povečano delovanje) v dodatnih vrsticah',
+    layout: 'Postavitev',
+    layout_default: 'Privzeto',
+    layout_compact: 'Strnjeno (ozki stolpci)',
+    layout_wide: 'Široko (ploščice ob shemi)',
+    layout_wall: 'Stenski prikaz (velik, krmilniki se skrijejo)',
+    animations: 'Animacije',
+    animations_auto: 'Samodejno (upošteva zmanjšano gibanje)',
+    animations_always: 'Vedno',
+    animations_off: 'Izklop',
+    flow_speed: 'Hitrost animacije',
+    source_spread: 'Prikaži temperaturno razliko vira',
+    theme: 'Tema kartice',
+    theme_auto: 'Samodejno (nadzorna plošča)',
+    theme_night: 'Nočna',
+    theme_contrast: 'Visok kontrast',
+    fullscreen: 'Gumb za celozaslonski prikaz',
+    diagnostic: 'Gumb za diagnostično poročilo',
+    wall_timeout: 'Skrij krmilnike po (sekundah, 0 = nikoli)',
+    hc_flow_label: 'Prikaži temperaturo dvižnega voda kroga',
+    hc_return_label: 'Prikaži temperaturo povratnega voda kroga',
+    dew_point_margin: 'Najmanjši odmik od rosišča (K)',
+    narrow_values: 'Na ozkih karticah ohrani dodatne vrednosti zalogovnika, želeno temperaturo STV, povratni vod in pretoke',
+    narrow_focus: 'Prikaz za telefon: večje glavne vrednosti na ozkih karticah, dodatne vrednosti v eni vrstici spodaj',
+    flow_rate_unit: 'Enota pretoka',
+    spread_unit: 'Enota temperaturnih razlik',
+    buffer_values: 'Poudarek temperatur zalogovnika',
+    buffer_values_default: 'Poudarjena zgornja vrednost (privzeto)',
+    buffer_values_equal: 'Vse nastavljene vrednosti enakovredne',
+    storage: 'Hranilniki',
+    storage_separate: 'Ločen bojler STV in zalogovnik',
+    storage_combined: 'Kombinirani zalogovnik (ena posoda, območje STV zgoraj)',
+    buffer: 'Vzporedni zalogovnik (tudi brez senzorjev)',
+    dhw_type: 'Priprava sanitarne tople vode',
+    dhw_type_coil: 'Bojler s cevnim toplotnim izmenjevalnikom',
+    dhw_type_fresh_water: 'Postaja za sanitarno vodo (na zalogovniku ali kombiniranem zalogovniku)',
+    dhw_type_tank_in_tank: 'Posoda v posodi (kombinirani zalogovnik)',
+    series_buffer: 'Zaporedni zalogovnik v povratnem vodu',
+    series_bypass: 'Zaporedni zalogovnik z obvodnim ventilom (izklop: krogi delujejo med odtaljevanjem)',
+    primary_pump: 'Primarna črpalka',
+    hc_name: 'Ime kroga 1',
+    hc2_name: 'Ime kroga 2',
+    hc3_name: 'Ime kroga 3',
+    hc4_name: 'Ime kroga 4',
+    hc5_name: 'Ime kroga 5',
+    hc6_name: 'Ime kroga 6',
+    sec_hc2: 'Ogrevalni krog 2',
+    sec_hc3: 'Ogrevalni krog 3',
+    sec_hc4: 'Ogrevalni krog 4',
+    sec_hc5: 'Ogrevalni krog 5',
+    sec_hc6: 'Ogrevalni krog 6',
+    sec_details: 'Podrobnosti: delovanje',
+    sec_refrigerant: 'Podrobnosti: hladilni krog',
+    sec_cutouts: 'Podrobnosti: števci zaščitnih izklopov',
+    controls: 'Hitri krmilniki (stikalo, gumb, izbira, število …)',
+    details_open: 'Podrobnosti privzeto odprte',
+    from_preset: 'Najdeno s predlogo',
+    more_fields: 'Več polj',
+    sum_help: 'Vsota teh entitet',
+    sec_advanced: 'Napredno',
+    tiles_custom: 'Lastna izbira ploščic',
+    tiles: 'Ploščice (povlecite za razvrščanje)',
+    tiles_custom_help: 'Izklop: privzete ploščice. Vklop: izberite razpoložljive ploščice in obdobja; prazen seznam skrije vrstico.',
+    tiles_yaml: 'Nekatere ploščice imajo lastno ime, entiteto, ceno ali dejanje: uredite jih v YAML.',
+    tile_entity: 'Dodaj entiteto Home Assistanta kot ploščico',
+    tile_entity_help: 'Ploščica se doda na konec seznama. Spodaj ji lahko določite ime.',
+    tiles_add_help: 'Dodajte vrednost z gumbom »Dodaj«; obdobje (danes, mesec, 7 dni …) izberite spodaj.',
+    tile_pick: 'Ploščica',
+    tile_period: 'Obdobje',
+    period_trend: 's trendom',
+    tile_period_help: 'Izberite ploščico in nato obdobje. Za 7 in 30 dni puščica prikazuje trend glede na enako dolgo predhodno obdobje.',
+    tile_names: 'Imena ploščic',
+    tile_name: 'Ime: {tile}',
+    tile_preview: 'Prikaz: {value}',
+    price_fixed: 'Cena elektrike na kWh',
+    price_entity: 'Entiteta cene elektrike',
+    price_help: 'Omogoči ploščico stroškov. Pri entiteti z dolgoročno statistiko (npr. dinamična tarifa) se strošek obračuna po urah.',
+    untested: 'nepreizkušeno',
+    untested_help: 'Še ni preizkušeno na dejanskem sistemu. Sporočite, ali deluje: github.com/Sturmi77/heatpump-hydraulic-card/issues (Preset feedback).',
+    warn_title: 'Na kartici manjka',
+    warn_running: 'Manjka način delovanja, kompresor, stanje ali moč: kartica ne more ugotoviti, ali toplotna črpalka deluje.',
+    warn_power: 'Manjka električna moč: ni trenutnega COP in razdelitve FV / baterija / omrežje iz nadzorne plošče Energija.',
+    warn_energy_sources: 'Nadzorna plošča Energija: manjka senzor moči za {sources}; števci energije ne zadostujejo za prikaz trenutnega toka.',
+    warn_temps: 'Manjka temperatura dvižnega ali povratnega voda: ni temperaturne razlike in ocene toplotne moči.',
+    warn_heat: 'Manjkata toplotna moč in pretok: ni trenutnega COP.',
+    warn_valve: 'Preklopni ventil sporoča število in nima določenih stanj: kartica razume 1 kot pripravo STV. Če 1 pomeni ogrevanje, določite stanja v naprednih nastavitvah.',
+    warn_map_entities: '{maps} je pod entities, kjer ga kartica ne upošteva. V YAML spada na najvišjo raven konfiguracije kartice.',
+    warn_disabled: 'Predloga bi uporabila naslednje entitete, vendar so v Home Assistantu onemogočene: {list}. Omogočite jih v Nastavitve → Naprave in storitve → Entitete.',
+    checks_title: 'Preverite naslednja polja',
+    check_unit: '{field}: {entity} sporoča {unit}, pričakovano: {expected}.',
+    check_domain: '{field}: {entity} je entiteta vrste {domain}, pričakovano: {expected}.',
+    check_state: '{field}: {entity} sporoča »{state}«, pričakovano: {expected}.',
+    check_counter: '{field}: {entity} je števec (samo narašča), pričakovano: {expected}.',
+    check_same: '{field}: {entity} se uporablja tudi za {other}; polji merita različni veličini.',
+    check_air: '{field}: {entity} je nastavljena, vendar je vir toplote zrak. Kartica ne riše kroga zem. kolektorja ali podtalnice; izpraznite polje ali nastavite vir toplote.',
+    check_setting: '{field}: {entity} je nastavitev ({domain}), ne trenutno delovanje toplotne črpalke. Izbrani način, kot je »Samo ogrevanje«, se prikaže kot pripravljenost; pustite polje prazno ali uporabite senzor trenutnega delovanja.',
+    check_today: '{field}: {entity} sporoča {value}, več kot je mogoče v enem dnevu. Ali gre za skupni števec?',
+    kind_temperature: 'temperatura (°C)',
+    kind_offset: 'temperaturna razlika (K)',
+    kind_power: 'moč (W ali kW)',
+    kind_energy: 'energija (kWh)',
+    kind_pressure: 'tlak (bar)',
+    kind_flowrate: 'pretok (l/h, l/min ali m³/h)',
+    kind_hours: 'trajanje (h)',
+    kind_percent: 'odstotek (%)',
+    kind_counter: 'števec brez enote',
+    kind_ratio: 'število brez enote',
+    kind_speed: 'on/off ali frekvenca oziroma hitrost',
+    kind_onoff: 'on/off',
+    kind_onoff_power: 'on/off, stopnja ali moč (W)',
+    kind_valve: 'on/off ali stanje, kot je Tank/Room',
+    kind_text: 'besedilo stanja',
+    all_entities: 'Prikaži vse entitete v izbirnikih',
+    all_entities_help: 'Izklop: merilna polja ponujajo entitete z ustrezno enoto ali razredom naprave (°C, W, kWh, bar, l/h). Vklop: vse entitete, tudi senzorje brez enote.',
+    assistant_device: 'Poišči entitete te toplotne črpalke',
+    assistant_device_help: 'Na voljo samo, kadar ni zaznane podprte predloge. Predlogi se shranijo šele po izbiri in potrditvi.',
+    assistant_title: 'Predlagana preslikava entitet',
+    assistant_intro: 'Preverijo se natančna angleška in nemška imena, enote ter razredi naprav. Izberite vse predloge, ki jih želite shraniti.',
+    assistant_apply: 'Uporabi izbrane predloge',
+    assistant_none: 'Na tej napravi ni bilo mogoče najti nedvoumnih predlogov.',
+    confirm_title: 'Preverite svoj sistem',
+    confirm_intro: 'Integracija tega podatka ne sporoča, odgovor pa spremeni shemo. Predogled takoj prikaže izbiro; nič se ne shrani, dokler ne pritisnete Shrani.',
+    confirm_buffer: 'Ali je med toplotno črpalko in ogrevalnimi krogi zalogovnik?',
+    confirm_buffer_help: 'Zalogovnik hidravlično ločuje krog toplotne črpalke od ogrevalnih krogov. Bojler sanitarne vode ne šteje.',
+    confirm_primary_pump: 'Ali črpalka, ki jo sporoča integracija, deluje tudi med pripravo STV?',
+    confirm_primary_pump_help: 'Da: to je lastna črpalka toplotne črpalke pred preklopnim ventilom. Ne: to je črpalka ogrevalnega kroga.',
+    confirm_circuits: 'Integracija sporoča ogrevalne kroge od {from} do {to}, vendar ne kroga {missing}. Prikažem te kroge?',
+    confirm_circuits_help: 'Da: kartica začne s krogom {from}. Ne: kot prvega ohrani krog {missing}.',
+    confirm_yes: 'Da',
+    confirm_no: 'Ne',
+    confirm_unknown: 'Ne vem',
+    preset_help: 'Najdene entitete so izpolnjene spodaj. Izberite drugo entiteto za zamenjavo ali izpraznite polje, da jo skrijete.',
+    from_energy: 'Prazno: prevzeto iz nadzorne plošče Energija',
+    errors: 'Entitete napak',
+    error_ok_text: 'Besedilna stanja brez napake',
+    valve_dhw_text: 'Stanja ventila za STV',
+    valve_heating_text: 'Stanja ventila za ogrevanje',
+    valve_help: 'Izvorna stanja entitete ventila, ločena z vejico, npr. 0, 1 ali Tank. Trenutno stanje: {state}.',
+    errors_help: 'Aktivno pri številu, različnem od 0, ali stanju on. Za besedilo določite spodnja stanja brez napake; unknown, unavailable, off in prazno se prezrejo.',
+    error_ok_help: 'Ločeno z vejico, brez razlikovanja velikih in malih črk; npr. No Error, OK. Vsako drugo znano besedilo prikaže oznako napake.',
+    total_cop_help: 'Skupna toplota, energija okolja in električna energija morajo pokrivati isto obdobje. Brez skupne toplote se COP izračuna iz vsote energije okolja in elektrike.',
+    language_help: 'Dodatne jezike in lastne oznake nastavite s texts v YAML; manjkajoče oznake se prikažejo v angleščini.',
+    detected: 'Zaznano',
+    entities_found: 'entitete',
+    also_detected: 'Zaznano tudi tukaj:',
+    not_detected: 'V tem Home Assistantu ni najdeno – preverite integracijo, predpono ali izberite drugo predlogo',
+    program: 'Program ogrevanja (eko, nočni, zabava, dopust)',
+    solar_collector: 'Temperatura sončnega kolektorja (°C)',
+    solar_pump: 'Delovanje solarne črpalke (on/off)',
+    source_out: 'Izstopna temperatura vira (°C: izstop zem. kolektorja ali podtalnice)',
+    heater: 'Aktiven dodatni / pretočni grelnik toplotne črpalke (on/off, stopnja 1 do 3 ali W)',
+    dhw_heater: 'Aktiven električni grelnik STV (on/off ali W)',
+    buffer_heater: 'Aktiven električni grelnik zalogovnika (on/off ali W)',
+    dhw_heater_top: 'Aktiven grelnik STV zgoraj (on/off ali W)',
+    dhw_heater_middle: 'Aktiven grelnik STV na sredini (on/off ali W)',
+    dhw_heater_bottom: 'Aktiven grelnik STV spodaj (on/off ali W)',
+    buffer_heater_top: 'Aktiven grelnik zalogovnika zgoraj (on/off ali W)',
+    buffer_heater_middle: 'Aktiven grelnik zalogovnika na sredini (on/off ali W)',
+    buffer_heater_bottom: 'Aktiven grelnik zalogovnika spodaj (on/off ali W)',
+    hc_underfloor: 'Talno ogrevanje',
+    hc_radiator: 'Panelni radiatorji',
+    hc_column: 'Členasti radiatorji',
+    brine_pressure_min: 'Opozorilo za tlak zem. kolektorja pod',
+    brine_pressure_crit: 'Kritični tlak zem. kolektorja pod',
+    brine_pressure_max: 'Opozorilo za tlak zem. kolektorja nad',
+    hc_pressure_min: 'Opozorilo za tlak ogrevanja pod',
+    hc_pressure_crit: 'Kritični tlak ogrevanja pod',
+    hc_pressure_max: 'Opozorilo za tlak ogrevanja nad',
+    sec_hp: 'Toplotna črpalka',
+    sec_boiler: 'Kotel / drugi vir toplote',
+    sec_storage: 'Hranilniki',
+    sec_hc: 'Ogrevalni krog in prostori',
+    sec_power: 'Viri električne energije',
+    sec_stats: 'Statistika',
+    mode: 'Način delovanja (besedilo stanja)',
+    status: 'Stanje / podstanje (besedilo)',
+    compressor: 'Delovanje kompresorja (on/off ali frekvenca / hitrost nad 0)',
+    defrost: 'Aktivno odtaljevanje (on/off)',
+    fan_speed: 'Hitrost ventilatorja (vrt/min ali on/off)',
+    power: 'Električna moč toplotne črpalke (W ali kW)',
+    heat: 'Toplotna moč (kW ali W)',
+    system_pressure: 'Tlak ogrevalnega sistema (bar), prikazan na povratnem vodu TČ',
+    flow: 'Temperatura dvižnega voda TČ (°C)',
+    return: 'Temperatura povratnega voda TČ (°C)',
+    volume: 'Pretok kroga toplotne črpalke (l/h ali l/min, primarna črpalka)',
+    primary_pump_state: 'Delovanje primarne črpalke (on/off; privzeto iz pretoka)',
+    boiler_state: 'Delovanje kotla (on/off ali moč nad 0)',
+    boiler_power: 'Moč kotla (W ali kW)',
+    boiler_flow: 'Temperatura dvižnega voda kotla (°C)',
+    source_volume: 'Pretok kroga zem. kolektorja ali podtalnice (l/h ali l/min, ne za zrak)',
+    source_in: 'Vstopna temperatura vira (°C: vstop zraka, zem. kolektorja ali podtalnice)',
+    outdoor: 'Zunanja temperatura (°C)',
+    valve: 'Preklopni ventil v smeri STV (on/off ali stanje, kot je Tank/Room)',
+    bypass_valve: 'Obvodni ventil zaporednega zalogovnika (on = obvod; privzeto: odtaljevanje)',
+    pv_boost: 'Način izrabe viškov FV (on ali moč nad 0)',
+    sg_ready: 'Stanje SG-Ready / blokade omrežja (1–4 ali besedilo)',
+    dhw_enabled: 'Priprava STV omogočena (stanje »off« ustavi pravilo predloge za STV)',
+    dhw_once: 'Enkratna priprava STV (on/off)',
+    dhw_top: 'Temperatura bojlerja STV zgoraj (°C)',
+    dhw_middle: 'Temperatura bojlerja STV na sredini (°C)',
+    dhw_bottom: 'Temperatura bojlerja STV spodaj (°C)',
+    dhw_target: 'Želena temperatura STV (°C)',
+    dhw_mode: 'Način priprave STV (besedilo stanja)',
+    circulation: 'Delovanje cirkulacijske črpalke (on/off)',
+    circulation_start: 'Začetek obdobja cirkulacije',
+    circulation_end: 'Konec obdobja cirkulacije',
+    circulation_schedule: 'Urnik cirkulacije (naslednja sprememba)',
+    dhw_loss_sensor: 'Meritev toplotnih izgub STV v mirovanju (°C)',
+    buffer_top: 'Temperatura zalogovnika zgoraj (°C)',
+    buffer_middle: 'Temperatura zalogovnika na sredini (°C)',
+    buffer_bottom: 'Temperatura zalogovnika spodaj (°C)',
+    buffer_mode: 'Način delovanja zalogovnika (besedilo stanja)',
+    hc_flow: 'Temperatura dvižnega voda kroga (°C)',
+    hc_return: 'Temperatura povratnega voda kroga (°C)',
+    hc_setpoint: 'Želena temperatura dvižnega voda kroga (°C)',
+    hc_mode: 'Način delovanja kroga (besedilo stanja)',
+    hc_pump: 'Delovanje črpalke kroga (on/off)',
+    hc_volume: 'Pretok ogrevalnega kroga (l/h ali l/min, črpalka kroga)',
+    hc_curve_offset: 'Zamik ogrevalne krivulje (K)',
+    hc_mixer: 'Položaj ali delež mešalnega ventila (%, kot ga sporoča entiteta)',
+    hc_mixer_opening: 'Motor mešalnega ventila odpira (on/off)',
+    hc_mixer_closing: 'Motor mešalnega ventila zapira (on/off)',
+    hc_pressure: 'Tlak ogrevalnega kroga (bar)',
+    brine_pressure: 'Tlak kroga zem. kolektorja (bar)',
+    cutout_high_pressure: 'Izklopi zaradi visokega tlaka (število dogodkov, ne tlak)',
+    cutout_low_pressure: 'Izklopi zaradi nizkega tlaka (število dogodkov, ne tlak)',
+    cutout_temperature: 'Temperaturni izklopi (število dogodkov, ne temperatura)',
+    room: 'Sobna temperatura (°C)',
+    room_target: 'Želena sobna temperatura (°C)',
+    room_humidity: 'Sobna vlažnost (%)',
+    dew_point: 'Rosišče (°C, neobvezno)',
+    env_energy: 'Skupna energija okolja (kWh)',
+    pv: 'Moč iz FV (W)',
+    battery: 'Moč iz baterije (W)',
+    grid: 'Moč iz omrežja (W)',
+    cop_heating_today: 'COP ogrevanja danes',
+    cop_dhw_today: 'COP STV danes',
+    energy_today: 'Energija danes (kWh)',
+    pv_share_today: 'Delež FV danes (%)',
+    starts_today: 'Zagoni kompresorja danes',
+  },
 };
 
 // Heating circuits the card can draw; circuit 1 uses the plain hc_ keys, circuits 2 to 6 hc2_ to hc6_.
@@ -3539,6 +3915,8 @@ const HFC_DRAWING_KEYS = ['title', 'hc_type', 'hc2_type', 'hc3_type', 'hc4_type'
 const HFC_MAP_KEYS = ['valve_map', 'mode_map', 'dhw_mode_map', 'buffer_mode_map', 'hc_mode_map', 'program_map', 'sg_ready_map', 'heater_map'];
 // How the tap water is heated: a coil in the tank, a fresh-water station on the storage, or a tank in the combined storage.
 const HFC_DHW_TYPES = ['coil', 'fresh_water', 'tank_in_tank'];
+// Tank sensors of the hot-water tank from top to bottom; run_target_tank names one of them (#565).
+const HFC_RUN_TANKS = ['dhw_top', 'dhw_middle', 'dhw_bottom'];
 // Drawing of the outdoor unit: `auto` takes the style of the preset; `unit_size` picks the Vaillant aroTHERM plus class.
 const HFC_UNIT_STYLES = ['auto', 'generic', 'lambda', 'vaillant', 'vaillant_pro', 'panasonic', 'viessmann', 'bosch', 'bosch_cs8800i', 'bosch_compact', 'bosch_square', 'bosch_tall', 'bosch_tall_silent', 'buderus', 'buderus_compact', 'buderus_tall', 'buderus_tall_indoor', 'buderus_tall_silent', 'saunier', 'samsung', 'wolf', 'kronoterm', 'alpha_innotec', 'stiebel', 'nefit'];
 const HFC_UNIT_SIZES = ['small', 'medium', 'large'];
@@ -3653,7 +4031,9 @@ const HFC_LOSS = { hours: 48, minWindow: 3, settle: 0.5, drawOff: 1.5, rise: 1.0
 // "3rd run since 21:00"; a longer standstill starts a new series.
 // Runs of the timeline: a standstill of `seriesGap` minutes or more starts a new series; a stretch without data shorter than
 // `dataGap` minutes between two running states does not end a run (a Modbus timeout or an integration reload).
-const HFC_RUNS = { seriesGap: 60, dataGap: 2 };
+// A heating period that follows hot water within the same compressor run counts as the last heating run only from `dhwTail`
+// minutes on: after a charge the unit can switch to heating for a minute or two while the compressor ramps down (#561).
+const HFC_RUNS = { seriesGap: 60, dataGap: 2, dhwTail: 5 };
 // Least gap between two labels in schematic units, or they read as one text (#395; the same as LABEL_GAP of the drawing tests).
 const HFC_LABEL_GAP = 2;
 // Tiles counted from the recorder history (#407): the periods it keeps (about ten days by default), and the seconds after a defrost
@@ -3756,6 +4136,8 @@ class HeatpumpFlowCard extends HTMLElement {
       idx,
       registry: reg,
       device,
+      // The Home Assistant time zone, for presets that read a program per weekday.
+      timeZone: hass?.config?.time_zone,
       key: (platform, domain, tk) => ids.find((e) => e.startsWith(`${domain}.`) && reg[e]?.platform === platform
         && reg[e]?.translation_key === tk && onDevice(e)),
       // Without a registry entry (YAML entities) the platform cannot be checked; accept the pattern match.
@@ -4069,6 +4451,9 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (config.flow_rate_unit !== undefined && config.flow_rate_unit !== null && !HFC_FLOW_UNITS.includes(String(config.flow_rate_unit).replace('m3/h', 'm³/h'))) {
       throw new Error(`flow_rate_unit must be one of: ${HFC_FLOW_UNITS.join(', ')}`);
+    }
+    if (config.run_target_tank !== undefined && config.run_target_tank !== null && !HFC_RUN_TANKS.includes(config.run_target_tank)) {
+      throw new Error(`run_target_tank must be one of: ${HFC_RUN_TANKS.join(', ')}`);
     }
     if (config.buffer_values !== undefined && config.buffer_values !== null && !HFC_BUFFER_VALUES.includes(config.buffer_values)) {
       throw new Error(`buffer_values must be one of: ${HFC_BUFFER_VALUES.join(', ')}`);
@@ -5321,13 +5706,20 @@ class HeatpumpFlowCard extends HTMLElement {
     return true;
   }
 
-  // The line under the schematic in the narrow focus view: outdoor and air inlet temperatures, the power from PV, battery and grid
-  // (as configured, in the format of the schematic) and the room humidity of a single circuit. Missing values are left out.
-  _focusLine(srcParts) {
+  // The line under the schematic in the narrow focus view: outdoor and air inlet temperatures, the flow and target of each circuit
+  // (whose labels narrow_focus hides, #425), the power from PV, battery and grid (as configured, in the format of the schematic) and
+  // the room humidity of a single circuit. Missing values are left out.
+  _focusLine(srcParts, circuits = []) {
     const el = this._$('focus-line'); const i = this._i; const P = this._parts;
     const parts = [];
     if (this._has('outdoor')) parts.push(`${i.outdoor} ${this._t(this._n('outdoor'))}`);
     if (this._sourceType === 'air') parts.push(...srcParts);
+    circuits.forEach(({ n, flow, set }) => {
+      const values = [Number.isFinite(flow) ? this._t(flow) : '', Number.isFinite(set) ? `${i.target} ${this._fmt(set)}` : ''].filter(Boolean);
+      if (!values.length) return;
+      const name = this._config[n === 1 ? 'hc_name' : `hc${n}_name`] || (this._hcCount > 1 ? `${i.heating_circuit} ${n}` : i.heating_circuit);
+      parts.push({ name, values: values.join(', ') });
+    });
     if (P.power) {
       const split = P.power === 'energy' ? this._energySplit() : null;
       const labels = { pv: i.pv, battery: i.battery, grid: i.grid };
@@ -5338,7 +5730,10 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     const humidity = P.house && this._hcCount === 1 ? this._roomHumidity(1) : NaN;
     if (Number.isFinite(humidity)) parts.push(`${i.humidity} ${this._fmt(humidity, 0)} %`);
-    const html = parts.map((p) => `<span>${this._esc(p)}</span>`).join(' · ');
+    // A circuit entry may break between its name and its values, so a long hc_name does not run past a phone-sized card (Codex
+    // review of #559); the values stay together, as every other entry does.
+    const html = parts.map((p) => (typeof p === 'string' ? `<span>${this._esc(p)}</span>`
+      : `<span class="fl-circuit">${this._esc(p.name)} <span>${this._esc(p.values)}</span></span>`)).join(' · ');
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
@@ -5657,11 +6052,12 @@ class HeatpumpFlowCard extends HTMLElement {
       };
     }
     if (type === 'radiator') {
-      // Radiator: flow enters top left, return leaves bottom left, heat waves rise above.
+      // Radiator: flow enters top left, return leaves bottom left, heat waves rise above. The top header continues the
+      // circuit flow at y 360, without a step (#566).
       const ribs = Array.from({ length: 8 }, (_, n) => `<rect class="rib" x="${838 + n * 14}" y="352" width="9" height="116" rx="4" style="fill:url(#g-rad__S__)"/>`).join('');
       return {
         vl: 'M640 360 H826',
-        body: 'M826 365 H940 M940 455 H826',
+        body: 'M826 360 H940 M940 455 H826',
         rl: 'M826 455 H805 Q785 455 785 475 Q785 495 765 495 H640',
         art: `<rect class="radiator" x="826" y="345" width="126" height="130" rx="10"/>${ribs}
           <g class="waves" id="waves__S__">${[855, 888, 921].map((x) => `<path class="wave" d="M${x} 336 q7 -7 0 -14 q-7 -7 0 -14"/>`).join('')}</g>`,
@@ -5684,7 +6080,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const T = this._esc(this._config.title ?? i.title);
     if (this._startState()) {
       this._renderRoot().innerHTML = `<style>${HeatpumpFlowCard.styles}</style><ha-card class="start"><div class="head">${T ? `<div class="title">${T}</div>` : '<div></div>'}</div>
-        <div class="hint" id="start-hint">${this._esc(i.start)} <a href="https://github.com/Sturmi77/heatpump-hydraulic-card#quick-start" target="_blank" rel="noopener noreferrer">${this._esc(i.start_link)}</a></div></ha-card>`;
+        <div class="hint" id="start-hint">${this._esc(i.start)} <a href="https://github.com/Sturmi77/heatpump-hydraulic-card#supported-heat-pumps" target="_blank" rel="noopener noreferrer">${this._esc(i.start_link)}</a></div></ha-card>`;
       this._rendered = true;
       return;
     }
@@ -6827,7 +7223,9 @@ class HeatpumpFlowCard extends HTMLElement {
     // Entities that are unknown or unavailable (not reported by this model) are left out.
     const ok = (key) => this._has(key) && !['unknown', 'unavailable'].includes(this._s(key));
     const row = (key) => (ok(key) ? [key, D[key], this._e[key], () => this._fmtState(key)] : null);
-    const op = ['hours', 'starts_total', 'aux_hours', 'aux_starts', 'energy_total', 'env_energy', 'heat_total'].map(row);
+    // Operating hours in h like the tiles, also from a counter in minutes, seconds or days (EMS-ESP counts minutes).
+    const hours = (key) => (ok(key) ? [key, D[key], this._e[key], () => this._hoursText(key)] : null);
+    const op = [hours('hours'), row('starts_total'), hours('aux_hours'), ...['aux_starts', 'energy_total', 'env_energy', 'heat_total'].map(row)];
     if (ok('energy_total') && (ok('heat_total') || ok('env_energy'))) {
       op.push(['cop_total', D.cop_total, ok('heat_total') ? this._e.heat_total : this._e.env_energy, () => {
         const electricity = kwh('energy_total');
@@ -6888,6 +7286,14 @@ class HeatpumpFlowCard extends HTMLElement {
     const v = parseFloat(st.state);
     if (!Number.isFinite(v)) return ['unknown', 'unavailable'].includes(st.state) ? '–' : this._stateText(st, st.state);
     return `${this._fmt(Math.round(v), 0)} ×`;
+  }
+
+  // An operating-hours counter in h, converted from min, s or d with the tiles' rule; 0 decimals from 100 h on.
+  _hoursText(key) {
+    const v = this._n(key);
+    if (!Number.isFinite(v)) return this._fmtState(key);
+    const h = this._toBase(v, this._unit(key), 'hours');
+    return `${this._fmt(h, Math.abs(h) >= 100 ? 0 : 1)} h`;
   }
 
   // Formats an entity value with its unit: integers without decimals, large values with none, others with one.
@@ -7043,7 +7449,7 @@ class HeatpumpFlowCard extends HTMLElement {
     let { vl, rl } = em;
     if (n > 1) { vl = vl.replace('M640 ', 'M660 '); rl = rl.replace(/H640$/, 'H676'); }
     const pp = (id, d) => `<path class="pipe" id="p-${id}" d="${d}"/><path class="flow" id="f-${id}" d="${d}"/>`;
-    const gy = this._hcTypes[n - 1] === 'underfloor' ? [360, 480] : [365, 455];
+    const gy = this._hcTypes[n - 1] === 'underfloor' ? [360, 480] : this._hcTypes[n - 1] === 'column' ? [365, 455] : [360, 455];
     return `<g transform="translate(0 ${dy})">
       <defs><linearGradient id="g-rad${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" id="g-rad${s}-top"/><stop offset="100%" id="g-rad${s}-bottom"/></linearGradient>
       <linearGradient id="g-hcb${s}" gradientUnits="userSpaceOnUse" x1="0" y1="${gy[0]}" x2="0" y2="${gy[1]}"><stop offset="0" id="g-hcb${s}-a"/><stop offset="0.5" id="g-hcb${s}-m"/><stop offset="1" id="g-hcb${s}-b"/></linearGradient></defs>
@@ -7913,7 +8319,8 @@ class HeatpumpFlowCard extends HTMLElement {
       if (parts.length < 2) return [split && parts[0] ? { ...r, kind: parts[0].kind, phases: own(r.phases, parts[0].kind) } : r];
       return parts.map((part, n) => {
         const from = n ? part.from : r.from; const to = parts[n + 1]?.from ?? r.to;
-        return { ...r, from, to, kind: part.kind, phases: own(phasesIn(from, to), part.kind), partial: r.partial && !n, ongoing: r.ongoing && n === parts.length - 1, pause: n ? null : r.pause };
+        return { ...r, from, to, kind: part.kind, phases: own(phasesIn(from, to), part.kind), partial: r.partial && !n, ongoing: r.ongoing && n === parts.length - 1, pause: n ? null : r.pause,
+          after: n ? parts[n - 1].kind : null };
       });
     });
   }
@@ -8227,8 +8634,8 @@ class HeatpumpFlowCard extends HTMLElement {
   }
 
   // The last complete heating run in the timeline window (#481), with the bounds of the run panel: a run that still goes or that the
-  // window cuts does not count, nor one that begins or ends at a stretch without data, because its bounds are not known there.
-  // null when there is none, undefined while the history loads.
+  // window cuts does not count, nor one that begins or ends at a stretch without data, because its bounds are not known there, nor
+  // the short heating tail of a hot-water charge (#561). null when there is none, undefined while the history loads.
   _lastHeatingRun() {
     const { ids, hours, now, start, hist } = this._timelineQuery();
     if (!hist) return undefined;
@@ -8241,7 +8648,8 @@ class HeatpumpFlowCard extends HTMLElement {
     const list = this._bridgeDataGaps(signal.length ? signal : (ids.cycle || ids.comp) ? hist[ids.cycle || ids.comp] || [] : []);
     const edges = new Set([...list.flatMap((e, n) => (noData(e.s) ? [e.t, list[n + 1]?.t] : [])), ...segs.flatMap((s) => (s.kind === 'gap' ? [s.from, s.to] : []))]);
     const run = this._timelineRuns(hist, ids, segs, start, now).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing
-      && r.to - r.from >= HFC_RUN_SIGNAL.min * 60000 && !edges.has(r.from) && !edges.has(r.to)).pop() || null;
+      && r.to - r.from >= HFC_RUN_SIGNAL.min * 60000 && !edges.has(r.from) && !edges.has(r.to)
+      && !(r.after === 'dhw' && r.to - r.from < HFC_RUNS.dhwTail * 60000)).pop() || null;
     this._lastRunMemo = { hist, key: memo, run };
     return run;
   }
@@ -8365,9 +8773,14 @@ class HeatpumpFlowCard extends HTMLElement {
     const i = this._i;
     const dhw = run.kind === 'dhw';
     const tankKey = this._dhwTankKey() || 'dhw_top';
+    // Every configured tank sensor gets a row (#565): the controller may charge to a lower sensor, and tapping during the charge
+    // can make the top fall while the bottom rises. "Target reached" judges run_target_tank when it is configured, else the top.
+    const tankKeys = HFC_RUN_TANKS.filter((k) => this._has(k));
+    const tanks = tankKeys.length ? tankKeys : [tankKey];
+    const targetKey = tankKeys.includes(this._config.run_target_tank) ? this._config.run_target_tank : tankKey;
     // Rods that heat the hot water: those of its tank; with the condenser in the storage also those of the jacket around it (#253).
     const rodKeys = ['heater', ...HFC_TANK_HEATERS.filter((k) => this._parts?.condenser || k.startsWith('dhw_'))];
-    const keys = (dhw ? [tankKey, 'dhw_target', ...rodKeys, 'defrost']
+    const keys = (dhw ? [...tanks, 'dhw_target', ...rodKeys, 'defrost']
       : ['flow', 'return', 'hc_flow', 'hc_return', 'hc_setpoint', 'compressor_speed', 'volume', 'outdoor', 'defrost']).filter((k) => this._has(k));
     // Energy of the run (#327): power and heat with every member of their sums, the units of a cascade (#173), and flow rate,
     // flow and return for a heat estimate.
@@ -8388,7 +8801,7 @@ class HeatpumpFlowCard extends HTMLElement {
     }, (res) => res || {});
     if (!hist) return null;
     // The rows of a run are computed once per history and minute: _updateTimeline asks on every card update.
-    const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}`;
+    const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}|${this._config.run_target_tank || ''}`;
     // The panel and the tile of the last heating run can show different runs, so the latest few stay.
     this._runMemo = this._runMemo || [];
     const known = this._runMemo.find((m) => m.hist === hist && m.key === memo);
@@ -8461,12 +8874,18 @@ class HeatpumpFlowCard extends HTMLElement {
     const thaw = thawRuns.length ? { known: thawRuns.every((x) => x.known), starts: thawRuns.reduce((sum, x) => sum + x.starts, 0) } : null;
     const defrosts = thaw?.known ? thaw.starts : run.phases.filter((p) => p.kind === 'defrost').length;
     if (dhw) {
-      const tank = nums(tankKey);
-      const a = at(tank, run.from); const b = at(tank, run.to);
-      if (Number.isFinite(a) && Number.isFinite(b)) rows.push([i.tiles.dhw_top, `${this._esc(this._t(a))} → ${this._esc(this._t(b))} <span class="m">(${b >= a ? '+' : '−'}${this._esc(K(Math.abs(b - a)))})</span>`]);
+      // One sensor keeps the name of the tank; with several, each row names its position.
+      const label = (k) => (tanks.length > 1 ? i[`run_tank_${k.slice(4)}`] : i.tiles.dhw_top);
+      let b = NaN;
+      tanks.forEach((k) => {
+        const tank = nums(k);
+        const a0 = at(tank, run.from); const b0 = at(tank, run.to);
+        if (k === targetKey) b = b0;
+        if (Number.isFinite(a0) && Number.isFinite(b0)) rows.push([label(k), `${this._esc(this._t(a0))} → ${this._esc(this._t(b0))} <span class="m">(${b0 >= a0 ? '+' : '−'}${this._esc(K(Math.abs(b0 - a0)))})</span>`]);
+      });
       const target = at(nums('dhw_target'), run.to);
       if (Number.isFinite(target) && Number.isFinite(b)) {
-        rows.push([`${i.target} ${this._fmt(target)} °C`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
+        rows.push([`${i.target} ${this._fmt(target)} °C${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
       }
       const rods = rodKeys.filter((k) => keys.includes(k)).map(onTime).filter((r) => r.known);
       if (rods.length) {
@@ -9151,6 +9570,8 @@ class HeatpumpFlowCard extends HTMLElement {
       stroke('fws-a', this._vlColor(this._n(top))); stroke('fws-b', this._rlColor(this._n(bottom)));
     }
 
+    // Flow and target per circuit for the line under the schematic, where narrow_focus hides the circuit labels (#425).
+    const focusCircuits = [];
     if (P.hc || this._hcCount > 1) {
       const pick = (...v) => v.find((x) => Number.isFinite(x)) ?? NaN;
       // The shared trunk carries the water before it splits. An explicitly drawn, unmeasured buffer decouples the circuits, so
@@ -9185,6 +9606,8 @@ class HeatpumpFlowCard extends HTMLElement {
         this._cls(`waves${s}`, hcOn && cMode !== 'cooling' && (!!P.buffer || toHeat));
         const set = this._n(k('setpoint'));
         const showFlow = this._hcFlowLabel && (this._has(k('flow')) || (n === 1 && !P.buffer && this._has('flow')));
+        // The heat pump's own flow already stands large at the VL label, so the line only takes a circuit's own flow sensor.
+        focusCircuits.push({ n, flow: this._hcFlowLabel && this._has(k('flow')) ? tHc : NaN, set });
         const hcVol = this._lh(k('volume'));
         const ownFlow = this._e[k('flow')];
         // A configured circuit sensor that is unavailable is unknown, not a license to assess condensation from the warmer
@@ -9430,7 +9853,7 @@ class HeatpumpFlowCard extends HTMLElement {
         this._txt(`t-src-${id}-v`, on ? `${P.power === 'energy' ? '≈' : ''}${this._fmt(w, 0)} W` : '');
       });
     }
-    if (this._$('focus-line')) this._focusLine(srcParts);
+    if (this._$('focus-line')) this._focusLine(srcParts, focusCircuits);
 
     // header chips
     const chip = this._$('chip-mode');
@@ -9945,6 +10368,7 @@ HeatpumpFlowCard.styles = `
   #t-hp-heat, .focus-line { display: none; }
   .focus-line { margin: 2px 4px 0; text-align: center; font-size: .85em; line-height: 1.45; color: var(--primary-text-color); }
   .focus-line span { white-space: nowrap; }
+  .focus-line .fl-circuit { white-space: normal; }
   @container (max-width: 500px) {
     .narrow-focus #t-hp-status, .narrow-focus #t-hp-power, .narrow-focus .src text, .narrow-focus .nf-moved, .narrow-focus #t-outdoor, .narrow-focus #t-outdoor-hp,
     .narrow-focus .pipe-label[id^="t-hc"]:not(.dew-warning), .narrow-focus [id^="t-hc-mode"], .narrow-focus #t-valve, .narrow-focus #t-bypass, .narrow-focus .nf-tail { display: none; }
@@ -10494,7 +10918,7 @@ const hfcOldCopyText = (conflict, scripts = hfcCardScripts()) => {
     + ' In Settings → Dashboards → ⋮ → Resources, delete the resource of the old copy (on installations from before the rename: every entry with'
     + ' "heatpump-flow-card"), delete the folder /config/www/community/heatpump-flow-card/ if it holds an old copy of this card (the'
     + ' Heatpump Flow Card by Xerolux uses a folder of that name too: keep it if you use that card), and reload the browser.'
-    + ' Details: https://github.com/Sturmi77/heatpump-hydraulic-card#upgrading-an-installation-from-before-the-rename';
+    + ' Details: https://github.com/Sturmi77/heatpump-hydraulic-card/blob/main/docs/INSTALLATION.md#upgrading-an-installation-from-before-the-rename';
 };
 const hfcNotifyOldCopy = (text, getHass = () => document.querySelector('home-assistant')?.hass, tries = 20) => {
   try { if (sessionStorage.getItem('hfc-old-copy')) return; } catch (e) { /* storage blocked: notify anyway */ }

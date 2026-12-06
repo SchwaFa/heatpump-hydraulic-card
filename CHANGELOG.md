@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.1 – 2026-12-05
+- ebusd: today's circulation window from the controller's program (#331, #556). The preset maps `CcTimer_<Weekday><slot>` (`htm` from, `htm_1` until) to `circulation_start` and `circulation_end`: the slot that runs now, else the next one today, else the first one, in the Home Assistant time zone, and maps again when the day or the slot changes. Empty slots (`00:00`–`00:00`) are skipped. Contributed by buliwyf42.
+- The details drawer shows compressor and heater hours in h, also when the counter reports minutes, seconds or days. With EMS-ESP it showed "1,205,339 min" under "Compressor hours" (follow-up to #349). Contributed by sebastiaan001.
+- Slovenian: the card and the editor in Slovenian (#562). Contributed by prigorus.
+- `narrow_focus` hid the circuit flow and its target on phones without showing them anywhere else, so with a buffer the circuit flow was missing from the card. Both now stand in the line under the schematic, one entry per circuit (#425).
+- `last_heating_run` showed the heating tail of a hot-water charge (a minute or two of heating while the compressor ramps down) as the last heating run. A heating period that follows hot water within the same compressor run now counts only from 5 minutes on; the timeline is unchanged (#561).
+- A radiator circuit drew a small step where its flow pipe meets the radiator: the top header of the radiator started 5 px below the pipe (#566).
+- `buffer_scale` and `dhw_scale` set the range of a tank's colour scale, for example `buffer_scale: [18, 35]` for the buffer of an underfloor system, which stayed blue on the default 20 to 58 °C (discussion #545). Contributed by sebastiaan001.
+
 ## 0.21.0 – 2026-12-03
 - Tiles for any value of the drawing or the details (#481): `value:<entity key>` in YAML, or picked in the editor by component and heating circuit, with the same source, unit and calculation. A value without a reading shows "–", not 0.
 - The editor adds Home Assistant entities as tiles and names entity and value tiles (#481). Tiles with a price, actions or other options no longer lock the tile list: they are marked YAML, can be moved and removed, and are saved unchanged. A tile that stays is written back as it stood.

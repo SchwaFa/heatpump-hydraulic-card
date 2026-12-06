@@ -18,11 +18,11 @@ It shows electricity flowing from **PV, battery and grid** into the heat pump, t
 ## Getting started
 
 1. **Install** the card through HACS: search for **Heat Pump Hydraulic Card**, download it and reload the browser ([details](#installation)).
-2. **Add the card**: edit a dashboard, *Add card*, pick **Heat Pump Hydraulic Card**. It looks for a supported integration and fills in the preset; without one it shows a short start hint.
+2. **Add the card**: edit a dashboard, *Add card*, pick **Heat Pump Hydraulic Card**. It looks for a supported integration and fills in the preset; with two integrations for the same heat pump (myPyllant and ebusd, ViCare and Open3E) it takes the one with more live entities. Without one it shows a short start hint.
 3. **Check the preset** in the card editor: the preset field says *Detected* and how many entities it found. If no supported preset is detected, select the heat-pump device in the mapping assistant, review its conservative proposals, or map your entities yourself ([any other heat pump](#any-other-heat-pump)).
 4. **Answer the editor's questions**: where the integration cannot tell how the installation is built (a buffer without sensors, the pump of a ViCare installation without a buffer, heating circuits that start at number 2), the editor asks above the fields. The preview shows each answer; it is saved with the card ([FAQ](docs/FAQ.md)).
 5. **Fix what the editor reports**: *Check these fields* lists entities that do not fit their field (a temperature as the valve, a counter as the heater, the same sensor in two places), *Missing in the card* lists what the card cannot show without an entity, and entities the preset would use but that are disabled in Home Assistant. The most important fields come first in each group; the rest are under *More fields*.
-6. **Something looks wrong?** Look up the symptom under [Troubleshooting](#troubleshooting). Still stuck: copy the diagnostic report (document button on the card), check it for private names and paste it into a [preset feedback issue](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml).
+6. **Something looks wrong?** Look up the symptom under [Troubleshooting](docs/FAQ.md#troubleshooting). Still stuck: copy the diagnostic report (document button on the card), check it for private names and paste it into a [preset feedback issue](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml).
 
 ![Animated Lambda demo: heating, hot water, defrost and standby with timeline, quick controls and statistics](docs/demo.gif)
 
@@ -52,14 +52,14 @@ Each entry names the brands, the preset with its setup page, the integration it 
 
 Which preset should come next? Vote in the [poll](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/424) or name your heat pump there.
 
-*Coverage* is the share of the core fields (the fields the editor shows first) that the preset fills, out of those its integration offers; open fields could still be mapped or need checking. It is generated from the card, and [docs/COVERAGE.md](docs/COVERAGE.md) has the details: the fields an integration does not offer and why, the further fields, stat tiles and texts. Which outdoor-unit drawing each preset selects is listed under [Outdoor-unit style coverage](docs/CONFIGURATION.md#outdoor-unit-style-coverage).
+*Coverage* is the share of the core fields (the fields the editor shows first) that the preset fills, out of those its integration offers; details in [docs/COVERAGE.md](docs/COVERAGE.md).
 
 > [!NOTE]
 > Presets marked *untested* are built from the source code of their integration and checked with simulated data. Please report whether they work on your installation: [preset feedback form](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml), with the diagnostic report after reviewing its entity ids for private names. Other heat pumps work with your own entity mapping ([any other heat pump](#any-other-heat-pump)).
 
 ## Current status
 
-The current release is **[0.21.0](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.0)**: any value of the drawing or the details and any Home Assistant entity as a tile, chosen in the editor in two steps (the value, then its period); tiles for the previous month, the last heating run, 7 and 30 days with their trend and a weather-adjusted COP; the NIBE F370 and F470 with exhaust air; Bosch/Buderus Home Comfort on iCom heat pumps; power at the heater rods; the system pressure with a gauge at the heat pump; defrost per unit of a cascade; and Turkish. What changed is in the [release notes](https://github.com/Sturmi77/heatpump-hydraulic-card/releases) and the [changelog](CHANGELOG.md), what comes next in the [development plan](docs/ROADMAP.md). Reports from real installations help most, above all for the presets marked *untested*: the [call for testers](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/453) or the [preset feedback form](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml).
+The current release is **[0.21.1](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.1)**, a fix release with Slovenian on [0.21.0](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.21.0), which brought any value or Home Assistant entity as a tile, the last heating run, the NIBE F370 and F470 and Home Comfort on iCom heat pumps. What changed is in the [release notes](https://github.com/Sturmi77/heatpump-hydraulic-card/releases) and the [changelog](CHANGELOG.md), what comes next in the [development plan](docs/ROADMAP.md). Reports from real installations help most, above all for the presets marked *untested*: the [call for testers](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/453).
 
 ## Features
 
@@ -68,12 +68,12 @@ The current release is **[0.21.0](https://github.com/Sturmi77/heatpump-hydraulic
 - **Heat source:** air, ground (brine loop) or groundwater (`source_type`), with source temperatures, flow rate and pressure thresholds.
 - **Diverter valve and tanks:** hot water or heating, colour-coded tanks with up to three sensors, heater rods with their power, an optional second heat generator in series, a series buffer, a combined storage (`storage`) and fresh-water stations or tank in tank (`dhw_type`).
 - **Heating circuits:** up to six (`hc_count`) with underfloor, panel or column radiators, flow and target, an optional three-way mixer with its bypass (`hc_mixer`), and the house with the room temperature and target of every circuit.
-- **Statistics and timeline:** tiles from a catalog of more than 40 values per period (today to total and the previous month, from the long-term statistics where needed), 7- and 30-day values with their trend, the COP compared with the weather, the last heating run with duration, energy and COP, and any value of the drawing or the details and any Home Assistant entity as a tile, chosen in the editor; cost with fixed or dynamic prices, and a 24-hour timeline of the operating mode with mark lanes in their own colour (`timeline_marks`).
+- **Statistics and timeline:** more than 40 values per period as tiles (today to total, the previous month, 7 and 30 days with their trend, a weather-adjusted COP), the last heating run, any value of the card or Home Assistant entity as a tile, cost with fixed or dynamic prices, and a 24-hour timeline of the operating mode (`timeline_marks`).
 - **Details and controls:** a details drawer with operating hours, counters and the refrigerant circuit; quick controls for switches, buttons, selects and numbers on the card.
-- **Editor:** detects the integration, fills in the preset, shows the most important fields first, checks every mapping (wrong unit, wrong field, disabled entities) and asks where the integration cannot tell how the installation is built. Without a supported preset it proposes mappings from the heat pump's device ([Any other heat pump](#any-other-heat-pump)). A local **diagnostic report** for support; nothing is uploaded.
-- **Layouts and look:** default, compact, wide and wall display, full screen, card themes, on phones the secondary values where there is room (or always, `narrow_values`), spreads in °C on request (`spread_unit`), equally weighted buffer temperatures (`buffer_values: equal`), and every colour as a CSS variable (`--hfc-*`).
+- **Editor:** detects the integration, fills in the preset, checks every mapping (wrong unit, wrong field, disabled entities) and asks where the integration cannot tell how the installation is built; without a preset it proposes mappings from the heat pump's device. A local **diagnostic report** for support; nothing is uploaded.
+- **Layouts and look:** default, compact, wide and wall display, full screen, a phone view with larger key values (`narrow_focus`), card themes and every colour as a CSS variable (`--hfc-*`).
 - **Accessible:** keyboard operation with a visible focus frame, screen-reader labels, and `prefers-reduced-motion` is respected.
-- **Languages:** English, German, Dutch, Polish, Slovak, Czech, Lithuanian and Turkish built in (a text not yet translated shows in English); your own texts or languages with `texts`.
+- **Languages:** English, German, Dutch, Polish, Slovak, Czech, Lithuanian, Turkish and Slovenian built in (a text not yet translated shows in English); your own texts or languages with `texts`.
 - **Only what you have:** parts without entities (buffer, tank, power sources, house) are simply not drawn.
 
 | Viessmann preset, radiators | Vaillant preset, DHW run | Lambda zero-config, DHW run |
@@ -88,60 +88,13 @@ The current release is **[0.21.0](https://github.com/Sturmi77/heatpump-hydraulic
 
 ## Installation
 
-### HACS (recommended)
+Install through **HACS**: search for **Heat Pump Hydraulic Card** (repository type **Dashboard**), select **Download** and reload the browser; the **Open in HACS** button above opens it directly. A custom repository, a manual installation, [upgrading an installation from before the rename](docs/INSTALLATION.md#upgrading-an-installation-from-before-the-rename) and [other cards with the same name](docs/INSTALLATION.md#other-cards-with-the-same-name) are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-1. Open **HACS** in Home Assistant.
-2. Search for **Heat Pump Hydraulic Card**. If needed, filter the repository type to **Dashboard**.
-3. Open the repository, select **Download**, keep the newest version selected and reload the browser afterwards.
+## Any other heat pump
 
-The **Open in HACS** button above opens the repository directly.
+When no supported preset is detected, the editor offers **Find entities on this heat pump device**: pick the device, review the proposals and keep only the ones you want. It matches a short list of exact names and checks unit, device class and domain ([names it matches](docs/CONFIGURATION.md#names-the-mapping-assistant-matches)); a field with several matches stays empty rather than guessed.
 
-#### Custom repository fallback
-
-If the standard HACS entry is not available in your installation, open HACS → ⋮ → **Custom repositories**, add `https://github.com/Sturmi77/heatpump-hydraulic-card` as type **Dashboard**, then install **Heat Pump Hydraulic Card** and reload the browser.
-
-### Upgrading an installation from before the rename
-
-The repository was called `heatpump-flow-card` until version 0.9.3. If you installed the card under that name, HACS keeps its old folder `/config/www/community/heatpump-flow-card/` and does **not** change the dashboard resource by itself. The new files then land next to the old ones, while the resource still loads the old file. You keep running an old version, and the card editor and new options are missing. Do the following once:
-
-1. Open **HACS**, find **Heat Pump Hydraulic Card** (it is listed under the new name, with an old version number) and choose ⋮ → **Remove**. Remove does **not** reliably delete the old folder: check whether `/config/www/community/heatpump-flow-card/` still exists (File editor, Studio Code Server, Samba or SSH) and delete it if it does.
-2. Open *Settings → Dashboards → ⋮ → Resources*. Delete every entry whose address contains `heatpump-flow-card`. If you manage resources in YAML, remove the line there.
-3. In HACS, search for **Heat Pump Hydraulic Card** again, select **Download** and keep the newest version selected.
-4. Check *Settings → Dashboards → ⋮ → Resources*: there must be exactly one entry for the card, `/hacsfiles/heatpump-hydraulic-card/heatpump-hydraulic-card.js`, type **JavaScript module**. If HACS did not add it, add it yourself.
-5. Reload the browser with a hard refresh (Ctrl+F5, or clear the cache in the companion app).
-
-From 0.15 on, the card notices when an older copy of itself was loaded first: it writes a warning to the browser console and shows a Home Assistant notification once per browser session, and its diagnostic report lists every script of the card on the page.
-
-Your dashboards need no change: `type: custom:heatpump-flow-card` keeps working, and `type: custom:heatpump-hydraulic-card` is the same card under its own, unique name (see [Other cards with the same name](#other-cards-with-the-same-name)). To check what you are running, open `/hacsfiles/heatpump-hydraulic-card/heatpump-hydraulic-card.js` in the browser and look for `HFC_VERSION` near the top of the file. The version that HACS lists is the installed one, not necessarily the one your browser runs: the browser console line `HEATPUMP-FLOW-CARD x.y.z` and the "Loaded from" line of the card's diagnostic report show what is actually loaded.
-
-If you installed the card manually as `/local/heatpump-flow-card.js`, replace the file by `dist/heatpump-hydraulic-card.js` from the latest release and change the resource address to match.
-
-### Manual
-Copy `dist/heatpump-hydraulic-card.js` to `/config/www/` and add `/local/heatpump-hydraulic-card.js` as a JavaScript module under *Settings → Dashboards → Resources*.
-
-### Other cards with the same name
-Several cards on GitHub are called "Heatpump Flow Card" and register the same element name, `heatpump-flow-card`. A browser keeps only the first definition, so with two of them installed the one that loads first answers to `type: custom:heatpump-flow-card`, and the other cannot be reached by that name. This card leaves the name to another card whose script is on the page, also when it loads first, so the other card's dashboards keep working.
-
-This card therefore also registers under its own names, **Heat Pump Hydraulic Card** (`heatpump-hydraulic-card`):
-
-```yaml
-type: custom:heatpump-hydraulic-card   # instead of custom:heatpump-flow-card
-preset: lambda
-```
-
-Both types are the same card with the same options. If you only use this card, nothing changes. If another card already owns the generic name, this card says so in the browser console; use `custom:heatpump-hydraulic-card` in your configuration. The card picker always adds this card with that type. In the card picker the card is always called "Heat Pump Hydraulic Card".
-
-## Quick start
-
-Added from the card picker, the card looks for a supported integration and fills in its preset. With two integrations for the same heat pump (myPyllant and ebusd, ViCare and Open3E) it takes the one that finds more live entities; the editor lets you switch. Without one it shows a short start hint instead of a drawing: open the card editor and pick a preset, or map your entities (see [Configuration](#configuration)).
-
-Setup and details of each preset are on its own page, linked from [Supported heat pumps](#supported-heat-pumps): [Lambda](docs/presets/lambda.md), [ViCare](docs/presets/vicare.md), [Open3E](docs/presets/open3e.md), [myPyllant](docs/presets/vaillant.md), [EMS-ESP](docs/presets/emsesp.md), [Bosch/Buderus Home Comfort](docs/presets/bosch-buderus-home-comfort.md), [HeishaMon](docs/presets/heishamon.md), [Samsung](docs/presets/samsung.md), [ebusd](docs/presets/ebusd.md), [Kronoterm](docs/presets/kronoterm.md), [Wolf](docs/presets/wolf.md), [Luxtronik](docs/presets/luxtronik.md), [NIBE](docs/presets/nibe.md), [Stiebel Eltron ISG](docs/presets/stiebel-isg.md), [THZ](docs/presets/thz.md), [EHS Sentinel](docs/presets/ehs-sentinel.md), [ESPAltherma](docs/presets/espaltherma.md), [Aira](docs/presets/airahome.md). Anything else: [Any other heat pump](#any-other-heat-pump).
-
-### Any other heat pump
-
-When no supported preset is detected, the editor offers **Find entities on this heat pump device**. Pick the Home Assistant device, review every proposed field and select only the mappings you want to save. Nothing is written merely by choosing a device. A field is omitted when several entities match, because an empty mapping is safer than a guessed one. The assistant matches a short list of exact names in English and German and checks unit, device class and domain ([names it matches](docs/CONFIGURATION.md#names-the-mapping-assistant-matches)); it does not use fuzzy matching.
-
-Afterwards, translate the raw mode states to the card's normalized modes when necessary:
+Then translate the raw mode states to the card's modes where needed:
 ```yaml
 type: custom:heatpump-flow-card
 title: Heat pump
@@ -159,30 +112,11 @@ mode_map:
   Defrost: defrost
   Standby: idle
 ```
-Normalized modes: `heating`, `dhw`, `cooling`, `defrost`, `idle`, `blocked`, `frost`, `circulate`, `off` (plus `legionella`, `trailing` for the DHW tank). If your heat pump has a diverter-valve sensor, use `valve` (binary, on = DHW) instead of a DHW mode. While water flows, the valve arrow follows its path; at a standstill it shows the position the valve reports, for example on the tank before a charge starts or all summer.
+The card's modes: `heating`, `dhw`, `cooling`, `defrost`, `idle`, `blocked`, `frost`, `circulate`, `off` (plus `legionella`, `trailing` for the tank). A diverter-valve sensor goes to `valve` (binary, on = DHW) instead of a DHW mode.
 
 ## Troubleshooting
 
-The card editor checks the mapped entities and names most of these cases itself (*Check these fields*); the [diagnostic report](docs/CONFIGURATION.md#diagnostic-report) lists the same checks and where each entity comes from (`[preset]` or `[own]`). More answers to configuration questions are in the [FAQ](docs/FAQ.md).
-
-| Symptom | Usual cause | Fix |
-|---|---|---|
-| The card shows only a start hint ("pick a preset") | No supported heat pump integration was found. | Pick the preset in the editor, or map your entities ([any other heat pump](#any-other-heat-pump)). |
-| The editor says "Not found" at the preset | The integration is missing, has another prefix or reports no entities yet. | Check the integration, set `prefix`, or pick the other preset the editor lists as detected. The report's *Detection* section says what the preset looked for ([diagnostic report](docs/CONFIGURATION.md#diagnostic-report)). |
-| Power, heat or another value is missing although the integration has it | The entity is disabled in Home Assistant (Luxtronik disables power and heat output by default). | The editor names disabled entities the preset would use: enable them under *Settings → Devices & services → Entities* ([Luxtronik](docs/presets/luxtronik.md)). |
-| No live COP | No electrical power, or neither heat output nor flow rate. | Map `power` and `heat`, or `volume` for an estimated heat output ([where the numbers come from](docs/CONFIGURATION.md#where-the-numbers-come-from)). |
-| PV, battery or grid flows are missing | The Energy dashboard has energy counters but no power sensors, or the heat pump has no `power`. | Add the power sensors in the Energy dashboard, or set `pv`, `battery`, `grid` yourself ([where the numbers come from](docs/CONFIGURATION.md#where-the-numbers-come-from)). |
-| Hot water shown while heating, or the other way round | The valve reports 1 or a text for heating. | Set the valve states in the editor (*Advanced*), saved as `valve_map` ([options](docs/CONFIGURATION.md#options)). |
-| No hot-water animation | `valve` maps a temperature, or the preset finds no hot-water signal. | Map the three-way valve or the hot-water state; the editor flags a temperature as the valve. |
-| Always "ready": no spread, no flow and no colours in the timeline, although the heat pump runs | `mode` maps a select with the chosen operating mode ("Heat only", "Auto"), not what the heat pump does now. | Clear `mode` where the preset needs none (HeishaMon, Samsung, ESPAltherma), or map a sensor of the current operation; the editor flags a select there. |
-| Heater rod always red | `heater` or `dhw_heater` maps a counter (starts, hours) or a one-time-charge switch. | Map the on/off state or the power (W) of the heater, or clear the field. |
-| The primary pump runs while the compressor is off | `volume` maps the heating-circuit flow rate. | Map the flow rate of the heat pump loop; the circuit's flow rate goes to `hc_volume`. |
-| A tank shows the heat pump flow temperature | `buffer_top` or `dhw_top` maps the flow sensor. | Map the tank sensor, or clear the field. |
-| The room temperature shows a word | `room` maps a `select` or a text sensor. | Map a temperature sensor or the `climate` entity. |
-| "Starts today" or "Energy today" is far too high | A lifetime counter is mapped to the daily field. | Map the daily counter, or the total counter to `starts_total` / `energy_total`; tiles take daily values from the long-term statistics ([stat tiles](docs/CONFIGURATION.md#stat-tiles)). |
-| Values jump or update slowly | Fields mixed from two integrations (local and cloud), or two entity sets of the same integration. | Take the fields from the preset's integration; the report marks entities of another integration as `[own · <integration>]`. |
-| A heating circuit is missing | `hc_count` is lower than the number of circuits. | Raise *Heating circuits* in the editor ([options](docs/CONFIGURATION.md#options)). |
-| The card looks like an old version, options are missing | An old copy of the card is still loaded (the resource from before the rename). | Delete the old resource and folder ([upgrading](#upgrading-an-installation-from-before-the-rename)); the card shows a notification when it notices this. |
+The card editor checks the mapped entities and names most problems itself (*Check these fields*). The usual causes, sorted by symptom, are in the [FAQ](docs/FAQ.md#troubleshooting), together with answers to common configuration questions; the [diagnostic report](docs/CONFIGURATION.md#diagnostic-report) lists where each entity comes from.
 
 ## Configuration
 
@@ -221,6 +155,7 @@ The card follows the Home Assistant language. Built in, and how complete (genera
 | Nederlands (`nl`) | 100 % | 100 % |
 | Lietuvių (`lt`) | 100 % | 100 % |
 | Türkçe (`tr`) | 100 % | 100 % |
+| Slovenščina (`sl`) | 100 % | 100 % |
 <!-- /coverage:languages -->
 
 Your own wording or another language with `texts` ([custom texts](docs/CONFIGURATION.md#custom-texts-and-languages)); a new built-in language for everybody, editor included: [docs/TRANSLATING.md](docs/TRANSLATING.md).
@@ -237,24 +172,15 @@ Questions about settings and configuration: [Q&A discussions](https://github.com
 - **Questions, ideas, showing off your setup?** Join the [Home Assistant Community thread](https://community.home-assistant.io/t/card-heatpump-flow-card-animated-hydraulic-schematic-for-heat-pumps-lambda-viessmann-vaillant-bosch-buderus-panasonic/1029598).
 
 ## Development
-The development plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), the issue assignments in [`docs/ISSUE-PLAN.md`](docs/ISSUE-PLAN.md). The [live demo](https://sturmi77.github.io/heatpump-hydraulic-card/demo/) (`demo/index.html`, installations in `demo/setups.js`) runs the card without Home Assistant.
-
-Use Node.js 22 or newer; `npm run dev` serves the demo at <http://127.0.0.1:4173/demo/>:
-```bash
-npm ci
-npm run browsers:install
-npm run dev
-```
-
-`npm run check` runs the syntax and release-contract checks and the self-test and topology test in Chromium and Firefox. Setup, tests and how to add a preset are in [`CONTRIBUTING.md`](CONTRIBUTING.md#adding-a-preset).
+The development plan is in [docs/ROADMAP.md](docs/ROADMAP.md). With Node.js 22 or newer, `npm ci`, `npm run browsers:install` and `npm run dev` serve the [demo](https://sturmi77.github.io/heatpump-hydraulic-card/demo/) at <http://127.0.0.1:4173/demo/>; `npm run check` runs all tests. Setup, tests and how to add a preset: [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-preset).
 
 ## Deutsch (Kurzfassung)
 
-Animiertes Hydraulikschema für Wärmepumpen mit Luft, Erdreich (Sole) oder Grundwasser als Quelle: Strom aus PV, Akku und Netz → Wärmepumpe → Umschaltventil → Warmwasser oder Puffer → bis zu sechs Heizkreise. Dazu Kacheln mit über 40 Kennzahlen je Zeitraum, Kosten, Zeitleiste mit Laufdetails, Schnellbedienung, Kombispeicher und Frischwasserstation, Heizkessel als zweiter Wärmeerzeuger, Mischer, Raumübersicht aller Heizkreise und ein Wanddisplay-Layout. Sprachen: Deutsch, Englisch, Niederländisch, Polnisch, Slowakisch, Tschechisch, Litauisch und Türkisch.
+Animiertes Hydraulikschema für Wärmepumpen mit Luft, Erdreich (Sole) oder Grundwasser als Quelle: Strom aus PV, Akku und Netz → Wärmepumpe → Umschaltventil → Warmwasser oder Puffer → bis zu sechs Heizkreise. Dazu Kacheln mit über 40 Kennzahlen je Zeitraum, Kosten, Zeitleiste mit Laufdetails, Schnellbedienung, Kombispeicher und Frischwasserstation, Heizkessel als zweiter Wärmeerzeuger, Mischer, Raumübersicht aller Heizkreise und ein Wanddisplay-Layout. Sprachen: Deutsch, Englisch, Niederländisch, Polnisch, Slowakisch, Tschechisch, Litauisch, Türkisch und Slowenisch.
 
 Voreinstellungen gibt es für Lambda, Viessmann (ViCare, Open3E), Vaillant und verwandte Marken (myPyllant, ebusd), Bosch/Buderus und verwandte Marken (EMS-ESP, Home Comfort), Panasonic (HeishaMon), Samsung (ESPHome, EHS Sentinel), Daikin (ESPAltherma), NIBE, Wolf, Kronoterm, Luxtronik-Regler, Stiebel Eltron und Tecalor (ISG, THZ) sowie Aira; welche auf echten Anlagen bestätigt sind, zeigt die Liste [Supported heat pumps](#supported-heat-pumps). Andere Wärmepumpen über den Zuordnungsassistenten im Editor oder `entities` und `mode_map`.
 
-**Erste Schritte:** über HACS **Heat Pump Hydraulic Card** herunterladen und den Browser neu laden; im Dashboard *Karte hinzufügen* → **Heat Pump Hydraulic Card**. Die Karte sucht eine unterstützte Integration und trägt die Voreinstellung ein. Was der Editor meldet (*Diese Felder prüfen*, *Fehlt in der Karte*) beheben; stimmt etwas nicht, das Symptom unter [Troubleshooting](#troubleshooting) suchen oder den Diagnosebericht im [Preset-Formular](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml) posten. Ausprobieren ohne Installation: [Live-Demo](https://sturmi77.github.io/heatpump-hydraulic-card/demo/).
+**Erste Schritte:** über HACS **Heat Pump Hydraulic Card** herunterladen und den Browser neu laden; im Dashboard *Karte hinzufügen* → **Heat Pump Hydraulic Card**. Die Karte sucht eine unterstützte Integration und trägt die Voreinstellung ein. Was der Editor meldet (*Diese Felder prüfen*, *Fehlt in der Karte*) beheben; stimmt etwas nicht, das Symptom unter [Troubleshooting](docs/FAQ.md#troubleshooting) suchen oder den Diagnosebericht im [Preset-Formular](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=preset_feedback.yml) posten. Ausprobieren ohne Installation: [Live-Demo](https://sturmi77.github.io/heatpump-hydraulic-card/demo/).
 
 ## License
 MIT © 2026 Sturmi77
