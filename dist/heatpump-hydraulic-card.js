@@ -8600,16 +8600,21 @@ class HeatpumpFlowCard extends HTMLElement {
     const memo = `${Math.floor(now / 60000)}|${hours}`;
     if (this._lastRunMemo?.hist === hist && this._lastRunMemo.key === memo) return this._lastRunMemo.run;
     const segs = this._timelineSegments(hist, ids, start, now);
-    const noData = (s) => ['unknown', 'unavailable'].includes(String(s ?? '').trim().toLowerCase());
-    // Times at which data end or begin again: of the compressor (short gaps inside a run are bridged there) and of the mode.
-    const signal = this._runSignalSeries(hist, ids);
-    const list = this._bridgeDataGaps(signal.length ? signal : (ids.cycle || ids.comp) ? hist[ids.cycle || ids.comp] || [] : []);
-    const edges = new Set([...list.flatMap((e, n) => (noData(e.s) ? [e.t, list[n + 1]?.t] : [])), ...segs.flatMap((s) => (s.kind === 'gap' ? [s.from, s.to] : []))]);
+    const edges = this._runDataEdges(hist, ids, segs);
     const run = this._timelineRuns(hist, ids, segs, start, now).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing
       && r.to - r.from >= HFC_RUN_SIGNAL.min * 60000 && !edges.has(r.from) && !edges.has(r.to)
       && !(r.after === 'dhw' && r.to - r.from < HFC_RUNS.dhwTail * 60000)).pop() || null;
     this._lastRunMemo = { hist, key: memo, run };
     return run;
+  }
+
+  // Times at which data end or begin again: of the compressor (short gaps inside a run are bridged there) and of the mode. A run
+  // that begins or ends at one of them has unknown bounds.
+  _runDataEdges(hist, ids, segs) {
+    const noData = (s) => ['unknown', 'unavailable'].includes(String(s ?? '').trim().toLowerCase());
+    const signal = this._runSignalSeries(hist, ids);
+    const list = this._bridgeDataGaps(signal.length ? signal : (ids.cycle || ids.comp) ? hist[ids.cycle || ids.comp] || [] : []);
+    return new Set([...list.flatMap((e, n) => (noData(e.s) ? [e.t, list[n + 1]?.t] : [])), ...segs.flatMap((s) => (s.kind === 'gap' ? [s.from, s.to] : []))]);
   }
 
   // "2 h 05 min · 1.40 → 5.80 kWh · COP 4.1": electricity → heat, as the heat pump block shows power → heat; a value without data is
@@ -8662,7 +8667,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const panel = run && this._layout !== 'wall';
     const rows = panel ? this._runValues(run) : [];
     // The comparison of heating runs (#482) opens with the button of the panel and stays open from run to run until the panel closes.
-    const cmp = panel && run.kind === 'heat' ? (this._tlCmp ? this._runCompare(run, runs) : '') : undefined;
+    const cmp = panel && run.kind === 'heat' ? (this._tlCmp ? this._runCompare(run, runs, this._runDataEdges(hist, ids, segs)) : '') : undefined;
     // To the minute: the first period starts at the window start and the last ends at now, both of which move with every update.
     // Keyed to the millisecond, the timeline was drawn again on every update of Home Assistant (forum, 24 November).
     const minute = Math.floor(now / 60000);
@@ -8955,10 +8960,12 @@ class HeatpumpFlowCard extends HTMLElement {
   // are the same in every column. A run that still goes on or began before the window has an open length (≥); a heating period
   // after a hot-water charge of the same compressor run has no pause of its own, since a change of mode is no start. A value without
   // data is "–" (also while a run's history loads). Returns the HTML of the table and its notes.
-  _runCompare(run, runs) {
+  _runCompare(run, runs, edges = new Set()) {
     const i = this._i;
     const minMs = HFC_RUN_SIGNAL.min * 60000;
-    const earlier = runs.filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing && r.to <= run.from && r.to - r.from >= minMs).slice(-2).reverse();
+    // As for the last run: an earlier run whose start or end lies at missing data has a length that is not known.
+    const earlier = runs.filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing && r.to <= run.from && r.to - r.from >= minMs
+      && !edges.has(r.from) && !edges.has(r.to)).slice(-2).reverse();
     if (!earlier.length) return `<p class="tl-cmp-none">${this._esc(i.run_cmp_none)}</p>`;
     const cols = [run, ...earlier];
     const figs = cols.map((r) => this._runFigures(r) || {});
@@ -9020,8 +9027,11 @@ class HeatpumpFlowCard extends HTMLElement {
       if (m) { this._tlMarkSel = this._tlMarkSel === m.dataset.mseg ? null : m.dataset.mseg; this._tlSel = null; this._tlRun = null; redraw(false); }
     });
     box.addEventListener('keydown', (ev) => {
+      // Esc closes the run panel from the bar and from its buttons (the Compare button keeps the focus after a press).
+      if (ev.key === 'Escape' && (this._tlRun !== null && this._tlRun !== undefined) && (ev.target.id === 'tl-bar' || ev.target.closest?.('#tl-run-cmp, #tl-run-x'))) {
+        ev.preventDefault(); this._tlRun = null; this._tlCmp = false; redraw(true); return;
+      }
       if (ev.target.id !== 'tl-bar' || !this._tl) return;
-      if (ev.key === 'Escape' && (this._tlRun !== null && this._tlRun !== undefined)) { ev.preventDefault(); this._tlRun = null; this._tlCmp = false; redraw(true); return; }
       // The keys step through the runs and, in time order between them, the periods no run covers (standby, a lock, a gap), so
       // the keyboard reaches every period a tap reaches.
       const runs = this._tl.runs || [];

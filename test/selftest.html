@@ -5098,8 +5098,17 @@
       k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
       const cells = (row) => [...(q('#tl-cmp tbody')?.rows[row]?.cells || [])].slice(1).map((x) => x.textContent);
       const heads = [...k.shadowRoot.querySelectorAll('#tl-cmp thead th')].slice(1).map((x) => x.textContent);
-      check(q('#tl-run-cmp').getAttribute('aria-pressed') === 'true' && heads.length === 3 && /^\d\d:\d\d$/.test(heads[0]) && q('#tl-cmp thead th.sel') === k.shadowRoot.querySelectorAll('#tl-cmp thead th')[1],
-        `#482: two taps open the comparison, the selected run first (${heads.join(' | ')})`);
+      // The header is the start time, with the weekday for a run that began on another day; derived here from the run, so the
+      // check does not depend on the time of day the test runs at.
+      let tz; try { tz = k._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
+      const dayOf = (t) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz }).format(t);
+      const headOf = (r) => `${dayOf(r.from) === dayOf(Date.now()) ? '' : `${new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: tz }).format(r.from)} `}${k._timelineTime(r.from)}`;
+      const cols = [last, heatRuns[1], heatRuns[0]];
+      check(q('#tl-run-cmp').getAttribute('aria-pressed') === 'true' && heads.length === 3 && heads.every((t, n) => t === headOf(cols[n]))
+        && q('#tl-cmp thead th.sel') === k.shadowRoot.querySelectorAll('#tl-cmp thead th')[1],
+        `#482: two taps open the comparison, the selected run first (${heads.join(' | ')} / expected ${cols.map(headOf).join(' | ')})`);
+      check(/^\w{3} \d\d:\d\d$/.test(headOf({ from: Date.now() - 36 * 3600000 })) && /^\d\d:\d\d$/.test(headOf({ from: Date.now() })),
+        '#482: a run of an earlier day is headed with its weekday');
       const dur = cells(0); const pause = cells(1); const out = cells(2); const flow = cells(3); const thaw = cells(4);
       check(dur[0] === '24 min' && dur[1] === '30 min' && /^6 h/.test(dur[2]), `#482: durations of the three runs (${dur.join(' | ')})`);
       check(/^3 h 30/.test(pause[0]) && /^5 h/.test(pause[1]) && pause[2] === '–', `#482: pauses before; the first run of the window has an unknown pause (${pause.join(' | ')})`);
@@ -5115,6 +5124,12 @@
       q('#tl-run-x').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
       k._selectRun(k._runId(last)); await wait(20);
       check(q('#tl-run-cmp')?.getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: closing the panel closes the comparison');
+      // Esc right after pressing Compare: the button keeps the focus, and Esc closes the panel and the comparison from there.
+      q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(40);
+      const focused = k.shadowRoot.activeElement?.id;
+      q('#tl-run-cmp').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true })); await wait(40);
+      check(focused === 'tl-run-cmp' && k._tlRun === null && k._tlCmp === false && !q('#tl-run') && !q('#tl-cmp'),
+        `#482: Esc on the focused Compare button closes the panel and the comparison (focus ${focused}, run ${k._tlRun})`);
       k.remove();
     }
     {
@@ -5145,6 +5160,29 @@
       // A cascade compares the runs of the whole installation, and says so.
       k._units = () => [{}, {}];
       check(/Runs of the whole cascade/.test(k._runCompare(ongoing, runs)), '#482: a cascade notes that the runs are those of the whole installation');
+      k.remove();
+    }
+    {
+      // #482: an earlier run that ends where the compressor becomes unavailable has an unknown length and is no column, as for the
+      // last heating run. Runs: 12–10 h ago (then no data for 2 h), 6–5 h ago, and one that runs since 2 h.
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(30, 'idle'), lu(12, 'heating'), lu(8, 'idle'), lu(6, 'heating'), lu(5, 'idle'), lu(2, 'heating')],
+        'sensor.c': [lu(30, 'off'), lu(12, 'on'), lu(10, 'unavailable'), lu(8, 'off'), lu(6, 'on'), lu(5, 'off'), lu(2, 'on')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'on' })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      const k = mount({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c' }, mode_map: { heating: 'heating', idle: 'idle' } }, h); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const runs = k._tl?.runs || [];
+      const ongoing = runs.find((r) => r.ongoing);
+      const cut = runs.find((r) => r.kind === 'heat' && Math.abs(r.to - (now - 10 * H)) < 60000);
+      k._selectRun(k._runId(ongoing)); k._tlCmp = true; k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline(); await wait(60);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const dur = [...(q('#tl-cmp tbody')?.rows[0]?.cells || [])].slice(1).map((x) => x.textContent);
+      check(!!cut && !cut.partial && dur.length === 2 && dur[1] === '1 h 00 min',
+        `#482: a run that ends at missing data is no column (${dur.join(' | ')}; cut run found: ${!!cut})`);
       k.remove();
     }
     // The wall display, which nobody taps, keeps the one-line detail; the arrow keys step through runs there as well.
