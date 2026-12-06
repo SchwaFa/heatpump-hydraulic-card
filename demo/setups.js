@@ -1154,4 +1154,36 @@ setups.push({
   config: { preset: 'nibe', title: 'NIBE F470', hc_type: 'underfloor', power_sources: 'manual' },
 });
 
+// Comparison of heating runs (#482): a long run in the night with one defrost, then two short runs in the morning. Tap a run in the
+// timeline, then "Compare". The history is the setup's own; the drawing follows the scenarios as in the other demos.
+const runCompareStates = (s) => ({
+  'sensor.rc_mode': { heat: 'Heating', dhw: 'Hot water', defrost: 'Defrost', idle: 'Standby' }[s],
+  'binary_sensor.rc_compressor': s === 'idle' ? 'off' : 'on', 'binary_sensor.rc_defrost': s === 'defrost' ? 'on' : 'off',
+  'sensor.rc_flow': [{ heat: '35.5', dhw: '50', defrost: '24', idle: '29' }[s], '°C'],
+  'sensor.rc_return': [{ heat: '31', dhw: '45', defrost: '27', idle: '28.5' }[s], '°C'],
+  'sensor.rc_power': [{ heat: '1450', dhw: '2000', defrost: '900', idle: '0' }[s], 'W'],
+  'sensor.rc_outdoor': ['3.5', '°C'], 'sensor.rc_dhw': ['48', '°C'],
+});
+setups.push({
+  name: 'Heating runs compared', sub: 'manual mapping: a long run and two short runs in the timeline; select a run and compare it (#482)',
+  states: runCompareStates,
+  history: {
+    'sensor.rc_mode': [[24, 'Standby'], [21, 'Heating'], [17, 'Defrost'], [16.9, 'Heating'], [15, 'Standby'], [10, 'Heating'], [9.5, 'Standby'], [6, 'Heating'], [5.6, 'Standby']],
+    'binary_sensor.rc_compressor': [[24, 'off'], [21, 'on'], [15, 'off'], [10, 'on'], [9.5, 'off'], [6, 'on'], [5.6, 'off']],
+    'binary_sensor.rc_defrost': [[24, 'off'], [17, 'on'], [16.9, 'off']],
+    'sensor.rc_flow': [[24, '29'], [21, '34.5'], [17, '24'], [16.9, '34.5'], [15, '30'], [10, '38'], [9.5, '30'], [6, '39.5'], [5.6, '30']],
+    'sensor.rc_return': [[24, '28.5'], [21, '30.5'], [17, '27'], [16.9, '30.5'], [15, '29'], [10, '33'], [9.5, '29.5'], [6, '34'], [5.6, '29.5']],
+    'sensor.rc_power': [[24, '0'], [21, '1250'], [17, '900'], [16.9, '1250'], [15, '0'], [10, '1900'], [9.5, '0'], [6, '2150'], [5.6, '0']],
+    'sensor.rc_outdoor': [[24, '6'], [21, '4.5'], [18, '3'], [15, '5'], [10, '1.5'], [8, '0.5'], [6, '-0.5']],
+  },
+  config: {
+    title: 'Heating runs', timeline: true,
+    entities: {
+      mode: 'sensor.rc_mode', compressor: 'binary_sensor.rc_compressor', defrost: 'binary_sensor.rc_defrost', flow: 'sensor.rc_flow',
+      return: 'sensor.rc_return', power: 'sensor.rc_power', outdoor: 'sensor.rc_outdoor', dhw_top: 'sensor.rc_dhw',
+    },
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Defrost: 'defrost', Standby: 'idle' },
+  },
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];

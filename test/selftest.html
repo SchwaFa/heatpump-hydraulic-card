@@ -5083,6 +5083,70 @@
       check(runsIn.length === 2 && k._tlRun === k._runId(target), `a tap selects the run at the tapped time, not the first run of the period (${runsIn.length} runs)`);
       k.remove();
     }
+    {
+      // #482: compare a heating run with up to two earlier complete heating runs. Demo "Heating runs compared": a long run with a
+      // defrost (21–15 h ago), then two short runs (10–9.5 h and 6–5.6 h ago).
+      const setup = setups.find((x) => x.name === 'Heating runs compared');
+      const k = mount(setup.config, hassOf(toStates(setup.states('idle')), {}, undefined, setup)); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const heatRuns = (k._tl?.runs || []).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing);
+      check(heatRuns.length === 3, `#482 demo: three complete heating runs (${heatRuns.map((r) => k._timelineDuration(r.to - r.from)).join(', ')})`);
+      const last = heatRuns[heatRuns.length - 1];
+      k._selectRun(k._runId(last)); await wait(40);
+      check(!!q('#tl-run-cmp') && q('#tl-run-cmp').getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: the heating run panel has a closed Compare button');
+      q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(80);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const cells = (row) => [...(q('#tl-cmp tbody')?.rows[row]?.cells || [])].slice(1).map((x) => x.textContent);
+      const heads = [...k.shadowRoot.querySelectorAll('#tl-cmp thead th')].slice(1).map((x) => x.textContent);
+      check(q('#tl-run-cmp').getAttribute('aria-pressed') === 'true' && heads.length === 3 && /^\d\d:\d\d$/.test(heads[0]) && q('#tl-cmp thead th.sel') === k.shadowRoot.querySelectorAll('#tl-cmp thead th')[1],
+        `#482: two taps open the comparison, the selected run first (${heads.join(' | ')})`);
+      const dur = cells(0); const pause = cells(1); const out = cells(2); const flow = cells(3); const thaw = cells(4);
+      check(dur[0] === '24 min' && dur[1] === '30 min' && /^6 h/.test(dur[2]), `#482: durations of the three runs (${dur.join(' | ')})`);
+      check(/^3 h 30/.test(pause[0]) && /^5 h/.test(pause[1]) && pause[2] === '–', `#482: pauses before; the first run of the window has an unknown pause (${pause.join(' | ')})`);
+      check(/0\.5 °C/.test(out[0]) && /°C/.test(flow[2]) && thaw[2] === '1' && thaw[0] === '0', `#482: outdoor and flow means, defrosts per run (${out.join(' | ')} / ${thaw.join(' | ')})`);
+      // On a phone the comparison fits without horizontal scrolling.
+      k.style.display = 'block'; k.style.width = '375px'; await wait(20);
+      const box = q('#tl-cmp');
+      check(box.scrollWidth <= box.clientWidth + 1 && q('#tl-cmp table').getBoundingClientRect().width <= box.getBoundingClientRect().width + 1,
+        `#482: the comparison fits a 375 px card (${box.scrollWidth} / ${box.clientWidth})`);
+      // The comparison stays open from run to run; the first run of the window has no earlier one.
+      k._selectRun(k._runId(heatRuns[0])); await wait(40);
+      check(/No earlier complete heating run/.test(q('#tl-cmp')?.textContent || ''), `#482: without an earlier run the comparison says so (${q('#tl-cmp')?.textContent})`);
+      q('#tl-run-x').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      k._selectRun(k._runId(last)); await wait(20);
+      check(q('#tl-run-cmp')?.getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: closing the panel closes the comparison');
+      k.remove();
+    }
+    {
+      // #482: a run cut by the window is no column, a run that still goes on has an open length, a heating period after a hot-water
+      // charge of the same compressor run has no pause of its own (a change of mode is no start), and a hot-water run has no comparison.
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(30, 'heating'), lu(20, 'idle'), lu(8, 'dhw'), lu(7, 'heating'), lu(6, 'idle'), lu(3, 'heating')],
+        'sensor.c': [lu(30, 'on'), lu(20, 'off'), lu(8, 'on'), lu(6, 'off'), lu(3, 'on')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'on' })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      const k = mount({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c' }, mode_map: { heating: 'heating', dhw: 'dhw', idle: 'idle' } }, h); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const runs = k._tl?.runs || [];
+      const ongoing = runs.find((r) => r.ongoing);
+      k._selectRun(k._runId(ongoing)); k._tlCmp = true; k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline(); await wait(60);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const row = (n) => [...(q('#tl-cmp tbody')?.rows[n]?.cells || [])].slice(1).map((x) => x.textContent);
+      const notes = [...k.shadowRoot.querySelectorAll('#tl-cmp .tl-cmp-note')].map((x) => x.textContent);
+      check(row(0).length === 2 && /^≥ /.test(row(0)[0]) && notes.includes('≥ still running'),
+        `#482: the running run has an open length, the run cut by the window is no column (${row(0).join(' | ')} / ${notes.join(', ')})`);
+      check(row(1)[1] === 'after Hot water' && row(1)[0] !== '–', `#482: the heating period after a charge shows no pause of its own (${row(1).join(' | ')})`);
+      const charge = runs.find((r) => r.kind === 'dhw');
+      k._selectRun(k._runId(charge)); await wait(20);
+      check(!!q('#tl-run') && !q('#tl-run-cmp') && !q('#tl-cmp'), '#482: a hot-water run has no comparison');
+      // A cascade compares the runs of the whole installation, and says so.
+      k._units = () => [{}, {}];
+      check(/Runs of the whole cascade/.test(k._runCompare(ongoing, runs)), '#482: a cascade notes that the runs are those of the whole installation');
+      k.remove();
+    }
     // The wall display, which nobody taps, keeps the one-line detail; the arrow keys step through runs there as well.
     c = await tl(s, { layout: 'wall' });
     c.shadowRoot.querySelector('#timeline .seg.k-heat').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
