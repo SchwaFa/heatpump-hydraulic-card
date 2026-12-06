@@ -3791,12 +3791,19 @@
     // the heating zone; a separate hot-water tank keeps its large top value.
     {
       const cs = setups.find((x) => x.name === 'Combined storage');
-      const sizes = async (config) => {
-        const c = mount(config, hassOf(toStates(cs.states('heat')))); await wait(20);
+      const sizes = async (config, width) => {
+        const c = mount(config, hassOf(toStates(cs.states('heat'))));
+        if (width) { c.style.display = 'block'; c.style.width = `${width}px`; }
+        await wait(20);
         const out = ['t-dhw-top', 't-dhw-middle', 't-dhw-bottom', 't-buf-top', 't-buf-bottom'].map((id) => getComputedStyle(q(c, id)).fontSize); c.remove(); return out;
       };
       const equal = await sizes({ ...cs.config, buffer_values: 'equal' });
       check(new Set(equal).size === 1, `combined storage with equal buffer values: every reading of the tank in one size (${equal.join(', ')})`);
+      // On a phone, narrow_values enlarges the middle and bottom readings; equal sizes still win there.
+      const phone = await sizes({ ...cs.config, buffer_values: 'equal', narrow_values: true }, 375);
+      const phonePlain = await sizes({ ...cs.config, narrow_values: true }, 375);
+      check(new Set(phone).size === 1 && phone[0] !== equal[0] && phonePlain[1] !== phone[1],
+        `combined storage with equal buffer values and narrow_values at 375 px: one size (${phone.join(', ')}; without equal: ${phonePlain.join(', ')})`);
       const plain = await sizes(cs.config);
       check(plain[0] !== plain[1] && plain[1] === plain[2], `combined storage by default: the hot-water top stays larger (${plain.join(', ')})`);
       const separate = await sizes({ ...cs.config, storage: 'separate', buffer_values: 'equal' });
