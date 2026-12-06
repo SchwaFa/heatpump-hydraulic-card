@@ -21,6 +21,7 @@ What you get:
 - flow rate PC0 (`pc0flow` / `boiler_flow_pc0`)
 - air inlet (TL2), or brine inlet and outlet for ground source heat pumps (`source_type: brine`)
 - auxiliary heater status as the backup heater: the sensor reports what the heater does (heating, hot water, defrost …, in the EMS-ESP language), and every state but off lights it, also when it covers a defrost (#224)
+- condensate tray heater EA0 (`hpea0`, long name `condensate_reservoir_heating_ea0`) as `tray_heater`, drawn as a line along the bottom edge of the heat pump block that glows while the heater is on, and the drain pan temperature TA4 (`hpta4`, long name `drain_pan_temp_ta4`) as `tray_temp` in the details. Ids from `boiler.cpp` and `locale_translations.h` (EMS-ESP dev); `binary_sensor.boiler_hpea0` and `sensor.boiler_hpta4` confirmed by two Buderus/Bosch owners (discussion #423)
 - outdoor temperature
 - DHW temperature, target and circulation
 - circuit 1 flow: the mixer module flow, or with TC1 the boiler's current flow temperature (T0, flow to the heating side)

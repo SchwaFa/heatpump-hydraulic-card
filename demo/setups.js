@@ -120,6 +120,9 @@ const emsStates = (s) => ({
   'sensor.ems_esp_boiler_outdoortemp': ['2.8', '°C'], 'sensor.ems_esp_boiler_dhw_curtemp': ['47.5', '°C'], 'sensor.ems_esp_boiler_dhw_seltemp': ['52', '°C'],
   'sensor.ems_esp_thermostat_hc1_currtemp': ['21.4', '°C'], 'sensor.ems_esp_thermostat_hc1_seltemp': ['21.5', '°C'],
   'sensor.ems_esp_mixer_hc1_flowtemphc': ['34.0', '°C'],
+  // Condensate tray heater (EA0) while defrosting, drain pan temperature (TA4).
+  'binary_sensor.ems_esp_boiler_hpea0': s === 'defrost' ? 'on' : 'off',
+  'sensor.ems_esp_boiler_hpta4': [{ heat: '1.8', dhw: '1.6', defrost: '4.5', idle: '2.1' }[s], '°C'],
   // Totals only; today and month come from the simulated long-term statistics (emsStatistics).
   'sensor.ems_esp_boiler_nrgconscompheating': { state: '4210.5', attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } },
   'sensor.ems_esp_boiler_nrgsuppheating': { state: '17890.2', attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } },

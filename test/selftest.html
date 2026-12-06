@@ -8520,6 +8520,53 @@
     check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
   }
 
+  // 37. Discussion #423: the condensate tray heater of an air outdoor unit (EMS-ESP EA0) is a line along the bottom edge of the heat
+  // pump block that glows while the heater is on; the tray temperature (TA4) stands in the details. A brine or exhaust-air unit has no tray to draw.
+  {
+    const ems = setups.find((s) => s.name === 'Buderus / Bosch'); const ground = setups.find((s) => s.name === 'Ground source heat pump');
+    const draw = async (setup, scenario, extra = {}, width = '') => {
+      const card = mount({ ...setup.config, ...extra }, hassOf(toStates(setup.states(scenario)), setup.registry)); if (width) { card.style.display = 'block'; card.style.width = width; }
+      await wait(40); return card;
+    };
+    let card = await draw(ems, 'heat');
+    const tray = () => card.shadowRoot.getElementById('heater-tray');
+    check(card._e.tray_heater === 'binary_sensor.ems_esp_boiler_hpea0' && card._e.tray_temp === 'sensor.ems_esp_boiler_hpta4',
+      `the EMS-ESP preset maps EA0 and TA4 (${card._e.tray_heater}, ${card._e.tray_temp})`);
+    check(!!tray() && !tray().classList.contains('on') && tray().dataset.entity === 'binary_sensor.ems_esp_boiler_hpea0', 'heating: the tray is drawn, its heater off');
+    const op = card._drawerRows().find(([title]) => title === 'Operation')?.[1] || [];
+    const row = op.find(([id]) => id === 'tray_temp');
+    check(row?.[1] === 'Condensate tray temperature' && row[3]() === '1.8 °C' && op[op.length - 1] === row, `the tray temperature closes the operation values (${row?.[1]}: ${row?.[3]()})`);
+    card.remove();
+    card = await draw(ems, 'defrost');
+    // A filter region taken from the bounding box of a straight line has no height and hid the glowing line: no filter on the tray.
+    const el = tray()?.querySelector('.heater-el');
+    check(tray()?.classList.contains('on') && getComputedStyle(el).filter === 'none' && parseFloat(getComputedStyle(el).strokeWidth) > 3.5,
+      `defrost: the tray heater glows by its width, without a filter (${el && getComputedStyle(el).filter}, ${el && getComputedStyle(el).strokeWidth})`);
+    card.remove();
+    // On the bottom edge of the block, clear of the air inlet line, also with the larger type of a narrow card.
+    for (const width of ['', '375px']) {
+      card = await draw(ems, 'heat', {}, width);
+      const box = card.shadowRoot.getElementById('hp-box').getBBox(); const pan = tray().getBBox(); const inlet = card.shadowRoot.getElementById('t-src-in').getBBox();
+      check(Math.abs(pan.y - (box.y + box.height)) < 0.5 && pan.y + 2 < inlet.y && pan.x > box.x + 20 && pan.x + pan.width < box.x + box.width - 20,
+        `${width || 'default width'}: the tray heater runs along the bottom edge of the block, clear of its corners and the air inlet (tray ${pan.y.toFixed(1)}–${(pan.y + pan.height).toFixed(1)}, block ends ${box.y + box.height}, inlet from ${inlet.y.toFixed(1)})`);
+      card.remove();
+    }
+    // A unit without air as the source has no tray, even with the key set; without the key nothing is drawn either.
+    card = await draw(ground, 'heat', { entities: { tray_heater: 'binary_sensor.boiler_auxheaterstatus' } });
+    check(card._sourceType === 'brine' && !tray(), 'brine: no tray');
+    card.remove();
+    card = await draw(ems, 'heat', { entities: { tray_heater: null } });
+    check(!tray(), 'tray_heater: null removes the tray');
+    card.remove();
+    // Long names (EMS-ESP "long names" entity format), from locale_translations.h.
+    const long = toStates({ 'sensor.boiler_compressor_activity': 'heating', 'binary_sensor.boiler_condensate_reservoir_heating_ea0': 'on',
+      'sensor.boiler_drain_pan_temp_ta4': ['3.0', '°C'], 'sensor.boiler_heat_carrier_forward_tc1': ['35', '°C'] });
+    card = mount({ preset: 'emsesp' }, hassOf(long, Object.fromEntries(Object.keys(long).map((id) => [id, { platform: 'mqtt' }])))); await wait(40);
+    check(card._e.tray_heater === 'binary_sensor.boiler_condensate_reservoir_heating_ea0' && card._e.tray_temp === 'sensor.boiler_drain_pan_temp_ta4' && tray()?.classList.contains('on'),
+      `long names: EA0 and TA4 are found (${card._e.tray_heater}, ${card._e.tray_temp})`);
+    card.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
