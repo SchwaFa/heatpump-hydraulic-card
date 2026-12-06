@@ -27,7 +27,7 @@ What you get:
 - system pressure, solar collector and solar pump
 - SG Ready from the hydraulic station (`sg_ready_status`, integration 1.4.1 or newer): `pv_boost` is boost, `evu_lock` and `evu_lock_pv_boost` are blocked
 - compressor hours and starts, hot-water hours and starts of the backup heater
-- lifetime totals: electricity of outdoor unit and hydraulic station (`energy_total`), heat of heating and hot water (`heat_total`, the sum of both thermal counters)
+- lifetime total of the electricity of outdoor unit and hydraulic station (`energy_total`)
 - tiles: electricity in total and per use, heat per use, the integration's lifetime COP for heating and hot water, compressor starts and hours
 - refrigerant circuit: evaporation and condensation, suction gas and hot gas, high pressure, expansion valve position, superheat and subcooling
 - the current error of the outdoor unit, the hydraulic station, the controller and the VR 70 (each reads `OK` without one) and the integration's fault sensor as the error chip
@@ -38,5 +38,7 @@ What you get:
 - **Buffer and lower tank sensor:** the VR 70 sensors S1 to S6 sit where the installer wired them. Map the one in your buffer as `buffer_top` and the one at the tank bottom as `dhw_bottom`.
 - **Circuit return:** the controller reports no measured return per circuit.
 - **Today's energy and starts:** the integration has lifetime counters only. The tiles take today, month and year from the long-term statistics of the totals; a utility meter of your own can be mapped as `energy_today` or `starts_today`.
-- **Environmental yield:** exists per use and as the controller's total, but `heat_total` already covers the total COP.
+- **Heat total and total COP:** the integration counts heat per use only (`energy_thermal_hc`, `energy_thermal_hwc`), and `heat_total` and the heat tile read one counter each. They show as the tiles heat heating and heat hot water, with the integration's COP per use. A template sensor of your own that adds both counters (state class `total_increasing`) can be mapped as `heat_total`.
+- **Environmental yield:** exists per use (`energy_env_yield_hc`, `energy_env_yield_hwc`) and as the controller's total (`bass3_yield_total`); not mapped, since its relation to the electricity counter of both units is not documented.
+- **Mode fallback:** while the outdoor unit's status code is unavailable, the controller's coarse operating state is the mode; the card resolves again when the status code drops out or comes back.
 - **Further circuits:** the integration reports heating circuit 1 and zone 1 only.

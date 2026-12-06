@@ -1739,8 +1739,8 @@
     `aroTHERM: tank, target, mode and circulation calendar; circuit 1 and zone 1 from the controller (${e.dhw_target} / ${e.hc_flow})`);
     // rmalbrecht had mapped the temperature after the expansion valve as eev; the valve position is the integration's eev_position_abs.
     check(e.eev === `sensor.${ou}_eev_position` && e.superheat === `sensor.${ou}_sauggas_uberhitzung` && e.energy_total === `sensor.${ou}_gesamter_stromverbrauch_system`
-      && JSON.stringify(r.sums.heat_total) === JSON.stringify([`sensor.${ou}_thermische_energie_heizen`, `sensor.${ou}_thermische_energie_warmwasser`]),
-    `aroTHERM: valve position as eev, electricity total, heat total as the sum of heating and hot water (${e.eev} / ${JSON.stringify(r.sums.heat_total)})`);
+      && !e.heat_total && !r.sums.heat_total,
+    `aroTHERM: valve position as eev, electricity total; no heat total, since the integration counts heat per use only (${e.eev} / ${e.heat_total})`);
     check(r.presetErrors.length === 5 && r.presetErrors[0] === `sensor.${ou}_aktive_fehlerdiagnose` && r.presetErrors.includes(`binary_sensor.${ctl}_aktiver_fehler`),
       `aroTHERM: the current errors of all units and the fault sensor are the error entities (${r.presetErrors.join(', ')})`);
     const findings = C._checks({ preset: 'arotherm_ebusd' }, hass(), r).map((f) => `${f.key}:${f.code}`);
@@ -1750,20 +1750,34 @@
     check(F.running && F.hp === 'heating' && card._w('power') === 861 && card._level('heater') === 0 && !card.shadowRoot.getElementById('chip-err')?.classList.contains('on'),
       `aroTHERM: heating, 861 W of both units, the station's standby is no heater, OK is no error (${F.hp} / ${card._w('power')} W / heater ${card._level('heater')})`);
     check(card._tileMap.cop_heating?.total === `sensor.${ou}_historischer_heiz_cop` && card._tileMap.energy?.total === `sensor.${ou}_gesamter_stromverbrauch_system`
-      && card._tileMap.heat_dhw?.total === `sensor.${ou}_thermische_energie_warmwasser`,
-    `aroTHERM: tiles from the lifetime counters and COPs (${JSON.stringify(card._tileMap.cop_heating)})`);
+      && card._tileMap.heat_dhw?.total === `sensor.${ou}_thermische_energie_warmwasser`
+      && card._tileMap.heat_heating?.total === `sensor.${ou}_thermische_energie_heizen` && !card._tileMap.heat,
+    `aroTHERM: tiles from the lifetime counters and COPs; heat per use, no combined heat tile from one counter (${JSON.stringify(card._tileMap.cop_heating)} / ${JSON.stringify(card._tileMap.heat)})`);
+    // The details have no total COP from the heating counter alone (it would leave out the hot water).
+    check(!card._drawerRows().flatMap(([, rows]) => rows).some((x) => x && ['heat_total', 'cop_total'].includes(x[0])),
+      'aroTHERM: no heat total and no total COP in the details');
     for (const [raw, want] of [['hwc_compressor_active', 'dhw'], ['deicing_active', 'defrost'], ['heat_compressor_blocked', 'blocked'], ['cool_compressor_active', 'cooling']]) {
       set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, raw);
       card.hass = hass(); await wait(5);
       check(card._flowModel().hp === want, `aroTHERM: status code ${raw} is ${want} (${card._flowModel().hp})`);
     }
-    // Without the outdoor unit's status code the controller's operating state stands in.
+    // Without the outdoor unit's status code the controller's operating state stands in, also when the code drops out on a
+    // running card; once the code is back, it is the mode again (the preset resolves again, at most once a minute).
     set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'unavailable');
     set(`sensor.${ctl}_system_betriebszustand`, 'dhw');
+    card._checkedAt = 0; card.hass = hass(); await wait(20);
+    check(card._e.mode === `sensor.${ctl}_system_betriebszustand` && card._flowModel().hp === 'dhw',
+      `aroTHERM: the controller's operating state is the fallback mode on a running card (${card._e.mode} / ${card._flowModel().hp})`);
     const fb = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
     check(fb._e.mode === `sensor.${ctl}_system_betriebszustand` && fb._flowModel().hp === 'dhw',
-      `aroTHERM: the controller's operating state is the fallback mode (${fb._e.mode} / ${fb._flowModel().hp})`);
+      `aroTHERM: a card mounted without the status code takes the controller's state (${fb._e.mode} / ${fb._flowModel().hp})`);
+    set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'heat_compressor_blocked');
+    set(`sensor.${ctl}_system_betriebszustand`, 'heating');
+    fb._checkedAt = 0; fb.hass = hass(); await wait(20);
+    check(fb._e.mode === `sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor` && fb._flowModel().hp === 'blocked',
+      `aroTHERM: once the status code is back it is the mode again (${fb._e.mode} / ${fb._flowModel().hp})`);
     fb.remove();
+    card._checkedAt = 0; card.hass = hass(); await wait(20);
     set(`sensor.${st}_leistung_zusatzheizung`, '3200');
     set(`sensor.${st}_sg_ready_evu_status`, 'evu_lock_pv_boost');
     set(`sensor.${ou}_aktive_fehlerdiagnose`, 'F.022');

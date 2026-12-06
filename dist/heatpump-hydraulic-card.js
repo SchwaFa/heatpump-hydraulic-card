@@ -1721,6 +1721,9 @@ const HFC_PRESETS = {
   arotherm_ebusd: {
     name: 'Vaillant aroTHERM / Saunier Duval GeniaAir (arotherm-genia-ebusd)',
     unit_style: 'vaillant',
+    // The mode falls back to the controller's state while the outdoor unit's status code is unavailable; the card resolves
+    // again when that changes, in both directions.
+    dynamic: true,
     detect: (ctx) => (ctx.key('arotherm_genia_ebusd', 'sensor', 'flow_temp_precision')
       || ctx.key('arotherm_genia_ebusd', 'sensor', 'hmu_status_code') ? '' : undefined),
     entities: (p, i, ctx) => {
@@ -1729,7 +1732,6 @@ const HFC_PRESETS = {
       const one = i.hc === 1;
       const outdoorPower = s('electric_power_consumption');
       const stationPower = s('vwzio_electric_power');
-      const heatParts = [s('energy_thermal_hc'), s('energy_thermal_hwc')];
       return {
         // The outdoor unit's status code (the ebusd RunDataStatuscode texts) first; the controller's coarse state as fallback.
         mode: [s('hmu_status_code'), s('system_operating_state')].filter(Boolean),
@@ -1769,9 +1771,9 @@ const HFC_PRESETS = {
         starts_total: s('stats_compressor_starts'),
         aux_hours: s('stats_vwzio_heater_hwc_hours'),
         aux_starts: s('stats_vwzio_heater_hwc_starts'),
-        // Electricity of outdoor unit and hydraulic station; heat from the thermal counters of heating and hot water.
+        // Electricity of outdoor unit and hydraulic station. The integration counts heat per use only (energy_thermal_hc,
+        // energy_thermal_hwc, the heat tiles below); the total keys read one entity, so there is no heat_total.
         energy_total: s('calculated_system_total_energy'),
-        heat_total: heatParts.every(Boolean) ? { sum: heatParts } : undefined,
         evap_temp: s('evaporation_temp'),
         cond_temp: s('condensation_temp'),
         suction_temp: s('compressor_inlet_temp'),
