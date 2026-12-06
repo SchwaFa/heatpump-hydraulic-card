@@ -1711,6 +1711,14 @@
       card.hass = hass(); await wait(5);
       check(card._flowModel().hp === want, `LG: ${JSON.stringify(changes)} is ${want} (${card._flowModel().hp})`);
     }
+    // The water pump is the primary pump: it is drawn, and its run-on after the compressor stops moves the water while the
+    // heat pump stays idle; with the pump off the water stands.
+    const fmOn = card._flowModel();
+    check(card._primaryPump() && !!card.shadowRoot.getElementById('impeller-primary') && fmOn.hp === 'idle' && fmOn.circ && fmOn.flowHeat && fmOn.primaryPump === true,
+      `LG: the water pump is the primary pump and its run-on circulates the water (primary ${card._primaryPump()}, circ ${fmOn.circ})`);
+    set(`binary_sensor.${p}_water_pump`, 'off'); card.hass = hass(); await wait(5);
+    check(!card._flowModel().circ && !card._flowModel().flowLoop, 'LG: with the water pump off the water stands');
+    set(`binary_sensor.${p}_water_pump`, 'on');
     set(`sensor.${p}_energy_state`, 'Forced Off'); set(`sensor.${p}_error_code`, '5');
     card.hass = hass(); await wait(5);
     check(card._sgReadyState() === 'blocked' && card.shadowRoot.getElementById('chip-err').classList.contains('on'),
@@ -6309,7 +6317,7 @@
     card = await mountSetup('Kronoterm ADAPT');
     check(!!q(card, 'circle.pump[cx="720"]'), 'Kronoterm: the loop pump stays in the circuit next to the primary pump');
     card.remove();
-    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,ehs_sentinel,espaltherma,heishamon,kronoterm,nibe,samsung', 'presets with a primary pump: Aira, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, NIBE, Samsung');
+    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,ehs_sentinel,espaltherma,heishamon,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, LG Therma V, NIBE, Samsung');
   }
 
   // 18p. hot-water standby loss (#32): cool-down in K/h only in verified standby windows, charging and draw-off excluded

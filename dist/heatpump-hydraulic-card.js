@@ -1232,6 +1232,9 @@ const HFC_PRESETS = {
     name: 'LG Therma V R290 (ha-lg-thermav-modbus)',
     // Each circuit has its own room sensor: the room of circuit 2 goes to the numbered keys.
     circuit_rooms: true,
+    // The unit's water pump (binary_sensor water_pump) is the primary pump: it is drawn, and its state also moves the water
+    // while the compressor is off (run-on).
+    primary_pump: true,
     detect: (ctx) => {
       const re = /^sensor\.(.+)_water_pressure$/;
       const id = ctx.match(re, 'lg_thermav_r290');
