@@ -1713,6 +1713,111 @@ const HFC_PRESETS = {
     },
   },
 
+  // Vaillant aroTHERM / aroTHERM plus and Saunier Duval GeniaAir through the integration "arotherm-genia-ebusd" (R91g, HACS,
+  // domain arotherm_genia_ebusd), which reads ebusd itself and creates its own devices: outdoor unit (hmu/hmux0), hydraulic
+  // station (vwzio), climate controller (sensoCOMFORT / MiPro, bass3) and VR 70. Entities are found by translation_key, so
+  // entity ids and the HA language do not matter. The controller reports one heating circuit and one zone. Sources:
+  // sensor_descriptions.py, binary_sensor.py, number.py, select.py and const.py of the integration (#547).
+  arotherm_ebusd: {
+    name: 'Vaillant aroTHERM / Saunier Duval GeniaAir (arotherm-genia-ebusd)',
+    unit_style: 'vaillant',
+    detect: (ctx) => (ctx.key('arotherm_genia_ebusd', 'sensor', 'flow_temp_precision')
+      || ctx.key('arotherm_genia_ebusd', 'sensor', 'hmu_status_code') ? '' : undefined),
+    entities: (p, i, ctx) => {
+      const s = (tk) => ctx.key('arotherm_genia_ebusd', 'sensor', tk);
+      const b = (tk) => ctx.key('arotherm_genia_ebusd', 'binary_sensor', tk);
+      const one = i.hc === 1;
+      const outdoorPower = s('electric_power_consumption');
+      const stationPower = s('vwzio_electric_power');
+      const heatParts = [s('energy_thermal_hc'), s('energy_thermal_hwc')];
+      return {
+        // The outdoor unit's status code (the ebusd RunDataStatuscode texts) first; the controller's coarse state as fallback.
+        mode: [s('hmu_status_code'), s('system_operating_state')].filter(Boolean),
+        compressor: s('compressor_modulation'),
+        compressor_speed: s('compressor_speed_rps'),
+        defrost: b('defrost_active'),
+        // Outdoor unit plus hydraulic station: the station's reading includes the backup heater and its standby of about 40 W.
+        power: outdoorPower && stationPower ? { sum: [outdoorPower, stationPower] } : outdoorPower || stationPower,
+        heat: s('calculated_thermal_power'),
+        flow: s('flow_temp_precision'),
+        return: s('return_temp_precision'),
+        volume: s('primary_flow_rate'),
+        primary_pump_state: b('primary_circulation_pump'),
+        source_in: s('air_inlet_temp'),
+        outdoor: s('displayed_outside_temp'),
+        fan_speed: s('fan1_speed'),
+        // The backup heater's own power (diagnostic, off by default). The station's power reads its standby all the time (#547).
+        heater: s('backup_heater_power'),
+        dhw_top: s('hwc_storage_temp'),
+        dhw_target: [ctx.key('arotherm_genia_ebusd', 'number', 'hwc_temp_desired'), ctx.key('arotherm_genia_ebusd', 'water_heater', 'dhw_water_heater')]
+          .filter(Boolean),
+        dhw_mode: ctx.key('arotherm_genia_ebusd', 'select', 'hwc_op_mode'),
+        circulation: ctx.key('arotherm_genia_ebusd', 'calendar', 'circulation_schedule_calendar'),
+        hc_flow: one ? s('hc1_flow_temp') : undefined,
+        hc_setpoint: one ? s('hc1_actual_flow_temp_desired') : undefined,
+        hc_pump: one ? s('hc1_pump_status') : undefined,
+        // Signed mixer movement of a mixed circuit, as in the ebusd preset.
+        hc_mixer_opening: one ? s('hc1_mixer_movement') : undefined,
+        room: one ? s('z1_room_temp') : undefined,
+        room_target: one ? s('z1_actual_room_temp_desired') : undefined,
+        room_humidity: one ? s('z1_room_humidity') : undefined,
+        system_pressure: one ? s('water_pressure') : undefined,
+        solar_collector: s('solar_collector_temp'),
+        solar_pump: b('solar_pump'),
+        sg_ready: s('sg_ready_status'),
+        hours: s('stats_compressor_hours'),
+        starts_total: s('stats_compressor_starts'),
+        aux_hours: s('stats_vwzio_heater_hwc_hours'),
+        aux_starts: s('stats_vwzio_heater_hwc_starts'),
+        // Electricity of outdoor unit and hydraulic station; heat from the thermal counters of heating and hot water.
+        energy_total: s('calculated_system_total_energy'),
+        heat_total: heatParts.every(Boolean) ? { sum: heatParts } : undefined,
+        evap_temp: s('evaporation_temp'),
+        cond_temp: s('condensation_temp'),
+        suction_temp: s('compressor_inlet_temp'),
+        hot_gas: s('compressor_outlet_temp'),
+        high_pressure: s('refrigerant_high_pressure'),
+        eev: s('eev_position_abs'),
+        superheat: s('superheat'),
+        subcooling: s('subcooling'),
+      };
+    },
+    // Lifetime counters; today, month … come from their long-term statistics. The COPs are the integration's lifetime ratios.
+    tiles: (p, i, ctx) => {
+      const t = (tk) => ({ total: ctx.key('arotherm_genia_ebusd', 'sensor', tk) });
+      return {
+        energy: t('calculated_system_total_energy'), energy_heating: t('calculated_heating_total_energy'),
+        energy_dhw: t('calculated_dhw_total_energy'),
+        heat_heating: t('energy_thermal_hc'), heat_dhw: t('energy_thermal_hwc'), heat_cooling: t('energy_thermal_cool'),
+        cop_heating: t('calculated_hc_cop'), cop_dhw: t('calculated_hwc_cop'),
+        starts: t('stats_compressor_starts'), hours: t('stats_compressor_hours'),
+      };
+    },
+    // Each unit's current error reads OK without one; active_fault is the integration's problem sensor.
+    errors: (p, i, ctx) => [
+      ...['hmu_current_error', 'vwzio_current_error', 'controller_current_error', 'vr70_current_error'].map((tk) => ctx.key('arotherm_genia_ebusd', 'sensor', tk)),
+      ctx.key('arotherm_genia_ebusd', 'binary_sensor', 'active_fault'),
+    ].filter(Boolean),
+    error_ok: ['ok'],
+    // HMU status codes (the texts of the ebusd preset plus a few spellings of this integration) and the controller's states.
+    // Fault codes (fan1_blocked, building_circuit_flow_too_low …) stay unmapped and show as text.
+    mode_map: {
+      standby: 'idle', heating: 'heating', cooling: 'cooling', dhw: 'dhw',
+      frost_protect: 'frost', compressor_oil_heating_active: 'idle', air_purging_program_active: 'circulate',
+      deicing_active: 'defrost', deicing: 'defrost',
+      heat_prerun: 'heating', heat_compressor_active: 'heating', heat_overrun: 'heating', heat_compressor_shutdown: 'heating',
+      heat_immersion_heater_active: 'heating', heat_immersion_active: 'heating', heat_immersion_heater_shutdown: 'heating',
+      heat_compressor_blocked: 'blocked', heat_immersion_heater_blocked: 'blocked',
+      hwc_prerun: 'dhw', hwc_compressor_active: 'dhw', hwc_overrun: 'dhw', hwc_immersion_heater_active: 'dhw', hwc_immersion_active: 'dhw',
+      hwc_immersion_heater_shutdown: 'dhw',
+      hwc_compressor_blocked: 'blocked', hwc_immersion_heater_blocked: 'blocked',
+      cool_prerun: 'cooling', cool_compressor_active: 'cooling', cool_overrun: 'cooling', cool_compressor_shutdown: 'cooling',
+      cool_compressor_blocked: 'blocked',
+    },
+    // SecondaryCircuitStatus of the hydraulic station: the two contacts "PV" (boost) and "EVU" (lock); the lock wins.
+    sg_ready_map: { normal: 'normal', pv_boost: 'boost', evu_lock: 'blocked', evu_lock_pv_boost: 'blocked' },
+  },
+
   // Samsung EHS (Mono, Split, TDM) over the NASA bus with the ESPHome component "esphome-samsung-nasa" by Beormund.
   // ESPHome entity ids are <node>_<name slug>, and the names are set in each user's YAML. The candidates are the names
   // of Beormund's example.yaml and README, then those of the installation the preset was tested on (EHS Mono AE050JXYDEH).

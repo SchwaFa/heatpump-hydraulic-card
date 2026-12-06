@@ -1,0 +1,42 @@
+# Vaillant aroTHERM / Saunier Duval GeniaAir (arotherm-genia-ebusd)
+
+Preset `arotherm_ebusd`. Back to the [README](../../README.md#supported-heat-pumps).
+
+## Setup
+
+```yaml
+type: custom:heatpump-hydraulic-card
+preset: arotherm_ebusd
+```
+
+For Vaillant aroTHERM / aroTHERM plus and Saunier Duval GeniaAir with the HACS integration [arotherm-genia-ebusd](https://github.com/R91g/arotherm-genia-ebusd) (domain `arotherm_genia_ebusd`). The integration talks to ebusd itself and creates its own devices: outdoor unit, hydraulic station (VWZ MEH), climate controller (sensoCOMFORT / MiPro) and VR 70. Every entity carries a translation key, so the preset finds the entities through the entity registry: device names, entity ids and the Home Assistant language do not matter.
+
+This is a different integration from ebusd's own MQTT discovery. For that one, use [`preset: ebusd`](ebusd.md).
+
+The preset is built from the integration source (after v1.4.1) and the entity list of an aroTHERM plus VWL 55/6 with a sensoCOMFORT (#547). It is not marked as tested until that installation confirms it.
+
+What you get:
+- the outdoor unit's status code (`hmu_status_code`) as the mode, with the same texts as ebusd's `RunDataStatuscode`: compressor and immersion heater phases for heating, hot water and cooling, defrost (`deicing_active`), frost protection, air purging, blocked states. The controller's operating state (`standby`, `heating`, `cooling`, `dhw`) is the fallback. Fault codes such as `fan1_blocked` show as text.
+- compressor modulation (%) as running, the compressor speed (rps), defrost, the outdoor fan
+- the precise flow and return of the primary circuit, the primary flow rate, the primary pump
+- the air inlet temperature as the source, the outdoor temperature the controller displays
+- the power of the outdoor unit plus the hydraulic station, so the backup heater counts in; the heat output the integration calculates from flow rate and spread
+- the backup heater from its own power sensor `backup_heater_power` (W). The integration creates it as a diagnostic entity that is disabled by default: enable it in Home Assistant to see the heater. The power of the hydraulic station is not used for this, because it reads the heater's standby of about 40 W all the time (#547).
+- the hot-water tank, its target (number, else the water heater), the hot-water mode and the circulation schedule (calendar)
+- heating circuit 1: flow, target flow, pump and mixer movement; zone 1: room temperature, target and humidity
+- system pressure, solar collector and solar pump
+- SG Ready from the hydraulic station (`sg_ready_status`, integration 1.4.1 or newer): `pv_boost` is boost, `evu_lock` and `evu_lock_pv_boost` are blocked
+- compressor hours and starts, hot-water hours and starts of the backup heater
+- lifetime totals: electricity of outdoor unit and hydraulic station (`energy_total`), heat of heating and hot water (`heat_total`, the sum of both thermal counters)
+- tiles: electricity in total and per use, heat per use, the integration's lifetime COP for heating and hot water, compressor starts and hours
+- refrigerant circuit: evaporation and condensation, suction gas and hot gas, high pressure, expansion valve position, superheat and subcooling
+- the current error of the outdoor unit, the hydraulic station, the controller and the VR 70 (each reads `OK` without one) and the integration's fault sensor as the error chip
+
+## Not mapped
+
+- **Diverter valve:** no entity. `setmode_hc_mode` is the mode the controller requests (`auto`, `off`, `heat`, `water`), not the valve position; hot water comes from the status code.
+- **Buffer and lower tank sensor:** the VR 70 sensors S1 to S6 sit where the installer wired them. Map the one in your buffer as `buffer_top` and the one at the tank bottom as `dhw_bottom`.
+- **Circuit return:** the controller reports no measured return per circuit.
+- **Today's energy and starts:** the integration has lifetime counters only. The tiles take today, month and year from the long-term statistics of the totals; a utility meter of your own can be mapped as `energy_today` or `starts_today`.
+- **Environmental yield:** exists per use and as the controller's total, but `heat_total` already covers the total COP.
+- **Further circuits:** the integration reports heating circuit 1 and zone 1 only.
