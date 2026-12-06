@@ -1223,6 +1223,70 @@ const HFC_PRESETS = {
     program_map: { on: 'holiday', off: 'none' },
   },
 
+  // LG Therma V R290 monobloc units over Modbus with the integration "LG ThermaV R290" (cjungde/ha-lg-thermav-modbus, HACS,
+  // domain lg_thermav_r290). The entities have fixed English names and no translation keys, so their ids are
+  // <device slug>_<name slug> (sensor.lg_thermav_r290_outlet_temperature): the device slug is found from the water pressure
+  // sensor of the platform. There is no operating-mode entity: the compressor runs, the DHW heating bit is the diverter
+  // valve, the defrost bit is defrost (#525). Sources: sensor.py, binary_sensor.py, number.py, select.py, switch.py and const.py.
+  lg_thermav: {
+    name: 'LG Therma V R290 (ha-lg-thermav-modbus)',
+    // Each circuit has its own room sensor: the room of circuit 2 goes to the numbered keys.
+    circuit_rooms: true,
+    detect: (ctx) => {
+      const re = /^sensor\.(.+)_water_pressure$/;
+      const id = ctx.match(re, 'lg_thermav_r290');
+      const p = id && id.match(re)[1];
+      return p && ctx.ids.includes(`binary_sensor.${p}_compressor`) ? p : undefined;
+    },
+    entities: (p, i) => {
+      const n = i.hc;
+      return {
+        compressor: `binary_sensor.${p}_compressor`,
+        // rpm (the register is Hz × 60); set compressor_speed_max for the modulation of the animations.
+        compressor_speed: `sensor.${p}_compressor_speed`,
+        defrost: `binary_sensor.${p}_defrost`,
+        // Discrete input 10006, "DHW heating": on while the unit charges the tank, so it stands for the diverter valve.
+        valve: `binary_sensor.${p}_dhw_heating`,
+        // The integration's heat from flow rate and spread (W); it reports no electrical power.
+        heat: `sensor.${p}_thermal_power_total`,
+        flow: `sensor.${p}_outlet_temperature`,
+        return: `sensor.${p}_inlet_temperature`,
+        volume: `sensor.${p}_flow_rate`,
+        primary_pump_state: `binary_sensor.${p}_water_pump`,
+        outdoor: `sensor.${p}_outdoor_temperature`,
+        system_pressure: n === 1 ? `sensor.${p}_water_pressure` : undefined,
+        heater: `binary_sensor.${p}_backup_heater_step_1`,
+        dhw_heater: `binary_sensor.${p}_dhw_boost_heater`,
+        dhw_top: `sensor.${p}_dhw_temperature`,
+        dhw_target: `number.${p}_dhw_target_temperature`,
+        dhw_enabled: `switch.${p}_dhw`,
+        solar_collector: `sensor.${p}_solar_collector_temperature`,
+        solar_pump: `binary_sensor.${p}_solar_pump`,
+        // Circuit 1 (radiators) has the unit's outlet as its flow; circuit 2 (underfloor) its own flow sensor. The targets
+        // are water temperatures (30 to 50 °C and 20 to 40 °C).
+        hc_flow: n === 2 ? `sensor.${p}_flow_temperature_circuit_2` : undefined,
+        hc_setpoint: n === 1 ? `number.${p}_target_temperature_circuit_1_radiators` : n === 2 ? `number.${p}_target_temperature_circuit_2_underfloor` : undefined,
+        hc_curve_offset: n <= 2 ? `number.${p}_setpoint_shift_circuit_${n}` : undefined,
+        room: n <= 2 ? `sensor.${p}_room_air_temperature_circuit_${n}` : undefined,
+        suction_temp: `sensor.${p}_suction_temperature`,
+        hot_gas: `sensor.${p}_hot_gas_temperature`,
+        liquid_temp: `sensor.${p}_liquid_gas_temperature`,
+        high_pressure: `sensor.${p}_high_pressure_condenser`,
+        low_pressure: `sensor.${p}_low_pressure_evaporator`,
+        sg_ready: `sensor.${p}_energy_state`,
+      };
+    },
+    // The error code (0 = none) and the fault bit (discrete input 10014).
+    errors: (p) => [`sensor.${p}_error_code`, `binary_sensor.${p}_fault`],
+    controls: (p, i, ctx) => [`select.${p}_operation_mode`, `switch.${p}_dhw`, `switch.${p}_silent_mode`].filter((id) => ctx.ids.includes(id)),
+    // Energy state (holding register 9, the SG Ready / utility input) as the integration labels it (ENERGY_STATE_LABELS).
+    // Not Used and the two energy saving modes have no SG Ready state and show no chip.
+    sg_ready_map: {
+      'Forced Off': 'blocked', 'Normal Operation': 'normal', 'On Recommendation': 'boost', 'On Recommendation Step 1': 'boost',
+      'On Command': 'forced', 'On Command Step 2': 'forced',
+    },
+  },
+
   // Kronoterm (ADAPT, ETERA, VERSI, WPLV …) via the "Kronoterm" integration (HACS), Cloud API or Modbus. Entities are
   // found by translation_key, so entity ids and the HA language do not matter. Cloud and Modbus name the circuit
   // temperatures differently (loop_1_inlet_temperature, loop_1_temp); both spellings are candidates.

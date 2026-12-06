@@ -6,7 +6,7 @@ Everything on this page can also be set in the card editor, except where it says
 
 | Option | Description |
 |---|---|
-| `preset` | `lambda`, `vicare`, `vaillant`, `emsesp`, `bosch_buderus_heating`, `heishamon`, `wolf`, `kronoterm`, `ebusd`, `open3e`, `luxtronik`, `nibe`, `stiebel_isg`, `thz`, `samsung`, `ehs_sentinel`, `espaltherma`, `airahome` or omit. Fills entities, mode maps and error sensors. |
+| `preset` | `lambda`, `vicare`, `vaillant`, `emsesp`, `bosch_buderus_heating`, `heishamon`, `wolf`, `kronoterm`, `ebusd`, `open3e`, `luxtronik`, `nibe`, `stiebel_isg`, `thz`, `samsung`, `ehs_sentinel`, `espaltherma`, `airahome`, `lg_thermav` or omit. Fills entities, mode maps and error sensors. |
 | `prefix` | Preset prefix (Lambda device name, Vaillant home slug, EMS-ESP instance prefix, HeishaMon MQTT prefix, Wolf device slug (`wolflink` only), ebusd topic prefix). Omit for auto-detection, `""` for unprefixed Lambda ids. |
 | `device` | Device id: restricts preset detection to one device (several heat pumps of the same brand). |
 | `index` | Unit numbers for presets: `{hp, dhw, buffer, hc}` (default 1; Vaillant counts from 0). |
@@ -358,7 +358,7 @@ Each preset page in [docs/presets](presets) lists the entities it uses.
 
 Each `unit_style`, the unit its drawing is based on, the brands it covers and when it is selected automatically:
 
-- `generic`: neutral fan symbol for any air-source heat pump. Fallback without a known style, and the drawing of `preset: espaltherma` (Daikin Altherma has no drawing of its own yet), `preset: nibe` (the F370 and F470 draw the exhaust air ducts instead), `preset: airahome` and `preset: thz` (integral units); ground and groundwater sources show their loop symbol instead.
+- `generic`: neutral fan symbol for any air-source heat pump. Fallback without a known style, and the drawing of `preset: espaltherma` (Daikin Altherma has no drawing of its own yet), `preset: nibe` (the F370 and F470 draw the exhaust air ducts instead), `preset: airahome`, `preset: lg_thermav` and `preset: thz` (integral units); ground and groundwater sources show their loop symbol instead.
 - `lambda`: Lambda EU-L. With `preset: lambda`.
 - `viessmann`: Viessmann Vitocal 250-A, for Viessmann Vitocal. With `preset: vicare` and `preset: open3e`.
 - `vaillant`: Vaillant aroTHERM plus, for Vaillant and as the default for the other myPyllant brands. With `preset: vaillant`.
