@@ -1153,5 +1153,15 @@ setups.push({
   devices: { 'device-demo-nibe': { manufacturer: 'NIBE Energy Systems', model: 'F470 R 3x400V', name: 'F470' } },
   config: { preset: 'nibe', title: 'NIBE F470', hc_type: 'underfloor', power_sources: 'manual' },
 });
+// #316: a combined storage whose hot-water zone takes 30 % of the tank (the installation of #302), and the largest share, 55 %.
+setups.push({
+  name: 'Combined storage, 30 % hot water', sub: 'no preset: layered tank with a small hot-water zone (storage_dhw_share: 30), solar thermal',
+  states: combinedStates, config: { ...combinedSetup.config, storage_dhw_share: 30 },
+});
+setups.push({
+  name: 'Combined storage, 55 % hot water, rods', sub: 'no preset: layered tank with a large hot-water zone (storage_dhw_share: 55) and heater rods',
+  states: (s) => ({ ...combinedStates(s), 'binary_sensor.cs_rod_top': s === 'dhw' ? 'on' : 'off', 'binary_sensor.cs_rod': 'off' }),
+  config: { ...combinedSetup.config, storage_dhw_share: 55, entities: { ...combinedSetup.config.entities, dhw_heater_top: 'binary_sensor.cs_rod_top', buffer_heater: 'binary_sensor.cs_rod' } },
+});
 
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];

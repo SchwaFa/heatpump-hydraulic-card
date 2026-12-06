@@ -8520,6 +8520,50 @@
     check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
   }
 
+  // 37. #316: storage_dhw_share sets the hot-water share of a combined storage, 30 to 55 % of the tank. 50 % (the default) draws
+  // the tank as before; a smaller zone moves the zone line and the hot-water values and rods up, a larger one only lowers the line.
+  // The heating ports keep their heights, and a fresh-water station keeps half the tank because its ports are fixed.
+  {
+    const setupOf = (name) => setups.find((s) => s.name === name);
+    const base = setupOf('Combined storage'); const small = setupOf('Combined storage, 30 % hot water'); const big = setupOf('Combined storage, 55 % hot water, rods');
+    const drawn = async (config, setup = base) => {
+      const card = mount(config, hassOf(toStates(setup.states('heat')))); await wait(20);
+      const root = card.shadowRoot; const y = (id) => { const el = root.getElementById(id); return el ? +el.getAttribute('y') : null; };
+      const line = root.querySelector('.zone-line'); const rod = root.getElementById('heater-dhw-top') || root.querySelector('[id^="heater-dhw"]');
+      const out = { zone: line ? line.getAttribute('d') : null, top: y('t-dhw-top'), bottom: y('t-dhw-bottom'), bufTop: y('t-buf-top'),
+        coil: root.getElementById('coil')?.getAttribute('d') || null, inner: root.getElementById('inner-tank')?.getAttribute('height') || null,
+        rlBuf: root.getElementById('p-rl-buf')?.getAttribute('d') || null, sensors: card._combinedSensors().map(([k, h]) => `${k}:${h}`).join(' '), rod: !!rod };
+      card.remove(); return out;
+    };
+    check(small && big, 'the demos "Combined storage, 30 % hot water" and "Combined storage, 55 % hot water, rods" exist');
+    const plain = await drawn(base.config); const half = await drawn({ ...base.config, storage_dhw_share: 50 });
+    check(plain.zone === 'M528 280 H632' && JSON.stringify(half) === JSON.stringify(plain) && plain.top === 112 && plain.bottom === 222,
+      `50 % draws the combined storage as without the option (${plain.zone}, top ${plain.top}, bottom ${plain.bottom})`);
+    const s30 = await drawn(small.config, small);
+    check(s30.zone === 'M528 184 H632' && s30.top === plain.top && s30.bottom > s30.top && s30.bottom < 184 && s30.bufTop === plain.bufTop && s30.rlBuf === plain.rlBuf,
+      `30 %: the zone line at y 184, the top value keeps its place under the title, the lower values move up above the line, the heating zone and its ports unchanged (top ${s30.top}, bottom ${s30.bottom}, buffer ${s30.bufTop})`);
+    check(/dhw_top:\d+ .*dhw_bottom:(\d+)/.test(s30.sensors) && +s30.sensors.match(/dhw_bottom:(\d+)/)[1] === s30.bottom,
+      `30 %: the sensor heights of the colour gradient follow the values (${s30.sensors})`);
+    const coil30 = await drawn({ ...small.config, dhw_type: 'coil' }, small);
+    const coilEnd = +coil30.coil.match(/L540 ([\d.]+) H520$/)[1];
+    check(coilEnd < 184 && coil30.coil.startsWith('M520 80 H600'), `30 %: the coil ends above the zone line (y ${coilEnd})`);
+    const tt30 = await drawn({ ...small.config, dhw_type: 'tank_in_tank' }, small);
+    check(72 + +tt30.inner < 184, `30 %: the inner tank ends above the zone line (height ${tt30.inner})`);
+    const s55 = await drawn(big.config, big);
+    check(s55.zone === 'M528 304 H632' && s55.top === plain.top && s55.bottom === plain.bottom && s55.rlBuf === plain.rlBuf && s55.rod,
+      `55 %: only the zone line moves down (y 304), the values, the ports and the rods stay (${s55.zone})`);
+    const fws = await drawn({ ...base.config, dhw_type: 'fresh_water', storage_dhw_share: 30 });
+    check(fws.zone === 'M528 280 H632', `a fresh-water station keeps half the tank, its ports are fixed (${fws.zone})`);
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const bad = [25, 60, '40', true].map((v) => refuse({ storage: 'combined', storage_dhw_share: v }));
+    check(bad.every((m) => /storage_dhw_share must be a number from 30 to 55/.test(m)), `a share outside 30 to 55 or not a number is rejected (${bad.join(' | ')})`);
+    check(refuse({ storage: 'combined', storage_dhw_share: 35 }) === '' && refuse({ storage_dhw_share: null }) === '', 'null and a share in range are accepted');
+    const fields = (cfg) => C._formSchema(cfg).schema.flatMap(function k(n) { return n.schema ? n.schema.flatMap(k) : [n.name]; });
+    check(fields({ storage: 'combined' }).includes('storage_dhw_share') && !fields({ storage: 'separate' }).includes('storage_dhw_share'),
+      'the editor offers the share only for a combined storage');
+    check(['en', 'de'].every((l) => HFC_EDITOR[l].storage_dhw_share), 'the editor field is labelled in English and German');
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
