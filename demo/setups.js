@@ -149,6 +149,24 @@ const historySim = (setup, msg) => {
   }
   return Promise.resolve(out);
 };
+// Simulated monthly changes of the total counters (recorder/statistics_during_period, period month) for the monthly COP (#480): a
+// year's value spread over the months by the heating season, with a COP that varies a little from month to month.
+const monthSim = (setup, msg) => {
+  if (msg.period !== 'month') return Promise.reject(new Error('not simulated'));
+  const weight = [1, 0.9, 0.75, 0.5, 0.3, 0.15, 0.12, 0.12, 0.25, 0.5, 0.75, 0.95];
+  const out = {};
+  for (const id of msg.statistic_ids || []) {
+    const year = setup.statistics?.[id]?.year;
+    if (!year) continue;
+    const rows = [];
+    for (let d = new Date(msg.start_time); d.getTime() < Date.now(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      const mon = d.getMonth();
+      rows.push({ start: d.getTime(), change: Math.round((year / 6.29) * weight[mon] * (1 + 0.06 * Math.sin(mon + id.length)) * 10) / 10 });
+    }
+    out[id] = rows;
+  }
+  return Promise.resolve(out);
+};
 // HeishaMon (Panasonic Aquarea): no operating-mode entity, valve as Room/Tank, flow in L/min, power in W.
 const hmStates = (s) => ({
   'sensor.panasonic_heat_pump_main_heat_pump_model': 'WH-MDC05J3E5 5 1ph HP',
