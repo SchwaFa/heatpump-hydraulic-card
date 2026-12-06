@@ -149,6 +149,19 @@ const historySim = (setup, msg) => {
   }
   return Promise.resolve(out);
 };
+// Simulated daily minimum of a brine inlet (recorder/statistics_during_period, types min) for the lowest brine temperature (#27):
+// it falls from about 6 °C in October to about −1 °C in late January and recovers towards spring; the season before was 0.8 K colder.
+const brineMinSim = (setup, msg) => {
+  const id = msg.statistic_ids?.[0];
+  if (!/brinein/.test(id || '') || !(msg.types || []).includes('min')) return Promise.reject(new Error('not simulated'));
+  const rows = []; const day = 86400000;
+  for (let t = Date.parse(msg.start_time); t < Date.now(); t += day) {
+    const d = new Date(t); const oct = new Date(d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1, 9, 1).getTime();
+    const x = (t - oct) / day; const colder = Date.now() - t > 365 * day ? 0.8 : 0;
+    rows.push({ start: t, end: t + day, min: Math.round((6 - 7 * Math.sin(Math.PI * Math.min(Math.max(x, 0), 240) / 240) - colder + Math.sin(x) * 0.4) * 10) / 10 });
+  }
+  return Promise.resolve({ [id]: rows });
+};
 // HeishaMon (Panasonic Aquarea): no operating-mode entity, valve as Room/Tank, flow in L/min, power in W.
 const hmStates = (s) => ({
   'sensor.panasonic_heat_pump_main_heat_pump_model': 'WH-MDC05J3E5 5 1ph HP',

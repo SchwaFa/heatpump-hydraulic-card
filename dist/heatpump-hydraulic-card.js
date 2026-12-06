@@ -2060,7 +2060,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', brine_min_prev: 'Lowest brine last season',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2077,7 +2077,7 @@ const HFC_I18N = {
       hours: 'Compressor hours', hours_per_start: 'Runtime per start', load_classes: 'Load classes 1-5', aux_hours: 'Heater hours', aux_starts: 'Heater starts',
       spread: 'Spread', volume: 'Flow rate', heat_estimated: 'Heat output', power: 'Power', heat_live: 'Heat output', compressor_speed: 'Compressor',
       source_spread: 'Source spread', outdoor: 'Outdoor', dhw_top: 'DHW tank', room: 'Room', brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', hc_spread: 'Circuit spread', pv_share: 'PV share today',
-      pv_boost_share: 'PV surplus share of heating', pv_production: 'PV yield', solar_thermal: 'Solar thermal', cost: 'Cost', dhw_loss: 'DHW standby loss', last_heating_run: 'Last heating run',
+      pv_boost_share: 'PV surplus share of heating', pv_production: 'PV yield', solar_thermal: 'Solar thermal', cost: 'Cost', dhw_loss: 'DHW standby loss', last_heating_run: 'Last heating run', brine_min: 'Lowest brine this season',
     },
     periods: { now: 'now', today: 'today', yesterday: 'yesterday', week: 'week', month: 'month', last_month: 'last month', year: 'year', total: 'total' },
     modes: {
@@ -2109,7 +2109,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', brine_min_prev: 'Tiefste Sole letzte Saison',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -2126,7 +2126,7 @@ const HFC_I18N = {
       hours: 'Verdichterstunden', hours_per_start: 'Laufzeit pro Start', load_classes: 'Lastklassen 1-5', aux_hours: 'Heizstab-Stunden', aux_starts: 'Heizstab-Starts',
       spread: 'Spreizung', volume: 'Volumenstrom', heat_estimated: 'Wärmeleistung', power: 'Leistung', heat_live: 'Wärmeleistung', compressor_speed: 'Verdichter',
       source_spread: 'Spreizung Quelle', outdoor: 'Außen', dhw_top: 'WW-Speicher', room: 'Raum', brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', hc_spread: 'Spreizung Heizkreis', pv_share: 'PV-Anteil heute',
-      pv_boost_share: 'PV-Überschuss-Anteil am Heizen', pv_production: 'PV-Ertrag', solar_thermal: 'Solarthermie', cost: 'Kosten', dhw_loss: 'WW-Standbyverlust', last_heating_run: 'Letzter Heizlauf',
+      pv_boost_share: 'PV-Überschuss-Anteil am Heizen', pv_production: 'PV-Ertrag', solar_thermal: 'Solarthermie', cost: 'Kosten', dhw_loss: 'WW-Standbyverlust', last_heating_run: 'Letzter Heizlauf', brine_min: 'Tiefste Sole dieser Saison',
     },
     periods: { now: 'aktuell', today: 'heute', yesterday: 'gestern', week: 'Woche', month: 'Monat', last_month: 'Vormonat', year: 'Jahr', total: 'gesamt' },
     modes: {
@@ -3878,7 +3878,7 @@ const HFC_TREND = { steady: 3, cover: 0.85, least: 0.05 };
 const HFC_WEATHER = { learn: 28, days: 14, window: 5, range: 4, kwh: 0.5, cop: [1, 12], beyond: 1, share: 0.3 };
 // Tiles that `tile_sources` can feed: live values and computed tiles (load classes, cost, standby loss, PV share, last run, weather) have
 // no entity.
-const hfcTileSourceKey = (key) => !!HFC_TILES[key] && !HFC_TILES[key].live && !['classes', 'cost', 'loss', 'share', 'run', 'weather'].includes(HFC_TILES[key].kind);
+const hfcTileSourceKey = (key) => !!HFC_TILES[key] && !HFC_TILES[key].live && !['classes', 'cost', 'loss', 'share', 'run', 'weather', 'brine_min'].includes(HFC_TILES[key].kind);
 // Periods that can be taken from the long-term statistics of a total counter: [calendar period, offset].
 const HFC_STAT_PERIODS = { today: ['day', 0], yesterday: ['day', -1], week: ['week', 0], month: ['month', 0], last_month: ['month', -1], year: ['year', 0] };
 // Home Assistant actions a tile can carry (more-info, navigate, url, toggle, perform-action …).
@@ -3914,6 +3914,13 @@ const HFC_MAP_KEYS = ['valve_map', 'mode_map', 'dhw_mode_map', 'buffer_mode_map'
 const HFC_DHW_TYPES = ['coil', 'fresh_water', 'tank_in_tank'];
 // Tank sensors of the hot-water tank from top to bottom; run_target_tank names one of them (#565).
 const HFC_RUN_TANKS = ['dhw_top', 'dhw_middle', 'dhw_bottom'];
+// First day of the heating season for the lowest brine temperature (#27): "MM-DD", 1 October by default. [month 1–12, day] or null.
+const hfcSeasonStart = (v = '10-01') => {
+  const m = /^(\d{2})-(\d{2})$/.exec(String(v));
+  if (!m) return null;
+  const month = +m[1]; const day = +m[2];
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(2001, month, 0)).getUTCDate() ? [month, day] : null;
+};
 // Drawing of the outdoor unit: `auto` takes the style of the preset; `unit_size` picks the Vaillant aroTHERM plus class.
 const HFC_UNIT_STYLES = ['auto', 'generic', 'lambda', 'vaillant', 'vaillant_pro', 'panasonic', 'viessmann', 'bosch', 'bosch_cs8800i', 'bosch_compact', 'bosch_square', 'bosch_tall', 'bosch_tall_silent', 'buderus', 'buderus_compact', 'buderus_tall', 'buderus_tall_indoor', 'buderus_tall_silent', 'saunier', 'samsung', 'wolf', 'kronoterm', 'alpha_innotec', 'stiebel', 'nefit'];
 const HFC_UNIT_SIZES = ['small', 'medium', 'large'];
@@ -4010,6 +4017,8 @@ const HFC_TILES = {
   dhw_loss: { kind: 'loss', periods: ['now'], noSuffix: true },
   // The last complete heating run of the timeline (#481): duration, electricity → heat and COP, with the bounds of the run panel.
   last_heating_run: { kind: 'run', periods: ['now'], noSuffix: true },
+  // The lowest brine temperature of the heating season and its day (#27), from the daily minimum of `source_in` in the long-term statistics.
+  brine_min: { kind: 'brine_min', periods: ['now'], noSuffix: true },
 };
 // Card values as tiles (#481): `value:<entity key>`, or `value:unitN` for a unit of a cascade, shows what the drawing or the details
 // show for that key. The keys here have a live catalog tile with the same value, which the editor offers instead.
@@ -4445,6 +4454,9 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (config.run_target_tank !== undefined && config.run_target_tank !== null && !HFC_RUN_TANKS.includes(config.run_target_tank)) {
       throw new Error(`run_target_tank must be one of: ${HFC_RUN_TANKS.join(', ')}`);
+    }
+    if (config.brine_season_start !== undefined && config.brine_season_start !== null && !hfcSeasonStart(config.brine_season_start)) {
+      throw new Error('brine_season_start must be a day of the year as MM-DD, for example 10-01');
     }
     if (config.buffer_values !== undefined && config.buffer_values !== null && !HFC_BUFFER_VALUES.includes(config.buffer_values)) {
       throw new Error(`buffer_values must be one of: ${HFC_BUFFER_VALUES.join(', ')}`);
@@ -6537,6 +6549,7 @@ class HeatpumpFlowCard extends HTMLElement {
     if (def.kind === 'share') return this._timelineIds()?.pv ? { share: true } : null;
     if (def.kind === 'weather') return this._weatherSource(def, period);
     if (def.kind === 'run') return period === 'now' && this._timelineIds() ? { run: true } : null;
+    if (def.kind === 'brine_min') return period === 'now' && this._brineMinId() ? { brineMin: true } : null;
     const map = this._tileMap[key] || {};
     // The entities of the default tiles (cop_heating_today …) count as "today", unless the preset maps them to another period.
     const legacy = def.legacy && this._has(def.legacy) ? this._e[def.legacy] : null;
@@ -6899,7 +6912,46 @@ class HeatpumpFlowCard extends HTMLElement {
     if (src.run) { const ids = this._timelineIds(); return ids?.cycle || ids?.comp || ids?.mode || ids?.sig?.[0] || ''; }
     if (src.cost) return this._tileEntity(this._tileSource('energy', period), period);
     if (src.loss) return this._lossIds()?.temps[0] || '';
+    if (src.brineMin) return this._brineMinId() || '';
     return '';
+  }
+
+  // The brine inlet of a ground source with long-term statistics of its own: a climate attribute has none (#27).
+  _brineMinId() {
+    return this._sourceType === 'brine' && this._has('source_in') && !hfcTempAttr(this._e.source_in, 'source_in') ? this._e.source_in : null;
+  }
+
+  // Start of this heating season and of the one before, as timestamps of local midnight in the Home Assistant time zone.
+  _brineSeasons() {
+    const [month, day] = hfcSeasonStart(this._config.brine_season_start ?? undefined) || [10, 1];
+    const { y, m, d, midnight } = this._calendar();
+    const year = m + 1 > month || (m + 1 === month && d >= day) ? y : y - 1;
+    return { start: Date.parse(midnight(year, month - 1, day)), prev: Date.parse(midnight(year - 1, month - 1, day)) };
+  }
+
+  // { now, prev }: the lowest daily minimum of the brine inlet this season and in the season before, each { v, t } (value, day)
+  // or null without statistics in it. One query from the start of the season before, cached like the other statistics; undefined
+  // while it loads, null without a brine inlet or statistics.
+  _brineMin() {
+    const id = this._brineMinId();
+    if (!id) return null;
+    const { start, prev } = this._brineSeasons();
+    const rows = this._wsCached(`brinemin|${id}|${prev}`, {
+      type: 'recorder/statistics_during_period', start_time: new Date(prev).toISOString(), statistic_ids: [id], period: 'day', types: ['min'],
+    }, (res) => (Array.isArray(res?.[id]) ? res[id] : null));
+    if (!rows) return rows;
+    const lowest = (from, to) => rows.reduce((best, r) => {
+      const t = new Date(r.start).getTime();
+      return t >= from && t < to && typeof r.min === 'number' && Number.isFinite(r.min) && (!best || r.min < best.v) ? { v: r.min, t } : best;
+    }, null);
+    return { now: lowest(start, Infinity), prev: lowest(prev, start) };
+  }
+
+  // "−2.4 °C · 14 Jan": the temperature in the sensor's own scale, as the drawing shows it, and the day in the Home Assistant time zone.
+  _brineMinText(low) {
+    let tz; try { tz = this._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
+    const day = new Intl.DateTimeFormat(this._lang, { day: 'numeric', month: 'short', timeZone: tz }).format(low.t);
+    return `${this._t(low.v)} · ${day}`;
   }
 
   _tileText(key, period, src, spec) {
@@ -6924,6 +6976,7 @@ class HeatpumpFlowCard extends HTMLElement {
       } catch (err) { return `${approx ? '≈' : ''}${out(v, 2, currency)}`; }
     }
     if (src.loss) { const loss = this._dhwLossNow(); return loss ? out(loss.rate, 2, 'K/h') : '–'; }
+    if (src.brineMin) { const low = this._brineMin()?.now; return low ? this._brineMinText(low) : '–'; }
     const v = this._srcValue(src, def.kind, period);
     const approx = src.ratio || src.envCop ? '≈' : '';
     if (def.kind === 'cop') return Number.isFinite(v) ? `${approx}${this._fmt(v, dec(2))}` : '–';
@@ -7210,6 +7263,10 @@ class HeatpumpFlowCard extends HTMLElement {
     // The system pressure carries its own name only beside a pressure of the circuit.
     const hydraulic = [['brine_pressure', i.brine_pressure], ['system_pressure', ok('hc_pressure') ? i.system_pressure : i.hc_pressure], ['hc_pressure', i.hc_pressure]].filter(([key]) => ok(key))
       .map(([key, label]) => [key, label, this._e[key], () => this._pressureText(key)]);
+    // The lowest brine temperature of this season and of the one before (#27), once the long-term statistics hold one.
+    const low = this._brineMin();
+    if (low?.now) hydraulic.push(['brine_min', i.tiles.brine_min, this._e.source_in, () => this._brineMinText(this._brineMin()?.now || low.now)]);
+    if (low?.prev) hydraulic.push(['brine_min_prev', i.brine_min_prev, this._e.source_in, () => this._brineMinText(this._brineMin()?.prev || low.prev)]);
     // Superheat = suction gas − evaporation, subcooling = condensation − liquid line, unless the integration provides them or the
     // preset's pipe sensors do not allow it (`refrigerant_derived: false`). At standstill the refrigerant temperatures settle to the
     // surroundings and their differences mean nothing (a negative subcooling, #413): '–' until the heat pump runs. Values the
