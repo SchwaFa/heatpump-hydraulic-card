@@ -1230,4 +1230,37 @@ setups.push({
   },
 });
 
+// #173: a cascade of two outdoor units, the second one feeding the parallel buffer directly (units[].target: buffer), as on the
+// aroTHERM cascade of the report: unit 1 charges the tank through the diverter valve, unit 2 only heats the buffer. Synthetic values.
+const cascadeStates = (s) => {
+  const v = (heat, dhw, defrost, idle) => ({ heat, dhw, defrost, idle }[s]);
+  return {
+    'sensor.cc_mode': v('Heating', 'Hot water', 'Defrost', 'Standby'),
+    'sensor.cc_unit1_power': [v('2150', '2650', '180', '0'), 'W'], 'sensor.cc_unit1_heat': [v('7.4', '6.3', '0', '0'), 'kW'],
+    'sensor.cc_unit2_power': [v('1370', '1420', '1390', '0'), 'W'], 'sensor.cc_unit2_heat': [v('4.6', '4.7', '4.6', '0'), 'kW'],
+    'sensor.cc_flow': [v('37.2', '52.4', '24.1', '28.0'), '°C'], 'sensor.cc_return': [v('31.6', '46.3', '29.4', '27.5'), '°C'],
+    'sensor.cc_volume': [v('1180', '1150', '1100', '0'), 'l/h'], 'binary_sensor.cc_valve': s === 'dhw' ? 'on' : 'off',
+    'sensor.cc_dhw': [v('48.0', '45.5', '48.0', '48.5'), '°C'], 'sensor.cc_buf_top': [v('38.4', '37.9', '37.1', '33.0'), '°C'],
+    'sensor.cc_buf_bottom': [v('31.0', '31.4', '30.8', '29.6'), '°C'], 'sensor.cc_hc_flow': [v('35.8', '35.4', '35.1', '30.2'), '°C'],
+    'binary_sensor.cc_hc_pump': s === 'idle' ? 'off' : 'on', 'sensor.cc_outdoor': ['-2.4', '°C'], 'binary_sensor.cc_defrost': s === 'defrost' ? 'on' : 'off',
+  };
+};
+setups.push({
+  name: 'Cascade, second unit at the buffer', sub: 'manual mapping: two outdoor units, unit 1 behind the diverter valve, unit 2 straight into the parallel buffer (units[].target: buffer)',
+  states: cascadeStates,
+  config: {
+    title: 'Cascade', hc_type: 'underfloor', run_signal: 'units',
+    entities: {
+      mode: 'sensor.cc_mode', flow: 'sensor.cc_flow', return: 'sensor.cc_return', volume: 'sensor.cc_volume', valve: 'binary_sensor.cc_valve',
+      dhw_top: 'sensor.cc_dhw', buffer_top: 'sensor.cc_buf_top', buffer_bottom: 'sensor.cc_buf_bottom', hc_flow: 'sensor.cc_hc_flow',
+      hc_pump: 'binary_sensor.cc_hc_pump', outdoor: 'sensor.cc_outdoor', defrost: 'binary_sensor.cc_defrost', power: ['sensor.cc_unit1_power', 'sensor.cc_unit2_power'],
+    },
+    units: [
+      { name: 'Unit 1', power: 'sensor.cc_unit1_power', heat: 'sensor.cc_unit1_heat', heat_max_age: 0 },
+      { name: 'Unit 2', power: 'sensor.cc_unit2_power', heat: 'sensor.cc_unit2_heat', heat_max_age: 0, target: 'buffer' },
+    ],
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Defrost: 'defrost', Standby: 'idle' },
+  },
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];
