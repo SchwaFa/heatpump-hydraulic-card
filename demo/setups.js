@@ -152,6 +152,37 @@ const historySim = (setup, msg) => {
   }
   return Promise.resolve(out);
 };
+// Simulated monthly changes of the total counters (recorder/statistics_during_period, period month) for the monthly COP (#480): a
+// year's value spread over the months by the heating season, with a COP that varies a little from month to month.
+const monthSim = (setup, msg) => {
+  if (msg.period !== 'month') return Promise.reject(new Error('not simulated'));
+  const weight = [1, 0.9, 0.75, 0.5, 0.3, 0.15, 0.12, 0.12, 0.25, 0.5, 0.75, 0.95];
+  const out = {};
+  for (const id of msg.statistic_ids || []) {
+    const year = setup.statistics?.[id]?.year;
+    if (!year) continue;
+    const rows = [];
+    for (let d = new Date(msg.start_time); d.getTime() < Date.now(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      const mon = d.getMonth();
+      rows.push({ start: d.getTime(), change: Math.round((year / 6.29) * weight[mon] * (1 + 0.06 * Math.sin(mon + id.length)) * 10) / 10 });
+    }
+    out[id] = rows;
+  }
+  return Promise.resolve(out);
+};
+// Simulated daily minimum of a brine inlet (recorder/statistics_during_period, types min) for the lowest brine temperature (#27):
+// it falls from about 6 °C in October to about −1 °C in late January and recovers towards spring; the season before was 0.8 K colder.
+const brineMinSim = (setup, msg) => {
+  const id = msg.statistic_ids?.[0];
+  if (!/brinein/.test(id || '') || !(msg.types || []).includes('min')) return Promise.reject(new Error('not simulated'));
+  const rows = []; const day = 86400000;
+  for (let t = Date.parse(msg.start_time); t < Date.now(); t += day) {
+    const d = new Date(t); const oct = new Date(d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1, 9, 1).getTime();
+    const x = (t - oct) / day; const colder = Date.now() - t > 365 * day ? 0.8 : 0;
+    rows.push({ start: t, end: t + day, min: Math.round((6 - 7 * Math.sin(Math.PI * Math.min(Math.max(x, 0), 240) / 240) - colder + Math.sin(x) * 0.4) * 10) / 10 });
+  }
+  return Promise.resolve({ [id]: rows });
+};
 // HeishaMon (Panasonic Aquarea): no operating-mode entity, valve as Room/Tank, flow in L/min, power in W.
 const hmStates = (s) => ({
   'sensor.panasonic_heat_pump_main_heat_pump_model': 'WH-MDC05J3E5 5 1ph HP',
@@ -1155,6 +1186,38 @@ setups.push({
   registry: Object.fromEntries(Object.keys(nibeStates('heat')).map((id) => [id, { platform: 'nibe_heatpump', device_id: 'device-demo-nibe' }])),
   devices: { 'device-demo-nibe': { manufacturer: 'NIBE Energy Systems', model: 'F470 R 3x400V', name: 'F470' } },
   config: { preset: 'nibe', title: 'NIBE F470', hc_type: 'underfloor', power_sources: 'manual' },
+});
+
+// Comparison of heating runs (#482): a long run in the night with one defrost, then two short runs in the morning. Tap a run in the
+// timeline, then "Compare". The history is the setup's own; the drawing follows the scenarios as in the other demos.
+const runCompareStates = (s) => ({
+  'sensor.rc_mode': { heat: 'Heating', dhw: 'Hot water', defrost: 'Defrost', idle: 'Standby' }[s],
+  'binary_sensor.rc_compressor': s === 'idle' ? 'off' : 'on', 'binary_sensor.rc_defrost': s === 'defrost' ? 'on' : 'off',
+  'sensor.rc_flow': [{ heat: '35.5', dhw: '50', defrost: '24', idle: '29' }[s], '°C'],
+  'sensor.rc_return': [{ heat: '31', dhw: '45', defrost: '27', idle: '28.5' }[s], '°C'],
+  'sensor.rc_power': [{ heat: '1450', dhw: '2000', defrost: '900', idle: '0' }[s], 'W'],
+  'sensor.rc_outdoor': ['3.5', '°C'], 'sensor.rc_dhw': ['48', '°C'],
+});
+setups.push({
+  name: 'Heating runs compared', sub: 'manual mapping: a long run and two short runs in the timeline; select a run and compare it (#482)',
+  states: runCompareStates,
+  history: {
+    'sensor.rc_mode': [[24, 'Standby'], [21, 'Heating'], [17, 'Defrost'], [16.9, 'Heating'], [15, 'Standby'], [10, 'Heating'], [9.5, 'Standby'], [6, 'Heating'], [5.6, 'Standby']],
+    'binary_sensor.rc_compressor': [[24, 'off'], [21, 'on'], [15, 'off'], [10, 'on'], [9.5, 'off'], [6, 'on'], [5.6, 'off']],
+    'binary_sensor.rc_defrost': [[24, 'off'], [17, 'on'], [16.9, 'off']],
+    'sensor.rc_flow': [[24, '29'], [21, '34.5'], [17, '24'], [16.9, '34.5'], [15, '30'], [10, '38'], [9.5, '30'], [6, '39.5'], [5.6, '30']],
+    'sensor.rc_return': [[24, '28.5'], [21, '30.5'], [17, '27'], [16.9, '30.5'], [15, '29'], [10, '33'], [9.5, '29.5'], [6, '34'], [5.6, '29.5']],
+    'sensor.rc_power': [[24, '0'], [21, '1250'], [17, '900'], [16.9, '1250'], [15, '0'], [10, '1900'], [9.5, '0'], [6, '2150'], [5.6, '0']],
+    'sensor.rc_outdoor': [[24, '6'], [21, '4.5'], [18, '3'], [15, '5'], [10, '1.5'], [8, '0.5'], [6, '-0.5']],
+  },
+  config: {
+    title: 'Heating runs', timeline: true,
+    entities: {
+      mode: 'sensor.rc_mode', compressor: 'binary_sensor.rc_compressor', defrost: 'binary_sensor.rc_defrost', flow: 'sensor.rc_flow',
+      return: 'sensor.rc_return', power: 'sensor.rc_power', outdoor: 'sensor.rc_outdoor', dhw_top: 'sensor.rc_dhw',
+    },
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Defrost: 'defrost', Standby: 'idle' },
+  },
 });
 
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];

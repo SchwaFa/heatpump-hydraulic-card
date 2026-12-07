@@ -1656,6 +1656,228 @@
     check(!detects('airahome', { 'sensor.x_active_state': 'heating' }, { 'sensor.x_active_state': { platform: 'other', translation_key: 'active_state' } }), 'Aira: an active state of another platform is not Aira');
   }
   {
+    // #525: LG Therma V R290 (HM071HF) with ha-lg-thermav-modbus while heating. Fixed English entity names without translation keys:
+    // the ids are the device slug plus the name, as in the integration's README and wobeco's report (defrost, water_pump, water_pressure).
+    const lgStates = (p) => {
+      const states = {}; const registry = {};
+      const add = (id, state, unit) => {
+        const full = id.replace('%', p);
+        states[full] = { entity_id: full, state, attributes: unit ? { unit_of_measurement: unit } : {} };
+        registry[full] = { platform: 'lg_thermav_r290' };
+      };
+      add('binary_sensor.%_compressor', 'on'); add('sensor.%_compressor_speed', '1800', 'rpm'); add('binary_sensor.%_defrost', 'off');
+      add('binary_sensor.%_dhw_heating', 'off'); add('sensor.%_thermal_power_total', '2756', 'W');
+      add('sensor.%_outlet_temperature', '41.0', '°C'); add('sensor.%_inlet_temperature', '38.0', '°C'); add('sensor.%_flow_rate', '11.0', 'l/min');
+      add('binary_sensor.%_water_pump', 'on'); add('sensor.%_outdoor_temperature', '4.4', '°C'); add('sensor.%_water_pressure', '1.3', 'bar');
+      add('binary_sensor.%_backup_heater_step_1', 'off'); add('binary_sensor.%_dhw_boost_heater', 'off');
+      add('sensor.%_dhw_temperature', '47.5', '°C'); add('number.%_dhw_target_temperature', '50', '°C'); add('switch.%_dhw', 'on');
+      add('sensor.%_solar_collector_temperature', '-40.0', '°C'); add('binary_sensor.%_solar_pump', 'off');
+      add('number.%_target_temperature_circuit_1_radiators', '42', '°C'); add('number.%_setpoint_shift_circuit_1', '0', '°C');
+      add('sensor.%_room_air_temperature_circuit_1', '20.5', '°C');
+      add('sensor.%_flow_temperature_circuit_2', '30.5', '°C'); add('number.%_target_temperature_circuit_2_underfloor', '31', '°C');
+      add('number.%_setpoint_shift_circuit_2', '0', '°C'); add('sensor.%_room_air_temperature_circuit_2', '21.0', '°C');
+      add('sensor.%_suction_temperature', '1.2', '°C'); add('sensor.%_hot_gas_temperature', '58.0', '°C'); add('sensor.%_liquid_gas_temperature', '36.0', '°C');
+      add('sensor.%_high_pressure_condenser', '14.1', 'bar'); add('sensor.%_low_pressure_evaporator', '4.6', 'bar');
+      add('sensor.%_temperature_before_evaporator', '3.1', '°C');
+      add('sensor.%_energy_state', 'Normal Operation'); add('sensor.%_error_code', '0'); add('binary_sensor.%_fault', 'off');
+      add('select.%_operation_mode', 'Heating'); add('switch.%_silent_mode', 'off');
+      return { states, registry };
+    };
+    const p = 'lg_thermav_r290';
+    const { states, registry } = lgStates(p);
+    const set = (id, state) => { states[id] = { ...states[id], state }; };
+    const hass = () => hassOf({ ...states }, registry);
+    const stub = C.getStubConfig(hass());
+    check(stub.preset === 'lg_thermav', `LG Therma V is detected (${JSON.stringify(stub)})`);
+    const r = C._resolve({ preset: 'lg_thermav' }, hass()); const e = r.entities;
+    check(r.ready && r.prefix === p && e.compressor === `binary_sensor.${p}_compressor` && e.valve === `binary_sensor.${p}_dhw_heating`
+      && e.flow === `sensor.${p}_outlet_temperature` && e.return === `sensor.${p}_inlet_temperature` && e.volume === `sensor.${p}_flow_rate`
+      && e.heat === `sensor.${p}_thermal_power_total` && e.primary_pump_state === `binary_sensor.${p}_water_pump` && e.system_pressure === `sensor.${p}_water_pressure`
+      && !e.mode && !e.power,
+    `LG core: compressor, DHW bit as valve, outlet and inlet, flow rate, calculated heat, water pump, pressure; no mode, no power (${r.prefix} / ${e.valve})`);
+    check(e.hc_setpoint === `number.${p}_target_temperature_circuit_1_radiators` && e.room === `sensor.${p}_room_air_temperature_circuit_1`
+      && e.dhw_target === `number.${p}_dhw_target_temperature` && e.dhw_enabled === `switch.${p}_dhw` && e.sg_ready === `sensor.${p}_energy_state`
+      && r.presetErrors.join() === `sensor.${p}_error_code,binary_sensor.${p}_fault`
+      && r.presetControls.join() === `select.${p}_operation_mode,switch.${p}_dhw,switch.${p}_silent_mode`,
+    `LG: circuit 1 target and room, tank target and switch, energy state, errors and controls (${r.presetErrors.join(', ')})`);
+    const findings = C._checks({ preset: 'lg_thermav' }, hass(), r).map((f) => `${f.key}:${f.code}`);
+    check(!findings.length, `LG: the mapping passes the plausibility checks (${findings.join(', ')})`);
+    const card = mount({ preset: 'lg_thermav' }, hass()); await wait(20);
+    check(card._flowModel().running && card._flowModel().hp === 'heating' && card._sgReadyState() === 'normal'
+      && !card.shadowRoot.getElementById('chip-err')?.classList.contains('on'),
+    `LG: heating while the compressor runs and the DHW bit is off, error code 0 is no error (${card._flowModel().hp} / ${card._sgReadyState()})`);
+    for (const [changes, want] of [[{ dhw_heating: 'on' }, 'dhw'], [{ dhw_heating: 'off', defrost: 'on' }, 'defrost'], [{ defrost: 'off', compressor: 'off' }, 'idle']]) {
+      Object.entries(changes).forEach(([k, v]) => set(`binary_sensor.${p}_${k}`, v));
+      card.hass = hass(); await wait(5);
+      check(card._flowModel().hp === want, `LG: ${JSON.stringify(changes)} is ${want} (${card._flowModel().hp})`);
+    }
+    // The water pump is the primary pump: it is drawn, and its run-on after the compressor stops moves the water while the
+    // heat pump stays idle; with the pump off the water stands.
+    const fmOn = card._flowModel();
+    check(card._primaryPump() && !!card.shadowRoot.getElementById('impeller-primary') && fmOn.hp === 'idle' && fmOn.circ && fmOn.flowHeat && fmOn.primaryPump === true,
+      `LG: the water pump is the primary pump and its run-on circulates the water (primary ${card._primaryPump()}, circ ${fmOn.circ})`);
+    set(`binary_sensor.${p}_water_pump`, 'off'); card.hass = hass(); await wait(5);
+    check(!card._flowModel().circ && !card._flowModel().flowLoop, 'LG: with the water pump off the water stands');
+    set(`binary_sensor.${p}_water_pump`, 'on');
+    set(`sensor.${p}_energy_state`, 'Forced Off'); set(`sensor.${p}_error_code`, '5');
+    card.hass = hass(); await wait(5);
+    check(card._sgReadyState() === 'blocked' && card.shadowRoot.getElementById('chip-err').classList.contains('on'),
+      `LG: Forced Off is SG Ready blocked, an error code other than 0 shows the chip (${card._sgReadyState()})`);
+    set(`sensor.${p}_energy_state`, 'Not Used');
+    card.hass = hass(); await wait(5);
+    check(card._sgReadyState() === '', `LG: Not Used shows no SG Ready state (${card._sgReadyState()})`);
+    card.remove();
+    const two = C._resolve({ preset: 'lg_thermav', hc_count: 2 }, hass()).entities;
+    check(two.hc2_flow === `sensor.${p}_flow_temperature_circuit_2` && two.hc2_setpoint === `number.${p}_target_temperature_circuit_2_underfloor`
+      && two.hc2_room === `sensor.${p}_room_air_temperature_circuit_2` && !two.hc_flow,
+    `LG: circuit 2 has its own flow, target and room; circuit 1 has no flow of its own (${two.hc2_flow} / ${two.hc2_room})`);
+    // A renamed device gives another slug; the preset follows it.
+    const renamed = lgStates('hzg_wp');
+    const rr = C._resolve({ preset: 'lg_thermav' }, hassOf(renamed.states, renamed.registry));
+    check(rr.ready && rr.prefix === 'hzg_wp' && rr.entities.flow === 'sensor.hzg_wp_outlet_temperature', `LG: a renamed device is found by its slug (${rr.prefix})`);
+    check(!detects('lg_thermav', { 'sensor.x_water_pressure': '1.3', 'binary_sensor.x_compressor': 'on' },
+      { 'sensor.x_water_pressure': { platform: 'other' }, 'binary_sensor.x_compressor': { platform: 'other' } }), 'LG: a water pressure sensor of another platform is not LG');
+  }
+  {
+    // #547: aroTHERM plus VWL 55/6 with arotherm-genia-ebusd, rmalbrecht's entity ids (German names) while heating. Entities by
+    // translation key (platform arotherm_genia_ebusd); ids that are not in the report follow the same naming.
+    const states = {}; const registry = {};
+    const add = (id, tk, state, unit, attrs) => {
+      states[id] = { entity_id: id, state, attributes: { ...(unit ? { unit_of_measurement: unit } : {}), ...(attrs || {}) } };
+      registry[id] = { platform: 'arotherm_genia_ebusd', translation_key: tk };
+    };
+    const set = (id, state) => { states[id] = { ...states[id], state }; };
+    const ou = 'garten_arotherm_plus_vwl_55_6_a_230v_outdoor_unit'; const ctl = 'hwr_sensocomfort_climate_controller'; const st = 'hwr_vwz_meh_97_6_hydraulic_interface';
+    add(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'hmu_status_code', 'heat_compressor_active');
+    add(`sensor.${ctl}_system_betriebszustand`, 'system_operating_state', 'heating');
+    add(`sensor.${ou}_verdichter_modulation`, 'compressor_modulation', '38', '%');
+    add(`sensor.${ou}_verdichterfrequenz_rps`, 'compressor_speed_rps', '41', 'rps');
+    add(`binary_sensor.${ou}_abtauung_aktiv`, 'defrost_active', 'off');
+    add(`sensor.${ou}_elektrische_leistungsaufnahme`, 'electric_power_consumption', '820', 'W');
+    add(`sensor.${st}_momentane_elektrische_leistung_hydraulikstation`, 'vwzio_electric_power', '41', 'W');
+    add(`sensor.${ou}_momentane_thermische_leistung_berechnet`, 'calculated_thermal_power', '3.4', 'kW');
+    add(`sensor.${ou}_vorlauftemperatur_primarkreis_prazise`, 'flow_temp_precision', '33.1', '°C');
+    add(`sensor.${ou}_rucklauftemperatur_primarkreis_prazise`, 'return_temp_precision', '28.6', '°C');
+    add(`sensor.${ou}_heizkreis_volumenstrom`, 'primary_flow_rate', '650', 'L/h');
+    add(`binary_sensor.${ou}_primarkreispumpe`, 'primary_circulation_pump', 'on');
+    add(`sensor.${ou}_lufteintrittstemperatur_ausseneinheit`, 'air_inlet_temp', '3.5', '°C');
+    add(`sensor.${ctl}_angezeigte_aussentemperatur`, 'displayed_outside_temp', '3.0', '°C');
+    add(`sensor.${ou}_drehzahl_lufter_1`, 'fan1_speed', '420', 'rpm');
+    // The backup heater's power is off by default in the integration; the station's power reads the heater standby (#547).
+    add(`sensor.${st}_leistung_zusatzheizung`, 'backup_heater_power', '0', 'W');
+    add(`sensor.${ctl}_warmwasserspeicher_temperatur_fuhler_sp1`, 'hwc_storage_temp', '48.5', '°C');
+    add(`number.${ctl}_warmwasser_solltemperatur`, 'hwc_temp_desired', '50', '°C');
+    add(`water_heater.${ctl}_warmwasser`, 'dhw_water_heater', 'auto', null, { temperature: 50, current_temperature: 48.5 });
+    add(`select.${ctl}_warmwasserbetriebsart`, 'hwc_op_mode', 'auto');
+    add(`calendar.${ctl}_zirkulation`, 'circulation_schedule_calendar', 'off');
+    add(`sensor.${ctl}_vorlauftemperatur_heizkreis_1`, 'hc1_flow_temp', '32.8', '°C');
+    add(`sensor.${ctl}_effektive_vorlauf_solltemperatur_heizkreis_1`, 'hc1_actual_flow_temp_desired', '33', '°C');
+    add(`sensor.${ctl}_pumpenstatus_heizkreis_1`, 'hc1_pump_status', '1');
+    add(`sensor.${ctl}_raumtemperatur_zone_1`, 'z1_room_temp', '21.2', '°C');
+    add(`sensor.${ctl}_effektive_raum_solltemperatur_zone_1`, 'z1_actual_room_temp_desired', '21', '°C');
+    add(`sensor.${ctl}_raumluftfeuchtigkeit_zone_1`, 'z1_room_humidity', '48', '%');
+    add(`sensor.${ctl}_anlagen_wasserdruck`, 'water_pressure', '1.6', 'bar');
+    add(`sensor.${st}_sg_ready_evu_status`, 'sg_ready_status', 'normal');
+    add(`sensor.${ou}_betriebsstunden_verdichter`, 'stats_compressor_hours', '3120', 'h');
+    add(`sensor.${ou}_gesamte_verdichterstarts`, 'stats_compressor_starts', '4410');
+    add(`sensor.${st}_betriebsstunden_zusatzheizung_warmwasser`, 'stats_vwzio_heater_hwc_hours', '12', 'h');
+    add(`sensor.${st}_starts_zusatzheizung_warmwasser`, 'stats_vwzio_heater_hwc_starts', '31');
+    add(`sensor.${ou}_gesamter_stromverbrauch_system`, 'calculated_system_total_energy', '5120400', 'Wh');
+    add(`sensor.${ou}_stromverbrauch_heizen_gesamt`, 'calculated_heating_total_energy', '4010200', 'Wh');
+    add(`sensor.${ou}_stromverbrauch_warmwasser_gesamt`, 'calculated_dhw_total_energy', '1110200', 'Wh');
+    add(`sensor.${ou}_thermische_energie_heizen`, 'energy_thermal_hc', '17205000', 'Wh');
+    add(`sensor.${ou}_thermische_energie_warmwasser`, 'energy_thermal_hwc', '3330600', 'Wh');
+    add(`sensor.${ou}_historischer_heiz_cop`, 'calculated_hc_cop', '4.29');
+    add(`sensor.${ou}_historischer_warmwasser_cop`, 'calculated_hwc_cop', '3.0');
+    add(`sensor.${ou}_kaltemittel_verdampfungstemperatur`, 'evaporation_temp', '-3.2', '°C');
+    add(`sensor.${ou}_kaltemittel_kondensationstemperatur`, 'condensation_temp', '34.5', '°C');
+    add(`sensor.${ou}_sauggastemperatur_verdichtereinlass`, 'compressor_inlet_temp', '1.4', '°C');
+    add(`sensor.${ou}_heissgastemperatur_verdichterauslass`, 'compressor_outlet_temp', '62.0', '°C');
+    add(`sensor.${ou}_r290_kaltemittel_hochdruck`, 'refrigerant_high_pressure', '11.8', 'bar');
+    add(`sensor.${ou}_eev_position`, 'eev_position_abs', '212');
+    add(`sensor.${ou}_temperatur_nach_expansionsventil_eev`, 'eev_outlet_temp', '-3.0', '°C');
+    add(`sensor.${ou}_sauggas_uberhitzung`, 'superheat', '4.6', 'K');
+    add(`sensor.${ou}_kaltemittel_unterkuhlung`, 'subcooling', '3.1', 'K');
+    add(`sensor.${ou}_aktive_fehlerdiagnose`, 'hmu_current_error', 'OK');
+    add(`sensor.${st}_aktive_fehlerdiagnose_hydraulikstation`, 'vwzio_current_error', 'OK');
+    add(`sensor.${ctl}_aktiver_fehler`, 'controller_current_error', 'OK');
+    add('sensor.vr_70_mixer_expansion_module_vr_70_aktiver_fehler', 'vr70_current_error', 'OK');
+    add(`binary_sensor.${ctl}_aktiver_fehler`, 'active_fault', 'off');
+    const hass = () => hassOf({ ...states }, registry);
+    check(C.getStubConfig(hass()).preset === 'arotherm_ebusd', `aroTHERM (arotherm-genia-ebusd) is detected (${JSON.stringify(C.getStubConfig(hass()))})`);
+    const r = C._resolve({ preset: 'arotherm_ebusd' }, hass()); const e = r.entities;
+    check(r.ready && e.mode === `sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor` && e.compressor === `sensor.${ou}_verdichter_modulation`
+      && e.flow === `sensor.${ou}_vorlauftemperatur_primarkreis_prazise` && e.return === `sensor.${ou}_rucklauftemperatur_primarkreis_prazise`
+      && e.volume === `sensor.${ou}_heizkreis_volumenstrom` && e.heat === `sensor.${ou}_momentane_thermische_leistung_berechnet`
+      && e.primary_pump_state === `binary_sensor.${ou}_primarkreispumpe` && e.source_in === `sensor.${ou}_lufteintrittstemperatur_ausseneinheit`,
+    `aroTHERM core: status code, modulation, precise flow and return, flow rate, calculated heat, primary pump, air inlet (${e.mode} / ${e.flow})`);
+    check(JSON.stringify(r.sums.power) === JSON.stringify([`sensor.${ou}_elektrische_leistungsaufnahme`, `sensor.${st}_momentane_elektrische_leistung_hydraulikstation`])
+      && e.heater === `sensor.${st}_leistung_zusatzheizung`,
+    `aroTHERM: power is outdoor unit plus hydraulic station, the heater is its own power sensor (${JSON.stringify(r.sums.power)} / ${e.heater})`);
+    check(e.dhw_top === `sensor.${ctl}_warmwasserspeicher_temperatur_fuhler_sp1` && e.dhw_target === `number.${ctl}_warmwasser_solltemperatur`
+      && e.dhw_mode === `select.${ctl}_warmwasserbetriebsart` && e.circulation === `calendar.${ctl}_zirkulation`
+      && e.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1` && e.hc_setpoint === `sensor.${ctl}_effektive_vorlauf_solltemperatur_heizkreis_1`
+      && e.hc_pump === `sensor.${ctl}_pumpenstatus_heizkreis_1` && e.room === `sensor.${ctl}_raumtemperatur_zone_1`
+      && e.room_target === `sensor.${ctl}_effektive_raum_solltemperatur_zone_1` && e.system_pressure === `sensor.${ctl}_anlagen_wasserdruck`,
+    `aroTHERM: tank, target, mode and circulation calendar; circuit 1 and zone 1 from the controller (${e.dhw_target} / ${e.hc_flow})`);
+    // rmalbrecht had mapped the temperature after the expansion valve as eev; the valve position is the integration's eev_position_abs.
+    check(e.eev === `sensor.${ou}_eev_position` && e.superheat === `sensor.${ou}_sauggas_uberhitzung` && e.energy_total === `sensor.${ou}_gesamter_stromverbrauch_system`
+      && !e.heat_total && !r.sums.heat_total,
+    `aroTHERM: valve position as eev, electricity total; no heat total, since the integration counts heat per use only (${e.eev} / ${e.heat_total})`);
+    check(r.presetErrors.length === 5 && r.presetErrors[0] === `sensor.${ou}_aktive_fehlerdiagnose` && r.presetErrors.includes(`binary_sensor.${ctl}_aktiver_fehler`),
+      `aroTHERM: the current errors of all units and the fault sensor are the error entities (${r.presetErrors.join(', ')})`);
+    const findings = C._checks({ preset: 'arotherm_ebusd' }, hass(), r).map((f) => `${f.key}:${f.code}`);
+    check(!findings.length, `aroTHERM: the mapping passes the plausibility checks (${findings.join(', ')})`);
+    const card = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
+    const F = card._flowModel();
+    check(F.running && F.hp === 'heating' && card._w('power') === 861 && card._level('heater') === 0 && !card.shadowRoot.getElementById('chip-err')?.classList.contains('on'),
+      `aroTHERM: heating, 861 W of both units, the station's standby is no heater, OK is no error (${F.hp} / ${card._w('power')} W / heater ${card._level('heater')})`);
+    check(card._tileMap.cop_heating?.total === `sensor.${ou}_historischer_heiz_cop` && card._tileMap.energy?.total === `sensor.${ou}_gesamter_stromverbrauch_system`
+      && card._tileMap.heat_dhw?.total === `sensor.${ou}_thermische_energie_warmwasser`
+      && card._tileMap.heat_heating?.total === `sensor.${ou}_thermische_energie_heizen` && !card._tileMap.heat,
+    `aroTHERM: tiles from the lifetime counters and COPs; heat per use, no combined heat tile from one counter (${JSON.stringify(card._tileMap.cop_heating)} / ${JSON.stringify(card._tileMap.heat)})`);
+    // The details have no total COP from the heating counter alone (it would leave out the hot water).
+    check(!card._drawerRows().flatMap(([, rows]) => rows).some((x) => x && ['heat_total', 'cop_total'].includes(x[0])),
+      'aroTHERM: no heat total and no total COP in the details');
+    for (const [raw, want] of [['hwc_compressor_active', 'dhw'], ['deicing_active', 'defrost'], ['heat_compressor_blocked', 'blocked'], ['cool_compressor_active', 'cooling']]) {
+      set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, raw);
+      card.hass = hass(); await wait(5);
+      check(card._flowModel().hp === want, `aroTHERM: status code ${raw} is ${want} (${card._flowModel().hp})`);
+    }
+    // Without the outdoor unit's status code the controller's operating state stands in, also when the code drops out on a
+    // running card; once the code is back, it is the mode again (the preset resolves again, at most once a minute).
+    set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'unavailable');
+    set(`sensor.${ctl}_system_betriebszustand`, 'dhw');
+    card._checkedAt = 0; card.hass = hass(); await wait(20);
+    check(card._e.mode === `sensor.${ctl}_system_betriebszustand` && card._flowModel().hp === 'dhw',
+      `aroTHERM: the controller's operating state is the fallback mode on a running card (${card._e.mode} / ${card._flowModel().hp})`);
+    const fb = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
+    check(fb._e.mode === `sensor.${ctl}_system_betriebszustand` && fb._flowModel().hp === 'dhw',
+      `aroTHERM: a card mounted without the status code takes the controller's state (${fb._e.mode} / ${fb._flowModel().hp})`);
+    set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'heat_compressor_blocked');
+    set(`sensor.${ctl}_system_betriebszustand`, 'heating');
+    fb._checkedAt = 0; fb.hass = hass(); await wait(20);
+    check(fb._e.mode === `sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor` && fb._flowModel().hp === 'blocked',
+      `aroTHERM: once the status code is back it is the mode again (${fb._e.mode} / ${fb._flowModel().hp})`);
+    fb.remove();
+    card._checkedAt = 0; card.hass = hass(); await wait(20);
+    set(`sensor.${st}_leistung_zusatzheizung`, '3200');
+    set(`sensor.${st}_sg_ready_evu_status`, 'evu_lock_pv_boost');
+    set(`sensor.${ou}_aktive_fehlerdiagnose`, 'F.022');
+    card.hass = hass(); await wait(5);
+    check(card._level('heater') === 1 && card._sgReadyState() === 'blocked' && card.shadowRoot.getElementById('chip-err').classList.contains('on'),
+      `aroTHERM: 3.2 kW backup heater is on, the EVU lock wins over PV boost, an error code shows the chip (heater ${card._level('heater')} / ${card._sgReadyState()})`);
+    set(`sensor.${st}_sg_ready_evu_status`, 'pv_boost');
+    card.hass = hass(); await wait(5);
+    check(card._sgReadyState() === 'boost', `aroTHERM: pv_boost is SG Ready boost (${card._sgReadyState()})`);
+    card.remove();
+    // Only one heating circuit: a second one gets no copy of circuit 1.
+    const two = C._resolve({ preset: 'arotherm_ebusd', hc_count: 2 }, hass()).entities;
+    check(!two.hc2_flow && !two.hc2_pump && two.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1`, `aroTHERM: circuit 2 stays empty (${two.hc2_flow})`);
+    check(!detects('arotherm_ebusd', { 'sensor.x_flow': '30' }, { 'sensor.x_flow': { platform: 'other', translation_key: 'flow_temp_precision' } }),
+      'aroTHERM: a flow sensor of another platform is not arotherm-genia-ebusd');
+  }
+  {
     // #403: Samsung EHS with EHS Sentinel, the ids and values of ColinSainsbury's installation while heating (default instance name).
     const p = 'samsung_ehssentinel';
     const states = toStates(Object.fromEntries(Object.entries({
@@ -3787,6 +4009,28 @@
     bc = await bufferCard(['buffer_top', 'buffer_middle', 'buffer_bottom'], false);
     check(['392', '446', '502'].join() === ['t-buf-top', 't-buf-middle', 't-buf-bottom'].map((id) => q(bc, id).getAttribute('y')).join()
       && getComputedStyle(q(bc, 't-buf-top')).fontSize !== getComputedStyle(q(bc, 't-buf-bottom')).fontSize, 'default buffer emphasis is unchanged'); bc.remove();
+    // #393: a combined storage is one tank, so with equal buffer values the hot-water zone shows its readings in the same size as
+    // the heating zone; a separate hot-water tank keeps its large top value.
+    {
+      const cs = setups.find((x) => x.name === 'Combined storage');
+      const sizes = async (config, width) => {
+        const c = mount(config, hassOf(toStates(cs.states('heat'))));
+        if (width) { c.style.display = 'block'; c.style.width = `${width}px`; }
+        await wait(20);
+        const out = ['t-dhw-top', 't-dhw-middle', 't-dhw-bottom', 't-buf-top', 't-buf-bottom'].map((id) => getComputedStyle(q(c, id)).fontSize); c.remove(); return out;
+      };
+      const equal = await sizes({ ...cs.config, buffer_values: 'equal' });
+      check(new Set(equal).size === 1, `combined storage with equal buffer values: every reading of the tank in one size (${equal.join(', ')})`);
+      // On a phone, narrow_values enlarges the middle and bottom readings; equal sizes still win there.
+      const phone = await sizes({ ...cs.config, buffer_values: 'equal', narrow_values: true }, 375);
+      const phonePlain = await sizes({ ...cs.config, narrow_values: true }, 375);
+      check(new Set(phone).size === 1 && phone[0] !== equal[0] && phonePlain[1] !== phone[1],
+        `combined storage with equal buffer values and narrow_values at 375 px: one size (${phone.join(', ')}; without equal: ${phonePlain.join(', ')})`);
+      const plain = await sizes(cs.config);
+      check(plain[0] !== plain[1] && plain[1] === plain[2], `combined storage by default: the hot-water top stays larger (${plain.join(', ')})`);
+      const separate = await sizes({ ...cs.config, storage: 'separate', buffer_values: 'equal' });
+      check(separate[0] !== separate[1] && separate[3] === separate[4], `separate tanks with equal buffer values: only the buffer readings are equal (${separate.join(', ')})`);
+    }
     const card = mount(s.config, hass); await wait(20);
     check(!!card.shadowRoot.querySelector('.body > .stage > #svg'), 'schematic sits in its own container');
     check(q(card, 't-vl').textContent.startsWith('VL ') && !!q(card, 't-vl').querySelector('.pre'), 'flow label keeps its VL prefix as a separate part');
@@ -4673,7 +4917,8 @@
     check(o.samsung === 1 && o.ring === 0 && o.fans === 1 && o.ok, `Samsung preset draws the EHS Mono unit (${JSON.stringify(o)})`);
     // Automatic drawing per preset, as listed under "Outdoor-unit style coverage" in docs/CONFIGURATION.md (#151). A new preset needs an entry here.
     const unitOf = { lambda: 'lambda', vicare: 'viessmann', open3e: 'viessmann', vaillant: 'vaillant', ebusd: 'vaillant', emsesp: 'bosch', bosch_buderus_heating: 'bosch',
-      heishamon: 'panasonic', samsung: 'samsung', wolf: 'wolf', kronoterm: 'kronoterm', luxtronik: 'alpha_innotec', stiebel_isg: 'stiebel', espaltherma: 'generic', ehs_sentinel: 'samsung', airahome: 'generic', nibe: 'generic', thz: 'generic' };
+      heishamon: 'panasonic', samsung: 'samsung', wolf: 'wolf', kronoterm: 'kronoterm', luxtronik: 'alpha_innotec', stiebel_isg: 'stiebel', espaltherma: 'generic', ehs_sentinel: 'samsung', airahome: 'generic', nibe: 'generic', thz: 'generic',
+      lg_thermav: 'generic', arotherm_ebusd: 'vaillant' };
     const unitWrong = Object.keys(HFC_PRESETS).filter((p) => (HFC_PRESETS[p].unit_style || 'generic') !== unitOf[p]);
     check(!unitWrong.length, `every preset selects the outdoor-unit drawing the docs list (${unitWrong.join(', ') || 'all match'})`);
     check(Object.values(unitOf).every((s) => HFC_UNIT_STYLES.includes(s)), 'the expected drawings are valid unit_style values');
@@ -4716,6 +4961,31 @@
       `${lang}: the flow rate fields name l/h and their circuit (${flows.join(' | ')})`);
     const temps = ['flow', 'return', 'source_in', 'outdoor', 'dhw_top', 'buffer_top', 'hc_flow', 'hc_setpoint', 'room', 'room_target'];
     check(temps.every((k) => /°C/.test(L[k])), `${lang}: temperature fields say °C (${temps.filter((k) => !/°C/.test(L[k])).join(', ') || 'all'})`);
+  }
+
+  // 14c. #260: a unit drawn with two fans can map the second fan's speed (fan_speed_2). Each fan then spins at its own speed, so a
+  // stopped fan beside a running one shows at once; without the key, or while it is unknown, the second fan follows the first.
+  {
+    const aro = setups.find((s) => s.name === 'Vaillant aroTHERM plus' && /myPyllant/.test(s.sub));
+    const fans = async (f1, f2, map2 = true) => {
+      const extra = { 'sensor.t_fan1': [f1, 'rpm'], ...(f2 === undefined ? {} : { 'sensor.t_fan2': [f2, 'rpm'] }) };
+      const entities = { ...(aro.config.entities || {}), fan_speed: 'sensor.t_fan1', ...(map2 ? { fan_speed_2: 'sensor.t_fan2' } : {}) };
+      const c = mount({ ...aro.config, unit_size: 'large', entities }, hassOf({ ...toStates(aro.states('heat')), ...toStates(extra) }, aro.registry || {})); await wait(60);
+      const el = (id) => c.shadowRoot.getElementById(id);
+      // Seconds per turn, as _speeds() hands them to the spin animations as playback rates.
+      const d = c._speedDurs || {};
+      const out = { fan: el('fan')?.classList.contains('on'), fan2: el('fan2')?.classList.contains('on'), d1: d.fan, d2: d.fan2 };
+      c.remove(); return out;
+    };
+    let o = await fans('600', '0');
+    check(o.fan && !o.fan2, `second fan stopped while the first runs (${JSON.stringify(o)})`);
+    o = await fans('300', '900');
+    check(o.fan && o.fan2 && o.d2 > 0 && o.d2 < o.d1, `each fan at its own speed: the faster one turns in less time (${o.d1} s / ${o.d2} s)`);
+    o = await fans('600', 'unavailable');
+    check(o.fan && o.fan2 && o.d1 > 0 && o.d1 === o.d2, `an unavailable second fan follows the first (${JSON.stringify(o)})`);
+    o = await fans('600', undefined, false);
+    check(o.fan && o.fan2 && o.d1 > 0 && o.d1 === o.d2, `without fan_speed_2 both fans follow fan_speed as before (${JSON.stringify(o)})`);
+    check(hfcKindOf('fan_speed_2') === 'speed' && HFC_ENTITY_GROUPS.sec_hp.includes('fan_speed_2'), 'fan_speed_2 is a speed key of the heat pump group');
   }
 
   // 15. keyboard: tab stops, roles, labels, arrow keys, activation keys, focus frame
@@ -5081,6 +5351,108 @@
       const x = target ? bar.left + (((target.from + target.to) / 2 - k._tl.start) / (k._tl.now - k._tl.start)) * bar.width : 0;
       seg.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, clientX: x, clientY: bar.top + 2 }));
       check(runsIn.length === 2 && k._tlRun === k._runId(target), `a tap selects the run at the tapped time, not the first run of the period (${runsIn.length} runs)`);
+      k.remove();
+    }
+    {
+      // #482: compare a heating run with up to two earlier complete heating runs. Demo "Heating runs compared": a long run with a
+      // defrost (21–15 h ago), then two short runs (10–9.5 h and 6–5.6 h ago).
+      const setup = setups.find((x) => x.name === 'Heating runs compared');
+      const k = mount(setup.config, hassOf(toStates(setup.states('idle')), {}, undefined, setup)); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const heatRuns = (k._tl?.runs || []).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing);
+      check(heatRuns.length === 3, `#482 demo: three complete heating runs (${heatRuns.map((r) => k._timelineDuration(r.to - r.from)).join(', ')})`);
+      const last = heatRuns[heatRuns.length - 1];
+      k._selectRun(k._runId(last)); await wait(40);
+      check(!!q('#tl-run-cmp') && q('#tl-run-cmp').getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: the heating run panel has a closed Compare button');
+      q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(80);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const cells = (row) => [...(q('#tl-cmp tbody')?.rows[row]?.cells || [])].slice(1).map((x) => x.textContent);
+      const heads = [...k.shadowRoot.querySelectorAll('#tl-cmp thead th')].slice(1).map((x) => x.textContent);
+      // The header is the start time, with the weekday for a run that began on another day; derived here from the run, so the
+      // check does not depend on the time of day the test runs at.
+      let tz; try { tz = k._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
+      const dayOf = (t) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz }).format(t);
+      const headOf = (r) => `${dayOf(r.from) === dayOf(Date.now()) ? '' : `${new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: tz }).format(r.from)} `}${k._timelineTime(r.from)}`;
+      const cols = [last, heatRuns[1], heatRuns[0]];
+      check(q('#tl-run-cmp').getAttribute('aria-pressed') === 'true' && heads.length === 3 && heads.every((t, n) => t === headOf(cols[n]))
+        && q('#tl-cmp thead th.sel') === k.shadowRoot.querySelectorAll('#tl-cmp thead th')[1],
+        `#482: two taps open the comparison, the selected run first (${heads.join(' | ')} / expected ${cols.map(headOf).join(' | ')})`);
+      check(/^\w{3} \d\d:\d\d$/.test(headOf({ from: Date.now() - 36 * 3600000 })) && /^\d\d:\d\d$/.test(headOf({ from: Date.now() })),
+        '#482: a run of an earlier day is headed with its weekday');
+      const dur = cells(0); const pause = cells(1); const out = cells(2); const flow = cells(3); const thaw = cells(4);
+      check(dur[0] === '24 min' && dur[1] === '30 min' && /^6 h/.test(dur[2]), `#482: durations of the three runs (${dur.join(' | ')})`);
+      check(/^3 h 30/.test(pause[0]) && /^5 h/.test(pause[1]) && pause[2] === '–', `#482: pauses before; the first run of the window has an unknown pause (${pause.join(' | ')})`);
+      check(/0\.5 °C/.test(out[0]) && /°C/.test(flow[2]) && thaw[2] === '1' && thaw[0] === '0', `#482: outdoor and flow means, defrosts per run (${out.join(' | ')} / ${thaw.join(' | ')})`);
+      // On a phone the comparison fits without horizontal scrolling.
+      k.style.display = 'block'; k.style.width = '375px'; await wait(20);
+      const box = q('#tl-cmp');
+      check(box.scrollWidth <= box.clientWidth + 1 && q('#tl-cmp table').getBoundingClientRect().width <= box.getBoundingClientRect().width + 1,
+        `#482: the comparison fits a 375 px card (${box.scrollWidth} / ${box.clientWidth})`);
+      // The comparison stays open from run to run; the first run of the window has no earlier one.
+      k._selectRun(k._runId(heatRuns[0])); await wait(40);
+      check(/No earlier complete heating run/.test(q('#tl-cmp')?.textContent || ''), `#482: without an earlier run the comparison says so (${q('#tl-cmp')?.textContent})`);
+      q('#tl-run-x').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      k._selectRun(k._runId(last)); await wait(20);
+      check(q('#tl-run-cmp')?.getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: closing the panel closes the comparison');
+      // Esc right after pressing Compare: the button keeps the focus, and Esc closes the panel and the comparison from there.
+      q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(40);
+      const focused = k.shadowRoot.activeElement?.id;
+      q('#tl-run-cmp').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true })); await wait(40);
+      check(focused === 'tl-run-cmp' && k._tlRun === null && k._tlCmp === false && !q('#tl-run') && !q('#tl-cmp'),
+        `#482: Esc on the focused Compare button closes the panel and the comparison (focus ${focused}, run ${k._tlRun})`);
+      k.remove();
+    }
+    {
+      // #482: a run cut by the window is no column, a run that still goes on has an open length, a heating period after a hot-water
+      // charge of the same compressor run has no pause of its own (a change of mode is no start), and a hot-water run has no comparison.
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(30, 'heating'), lu(20, 'idle'), lu(8, 'dhw'), lu(7, 'heating'), lu(6, 'idle'), lu(3, 'heating')],
+        'sensor.c': [lu(30, 'on'), lu(20, 'off'), lu(8, 'on'), lu(6, 'off'), lu(3, 'on')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'on' })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      const k = mount({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c' }, mode_map: { heating: 'heating', dhw: 'dhw', idle: 'idle' } }, h); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const runs = k._tl?.runs || [];
+      const ongoing = runs.find((r) => r.ongoing);
+      k._selectRun(k._runId(ongoing)); k._tlCmp = true; k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline(); await wait(60);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const row = (n) => [...(q('#tl-cmp tbody')?.rows[n]?.cells || [])].slice(1).map((x) => x.textContent);
+      const notes = [...k.shadowRoot.querySelectorAll('#tl-cmp .tl-cmp-note')].map((x) => x.textContent);
+      check(row(0).length === 2 && /^≥ /.test(row(0)[0]) && notes.includes('≥ still running'),
+        `#482: the running run has an open length, the run cut by the window is no column (${row(0).join(' | ')} / ${notes.join(', ')})`);
+      check(row(1)[1] === 'after Hot water' && row(1)[0] !== '–', `#482: the heating period after a charge shows no pause of its own (${row(1).join(' | ')})`);
+      const charge = runs.find((r) => r.kind === 'dhw');
+      k._selectRun(k._runId(charge)); await wait(20);
+      check(!!q('#tl-run') && !q('#tl-run-cmp') && !q('#tl-cmp'), '#482: a hot-water run has no comparison');
+      // A cascade compares the runs of the whole installation, and says so.
+      k._units = () => [{}, {}];
+      check(/Runs of the whole cascade/.test(k._runCompare(ongoing, runs)), '#482: a cascade notes that the runs are those of the whole installation');
+      k.remove();
+    }
+    {
+      // #482: an earlier run that ends where the compressor becomes unavailable has an unknown length and is no column, as for the
+      // last heating run. Runs: 12–10 h ago (then no data for 2 h), 6–5 h ago, and one that runs since 2 h.
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(30, 'idle'), lu(12, 'heating'), lu(8, 'idle'), lu(6, 'heating'), lu(5, 'idle'), lu(2, 'heating')],
+        'sensor.c': [lu(30, 'off'), lu(12, 'on'), lu(10, 'unavailable'), lu(8, 'off'), lu(6, 'on'), lu(5, 'off'), lu(2, 'on')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'on' })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      const k = mount({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c' }, mode_map: { heating: 'heating', idle: 'idle' } }, h); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const runs = k._tl?.runs || [];
+      const ongoing = runs.find((r) => r.ongoing);
+      const cut = runs.find((r) => r.kind === 'heat' && Math.abs(r.to - (now - 10 * H)) < 60000);
+      k._selectRun(k._runId(ongoing)); k._tlCmp = true; k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline(); await wait(60);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const dur = [...(q('#tl-cmp tbody')?.rows[0]?.cells || [])].slice(1).map((x) => x.textContent);
+      check(!!cut && !cut.partial && dur.length === 2 && dur[1] === '1 h 00 min',
+        `#482: a run that ends at missing data is no column (${dur.join(' | ')}; cut run found: ${!!cut})`);
       k.remove();
     }
     // The wall display, which nobody taps, keeps the one-line detail; the arrow keys step through runs there as well.
@@ -6233,7 +6605,7 @@
     card = await mountSetup('Kronoterm ADAPT');
     check(!!q(card, 'circle.pump[cx="720"]'), 'Kronoterm: the loop pump stays in the circuit next to the primary pump');
     card.remove();
-    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,ehs_sentinel,espaltherma,heishamon,kronoterm,nibe,samsung', 'presets with a primary pump: Aira, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, NIBE, Samsung');
+    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,ehs_sentinel,espaltherma,heishamon,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, LG Therma V, NIBE, Samsung');
   }
 
   // 18p. hot-water standby loss (#32): cool-down in K/h only in verified standby windows, charging and draw-off excluded
@@ -8520,7 +8892,105 @@
     check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
   }
 
-  // 37. Discussion #423: the condensate tray heater of an air outdoor unit (EMS-ESP EA0) is a line along the bottom edge of the heat
+  // 37. #27: the lowest brine temperature of the heating season, from the daily minimum of source_in in the long-term statistics,
+  // as the tile brine_min and as rows of the details with the season before. The season here starts 30 days ago, so the test does
+  // not depend on the date it runs at.
+  {
+    const DAY = 86400000; const now = new Date();
+    const midnight = (daysAgo) => { const d = new Date(now.getTime() - daysAgo * DAY); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+    const startDay = new Date(midnight(30));
+    const season = `${String(startDay.getMonth() + 1).padStart(2, '0')}-${String(startDay.getDate()).padStart(2, '0')}`;
+    // Days 10 and 20 ago in this season, 100 and 200 days ago in the one before, 500 days ago before both.
+    const rows = [[10, -1.2], [20, 0.5], [100, -3.1], [200, 2.0], [500, -9]].map(([ago, min]) => ({ start: midnight(ago), end: midnight(ago) + DAY, min }));
+    const queries = [];
+    const brineHass = (data) => ({ ...hassOf(toStates({ 'sensor.bi': ['4.2', '°C'], 'sensor.bo': ['1.1', '°C'] })),
+      callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated')); } });
+    const base = { source_type: 'brine', brine_season_start: season, entities: { source_in: 'sensor.bi', source_out: 'sensor.bo' }, tiles: ['brine_min'] };
+    const dayText = (t) => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(t);
+    let card = mount(base, brineHass({ 'sensor.bi': rows })); await wait(30);
+    const tile = () => [...card.shadowRoot.querySelectorAll('#stats .stat')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
+    check(tile().includes(`Lowest brine this season`) && tile().includes(`-1.2 °C · ${dayText(rows[0].start)}`),
+      `#27: the tile shows the lowest daily minimum of this season and its day (${tile()})`);
+    const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
+    check(q && q.period === 'day' && q.types.join() === 'min' && q.statistic_ids.join() === 'sensor.bi' && Date.parse(q.start_time) === new Date(startDay.getFullYear() - 1, startDay.getMonth(), startDay.getDate()).getTime(),
+      `#27: one query of daily minima from the start of the season before (${q && q.start_time})`);
+    const drawer = card._drawerRows().flatMap(([, r]) => r).filter((r) => r[0].startsWith('brine_min')).map((r) => `${r[1]}: ${r[3]()}`);
+    check(drawer.join(' | ') === `Lowest brine this season: -1.2 °C · ${dayText(rows[0].start)} | Lowest brine last season: -3.1 °C · ${dayText(rows[2].start)}`,
+      `#27: the details show this season and the season before; a day before both seasons does not count (${drawer.join(' | ')})`);
+    // The rows reach the rendered drawer when the statistics arrive, without another state change (Codex on #576).
+    check(['d-brine_min', 'd-brine_min_prev'].every((id) => card.shadowRoot.getElementById(id)?.textContent.includes('°C')),
+      `#27: the drawer shows both rows as soon as the statistics are loaded (${['d-brine_min', 'd-brine_min_prev'].map((id) => card.shadowRoot.getElementById(id)?.textContent).join(' | ')})`);
+    const n = queries.length; card.hass = brineHass({ 'sensor.bi': rows }); await wait(10);
+    check(queries.length === n, '#27: the statistics are cached, not queried on every update');
+    card.remove();
+    // Without statistics: "–" in the tile and no rows in the details.
+    card = mount(base, brineHass({})); await wait(30);
+    check(tile().includes('Lowest brine this season') && tile().includes('–') && !card._drawerRows().flatMap(([, r]) => r).some((r) => r[0].startsWith('brine_min')),
+      `#27: without statistics the tile shows "–" and the details have no row (${tile()})`);
+    card.remove();
+    // Only a ground source offers the tile; the option is checked.
+    const opts = (c) => C._tileOptions(c, C._resolve(c, brineHass({})), brineHass({})).options.map((x) => x.value);
+    const plain = { ...base, tiles: undefined };
+    check(opts(plain).includes('brine_min') && !opts({ ...plain, source_type: 'air' }).includes('brine_min'), '#27: the tile is offered for a ground source only');
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    check(/brine_season_start must be/.test(refuse({ brine_season_start: '13-01' })) && /brine_season_start must be/.test(refuse({ brine_season_start: '10-1' }))
+      && /brine_season_start must be/.test(refuse({ brine_season_start: '02-30' })) && refuse({ brine_season_start: '09-15' }) === '',
+      '#27: brine_season_start takes a day as MM-DD');
+    let tsRefused = ''; try { new C().setConfig({ tile_sources: { brine_min: 'sensor.x' } }); } catch (err) { tsRefused = err.message; }
+    check(/cannot take an entity/.test(tsRefused), '#27: the lowest brine temperature takes no tile source');
+  }
+
+  // 38. #480: COP per month in the details, from the monthly change of the total counters of heat (else environmental energy) and
+  // electricity in the long-term statistics; this month and the twelve before, newest first, asked only while the details are open.
+  {
+    const now = new Date();
+    const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1).getTime();
+    const counter = (v) => ({ state: v, attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+    const queries = [];
+    const monthHass = (data) => ({ ...hassOf(toStates({ 'sensor.el': counter('5120'), 'sensor.ht': counter('20400'), 'sensor.env': counter('15200') })),
+      callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated')); } });
+    const data = {
+      'sensor.el': [{ start: monthStart(0), change: 120 }, { start: monthStart(1), change: 380 }, { start: monthStart(2), change: 0 }, { start: monthStart(3), change: 410 }],
+      'sensor.ht': [{ start: monthStart(0), change: 480 }, { start: monthStart(1), change: 1450 }, { start: monthStart(2), change: 0 }],
+      'sensor.env': [{ start: monthStart(0), change: 360 }, { start: monthStart(1), change: 1070 }],
+    };
+    const table = (card) => [...card.shadowRoot.querySelectorAll('#d-months tr')].map((tr) => [...tr.cells].map((c) => c.textContent).join(' '));
+    const month = (t) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(t);
+    let card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' } }, monthHass(data)); await wait(30);
+    check(!!card.shadowRoot.getElementById('d-months') && !queries.some((m) => m.type === 'recorder/statistics_during_period'),
+      '#480: the details have a monthly section, and the statistics are not asked while the details are closed');
+    card.shadowRoot.getElementById('drawer-toggle').click(); await wait(40);
+    const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
+    check(q && q.period === 'month' && q.types.join() === 'change' && q.statistic_ids.join() === 'sensor.ht,sensor.el' && q.units?.energy === 'kWh'
+      && Date.parse(q.start_time) === monthStart(12), `#480: opening the details asks the monthly changes of this month and the twelve before (${q && q.start_time})`);
+    const rows = table(card);
+    check(rows[0] === 'Month Heat (kWh) Electricity (kWh) COP' && rows[1] === `${month(monthStart(0))} 480 120 4.00` && rows[2] === `${month(monthStart(1))} 1,450 380 3.82`
+      && rows[3] === `${month(monthStart(2))} 0.0 0.0 –` && rows.length === 4,
+      `#480: newest month first; a month without electricity has no COP; a month without heat is left out (${rows.join(' | ')})`);
+    card.remove();
+    // Without a heat counter, heat is environmental energy + electricity, marked as estimated.
+    card = mount({ entities: { energy_total: 'sensor.el', env_energy: 'sensor.env' }, details_open: true }, monthHass(data)); await wait(40);
+    const env = table(card);
+    check(env[1] === `${month(monthStart(0))} ≈480 120 ≈4.00` && env[2] === `${month(monthStart(1))} ≈1,450 380 ≈3.82`,
+      `#480: from environmental energy the heat and the COP are marked ≈ (${env.join(' | ')})`);
+    card.remove();
+    // Without statistics the section says so; without both counters it is not there.
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass({})); await wait(40);
+    check(/No monthly statistics yet/.test(card.shadowRoot.getElementById('d-months')?.textContent || ''), '#480: without statistics the section says so');
+    card.remove();
+    card = mount({ entities: { energy_total: 'sensor.el' }, details_open: true }, monthHass(data)); await wait(30);
+    check(!card.shadowRoot.getElementById('d-months'), '#480: without a heat or environmental counter there is no monthly section');
+    card.remove();
+    // A phone-sized card keeps the table inside the card.
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass(data));
+    card.style.display = 'block'; card.style.width = '320px'; await wait(40);
+    const box = card.shadowRoot.getElementById('d-months');
+    check(box.querySelector('table').getBoundingClientRect().width <= box.getBoundingClientRect().width + 1,
+      `#480: the table fits a 320 px card (${box.querySelector('table').getBoundingClientRect().width} / ${box.getBoundingClientRect().width})`);
+    card.remove();
+  }
+
+  // 39. Discussion #423: the condensate tray heater of an air outdoor unit (EMS-ESP EA0) is a line along the bottom edge of the heat
   // pump block that glows while the heater is on; the tray temperature (TA4) stands in the details. A brine or exhaust-air unit has no tray to draw.
   {
     const ems = setups.find((s) => s.name === 'Buderus / Bosch'); const ground = setups.find((s) => s.name === 'Ground source heat pump');

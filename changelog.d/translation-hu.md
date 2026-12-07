@@ -1,0 +1,1 @@
+- Hungarian translation of the card and the editor (#560).
