@@ -2495,7 +2495,7 @@ const HFC_I18N = {
     sg_ready: { normal: 'SG normál', blocked: 'Közüzemi zár', boost: 'SG erősítés', forced: 'SG kényszerítés' },
     valve_heating: 'Fűtés', valve_cooling: 'Hűtés', bypass: 'Megkerül', pv: 'PV', pv_boost: 'PV többlet', battery: 'Akku', grid: 'Hálózat',
     stat_cop_heating: 'COP fűtés ma', stat_cop_dhw: 'COP HMV ma', stat_energy: 'Energia ma',
-    stat_starts: 'Mai indítások', stat_spread: 'Hőemelés', stat_volume: 'Áramlási sebesség', stat_heat: 'Hőteljesítmény', pv_share: 'PV',
+    stat_starts: 'Mai indítások', run_tank_top: 'Tároló teteje', run_tank_middle: 'Tároló közepe', run_tank_bottom: 'Tároló alja', stat_spread: 'Hőemelés', stat_volume: 'Áramlási sebesség', stat_heat: 'Hőteljesítmény', pv_share: 'PV',
     tiles: {
       cop_live: 'COP akt.', cop_heating: 'COP fűtési', cop_dhw: 'COP DHW', cop_cooling: 'EER hűtési', cop_total: 'COP összes', spf: 'SPF (éves)',
       cop_weather: 'COP és időjárás', cop_heating_weather: 'COP-érték és időjárás',
