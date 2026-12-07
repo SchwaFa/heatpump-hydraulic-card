@@ -6620,7 +6620,9 @@ class HeatpumpFlowCard extends HTMLElement {
       this._hass.callWS(msg)
         .then((res) => { this._statCache[key] = { v: pick(res), t: Date.now() }; })
         .catch(() => { this._statCache[key] = { v: null, t: Date.now() }; })
-        .then(() => { if (this._rendered) { try { this._update(); } catch (err) { this._fail(err); } } });
+        // An answer can add rows to the drawer (the seasonal brine minimum, #27): the layout is checked as in _apply(), so they
+        // appear without waiting for the next state change.
+        .then(() => { if (this._rendered) { try { if (this._layoutSignature() !== this._sig) this._render(); this._update(); } catch (err) { this._fail(err); } } });
     }
     return this._statCache[key]?.v;
   }

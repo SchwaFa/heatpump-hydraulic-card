@@ -8545,6 +8545,9 @@
     const drawer = card._drawerRows().flatMap(([, r]) => r).filter((r) => r[0].startsWith('brine_min')).map((r) => `${r[1]}: ${r[3]()}`);
     check(drawer.join(' | ') === `Lowest brine this season: -1.2 °C · ${dayText(rows[0].start)} | Lowest brine last season: -3.1 °C · ${dayText(rows[2].start)}`,
       `#27: the details show this season and the season before; a day before both seasons does not count (${drawer.join(' | ')})`);
+    // The rows reach the rendered drawer when the statistics arrive, without another state change (Codex on #576).
+    check(['d-brine_min', 'd-brine_min_prev'].every((id) => card.shadowRoot.getElementById(id)?.textContent.includes('°C')),
+      `#27: the drawer shows both rows as soon as the statistics are loaded (${['d-brine_min', 'd-brine_min_prev'].map((id) => card.shadowRoot.getElementById(id)?.textContent).join(' | ')})`);
     const n = queries.length; card.hass = brineHass({ 'sensor.bi': rows }); await wait(10);
     check(queries.length === n, '#27: the statistics are cached, not queried on every update');
     card.remove();
