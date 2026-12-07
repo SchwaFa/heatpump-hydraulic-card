@@ -10613,6 +10613,8 @@ HeatpumpFlowCard.styles = `
   .tank-sub { font-size: 14px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
   /* With the id, equal sizes also win over the narrow_values rule for the middle and bottom readings below 500 px. */
   .buffer-values-equal #svg .buffer-value { font-size: calc(18px * var(--kt, 1)); font-weight: 600; stroke: rgba(0,0,0,.4); stroke-width: 3px; }
+  /* In the equal size the middle hot-water value of a small zone (#316) would touch its neighbours: it is left out. */
+  .buffer-values-equal #svg #t-dhw-middle[data-tight] { display: none; }
   .on-tank { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
   .zone-title { font-weight: 600; }
   .zone-line { fill: none; stroke: rgba(255,255,255,.8); stroke-width: 2; stroke-dasharray: 6 5; }

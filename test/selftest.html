@@ -9099,6 +9099,18 @@
       const half = mount({ ...base.config, narrow_values: true }, hassOf(toStates(base.states('heat')))); await wait(20);
       check(!half.shadowRoot.getElementById('t-dhw-middle').hasAttribute('data-tight'), 'at 50 % narrow_values keeps the middle value as before');
       half.remove();
+      // buffer_values: equal draws every reading of the tank large (#393): the middle value of a 30 % zone is then left out on any card.
+      const equal = mount({ ...small.config, buffer_values: 'equal' }, hassOf(toStates(small.states('heat'))));
+      equal.style.display = 'block'; equal.style.width = '700px'; await wait(40);
+      const eBox = (id) => { const el = equal.shadowRoot.getElementById(id); return el && el.getClientRects().length ? el.getBoundingClientRect() : null; };
+      const eTop = eBox('t-dhw-top'); const eBottom = eBox('t-dhw-bottom');
+      check(!eBox('t-dhw-middle') && eTop && eBottom && eBottom.top >= eTop.bottom,
+        `30 % with buffer_values: equal: the middle value is left out and top and bottom stay apart (${eTop && eBottom ? `${Math.round(eBottom.top)} / ${Math.round(eTop.bottom)}` : 'missing'})`);
+      equal.remove();
+      const equalHalf = mount({ ...base.config, buffer_values: 'equal' }, hassOf(toStates(base.states('heat'))));
+      equalHalf.style.display = 'block'; equalHalf.style.width = '700px'; await wait(40);
+      check(equalHalf.shadowRoot.getElementById('t-dhw-middle').getClientRects().length > 0, 'at 50 % buffer_values: equal keeps the middle value');
+      equalHalf.remove();
     }
     const fws = await drawn({ ...base.config, dhw_type: 'fresh_water', storage_dhw_share: 30 });
     check(fws.zone === 'M528 280 H632', `a fresh-water station keeps half the tank, its ports are fixed (${fws.zone})`);
