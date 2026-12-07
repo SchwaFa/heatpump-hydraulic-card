@@ -5660,7 +5660,15 @@ class HeatpumpFlowCard extends HTMLElement {
     el.setAttribute('y', wrapped ? 362 : 366);
     this._$('t-hp-power')?.setAttribute('y', wrapped ? 397 : 390);
     // Two status lines push power and COP down; the COP keeps 2 units below the power line (Lithuanian "Karštas vanduo · …", #461).
-    this._$('t-hp-cop')?.setAttribute('y', wrapped ? 420 : 412);
+    const cop = this._$('t-hp-cop');
+    if (!cop) return;
+    cop.setAttribute('y', wrapped ? 420 : 412);
+    // There the pipes of a ground loop, well or exhaust duct leave the box: the COP may then end right of them (layout step).
+    if (wrapped && this._sourceType !== 'air') { cop.dataset.avoid = 'p-src p-src-in p-src-out'; cop.dataset.alt = '284 end'; return; }
+    if (cop.dataset.alt) {
+      delete cop.dataset.avoid; delete cop.dataset.alt; delete cop.dataset.placed;
+      cop.setAttribute('x', 170); cop.setAttribute('text-anchor', 'middle');
+    }
   }
 
   // Target of circuit n with the heating curve shift, e.g. "Target 36 °C (curve 34 °C + 2 K shift)": the target already contains the
@@ -9367,14 +9375,20 @@ class HeatpumpFlowCard extends HTMLElement {
     else if (this._defrostOn() && ['heating', 'cooling', 'dhw'].includes(hp)) hp = 'defrost';
     // An operating mode that stays idle while the compressor runs (preset flag compressor_over_idle, ViCare #196).
     else if (hp === 'idle' && compOn && this._preset?.compressor_over_idle) hp = valveDhw ? 'dhw' : 'heating';
-    const cooling = hp === 'cooling' || bufMode === 'cooling';
+    // With a unit at the buffer (#173) the mode and the buffer mode can describe that unit: the valve side moves water only while
+    // its own units run (or the boiler, or the primary pump below), and the heat pump box shows it standing. The header keeps the
+    // mode of the installation (systemHp).
+    const modeHp = hp;
+    if (bufUnit && !running && ['heating', 'dhw', 'cooling', 'defrost'].includes(hp)) hp = 'idle';
+    const loopBufMode = bufUnit && !running ? '' : bufMode;
+    const cooling = modeHp === 'cooling' || bufMode === 'cooling';
 
     const dhwActive = P.dhw && (hp === 'dhw' || ['dhw', 'legionella'].includes(dhwMode) || valveDhw);
     const toDhw = dhwActive && (generatorRunning || dhwMode === 'trailing' || hp === 'dhw');
     // The manually configured boiler feeds the same common flow as the heat pump. The existing valve remains the only routing
     // decision: boiler-only operation therefore goes to DHW when the valve says DHW, otherwise to the heating side. Without a drawn
     // tank a valve on DHW still closes the heating side, so the boiler does not move water through the circuits then.
-    const toHeat = !toDhw && ((boilerRunning && !valveDhw) || ['heating', 'defrost', 'cooling'].includes(hp) || ['heating', 'cooling'].includes(bufMode));
+    const toHeat = !toDhw && ((boilerRunning && !valveDhw) || ['heating', 'defrost', 'cooling'].includes(hp) || ['heating', 'cooling'].includes(loopBufMode));
     const loop = toDhw || toHeat;
     // The primary pump also runs without heating or hot water (Panasonic "sniffing", run-on): the water then circulates
     // slowly along the valve path (flow dashes 2000 / l/h seconds, 6 to 30 s). It only moves the water, so mode chip, valve text, spread and heat stay idle.
@@ -9448,7 +9462,7 @@ class HeatpumpFlowCard extends HTMLElement {
       rawMode, status, hp, dhwMode, bufMode, power, vol, running, boilerRunning, generatorMode, generatorRunning, defrost, cooling, valveDhw,
       // The unit at the buffer (#173) and whether it runs; the header names the heating while only that unit runs.
       bufUnit, bufferUnit, systemRunning: running || bufferUnit,
-      systemHp: bufferUnit && !running && ['idle', 'off', ''].includes(hp) ? 'heating' : hp,
+      systemHp: bufferUnit && !running ? (['idle', 'off', ''].includes(modeHp) ? 'heating' : modeHp) : hp,
       toDhw, toHeat, loop, circ, flowDhw, flowHeat, flowLoop, bypass, heatLoop,
       // The heat pump's own primary pump runs with a flow rate, else with the hot-water or heating loop.
       primaryPump: primaryRuns ?? loop,
@@ -9734,6 +9748,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const cop = running && hpPower > 50 && heat > 0 && this._sumComplete('power') && (units ? boxUnits.every((u) => u.complete) : this._sumComplete('heat'))
       ? (heat * 1000) / hpPower : NaN;
     this._txt('t-hp-cop', Number.isFinite(cop) ? `COP ${heatEstimated ? '≈' : ''}${this._fmt(cop, 1)}` : '');
+    // The statistics tiles keep the values of the whole cascade (#173): only the heat pump box leaves the unit at the buffer out.
+    const sys = !bu ? { heat, heatEstimated, power: hpPower, cop } : (() => {
+      const h = units.every((u) => u.complete) ? units.reduce((a, u) => a + u.heat, 0) : NaN;
+      const p = this._has('power') ? power : units.reduce((a, u) => a + u.power, 0);
+      return { heat: h, heatEstimated: false, power: p, cop: F.systemRunning && p > 50 && h > 0 && this._sumComplete('power') ? (h * 1000) / p : NaN };
+    })();
     const hpHeat = this._$('t-hp-heat');
     if (hpHeat) {
       this._txt('t-hp-heat', running ? (heatTxt || (Number.isFinite(hpPower) ? `${this._fmt(hpPower, 0)} W` : i.running)) : i.compressor_off);
@@ -9909,7 +9929,7 @@ class HeatpumpFlowCard extends HTMLElement {
     // statistics: the tile catalog when `tiles` is set or the preset has default tiles, otherwise the default row
     const share = this._n('pv_share_today');
     const custom = !!this._tileList();
-    const tiles = custom ? this._catalogTiles({ loop, flowLoop, spread, vol, heat, heatEstimated, power: hpPower, cop, circuits: F.circuits, flow: F, mode: modeTxt }) : [];
+    const tiles = custom ? this._catalogTiles({ loop, flowLoop, spread, vol, heat: sys.heat, heatEstimated: sys.heatEstimated, power: sys.power, cop: sys.cop, circuits: F.circuits, flow: F, mode: modeTxt }) : [];
     const add = (key, label, value) => { if (!custom && this._has(key)) tiles.push([this._statLabel(key, label), value, this._e[key]]); };
     add('cop_heating_today', i.stat_cop_heating, this._fmt(this._n('cop_heating_today'), 2));
     add('cop_dhw_today', i.stat_cop_dhw, this._fmt(this._n('cop_dhw_today'), 2));
@@ -9917,7 +9937,7 @@ class HeatpumpFlowCard extends HTMLElement {
     add('starts_today', i.stat_starts, this._fmt(this._n('starts_today'), 0));
     if (!custom && this._has('flow') && this._has('return')) tiles.push([i.stat_spread, loop && Number.isFinite(spread) ? `${this._fmt(spread, 1)} ${this._spreadUnit()}` : '–', this._e.flow]);
     add('volume', i.stat_volume, flowLoop && Number.isFinite(vol) ? this._flowText(vol) : '–');
-    if (!custom && heatEstimated) tiles.push([i.stat_heat, `≈${this._fmt(heat, 1)} kW`, this._e.volume]);
+    if (!custom && sys.heatEstimated) tiles.push([i.stat_heat, `≈${this._fmt(sys.heat, 1)} kW`, this._e.volume]);
     (this._config.stats || []).forEach((s) => {
       const st = this._hass.states[s.entity]; if (!st) return;
       const v = parseFloat(st.state);

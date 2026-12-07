@@ -612,12 +612,13 @@
         await probe(`${LONG}: ${name}`, named(config), { ...widen({ ...statesOf(c, idx % 2 ? 'cool' : 'heat'), ...extra }), 'sensor.t_system': [low ? '0.4' : '10.2', 'bar'] }, { narrow });
         idx++;
       }
-    // Heat source: source type × unit drawing (air only; brine and water draw the loop) × brine pressure × spread (off, K, °C) × source flow.
+    // Heat source: source type × unit drawing (air only; brine and water draw the loop) × brine pressure × spread (off, K, °C) × source flow
+    // × a second unit of a cascade at the buffer (#173, units[].target: buffer), whose slot stands under the heat pump.
     const UNITS = [...HFC_UNIT_STYLES.filter((u) => u !== 'auto').flatMap((u) => (u === 'vaillant' ? HFC_UNIT_SIZES.map((size) => [u, size])
       : ['panasonic', 'bosch', 'buderus', 'bosch_compact', 'buderus_compact'].includes(u) ? [[u, 'medium'], [u, 'large']] : [[u]]))];
     idx = 0;
     for (const source of [...SOURCES, 'exhaust']) for (const [unit, size] of source === 'air' ? UNITS : [['generic']]) for (const pressure of [false, true])
-      for (const spread of [true, false]) for (const volume of [false, true]) {
+      for (const spread of [true, false]) for (const volume of [false, true]) for (const atBuffer of [false, true]) {
         const c = { storage: 'parallel', dhw: 'tank', primary: true, hcs: 1 };
         const config = installation(c, 0);
         const narrow = placed(config, idx);
@@ -626,8 +627,11 @@
         Object.assign(config.entities, { source_in: 'sensor.t_src_in', source_out: 'sensor.t_src_out' });
         if (pressure) config.entities.brine_pressure = 'sensor.t_brine_pressure';
         if (volume) config.entities.source_volume = 'sensor.t_src_volume';
-        const extra = { 'sensor.t_src_in': ['4.2', '°C'], 'sensor.t_src_out': ['1.1', '°C'], 'sensor.t_brine_pressure': ['1.6', 'bar'], 'sensor.t_src_volume': ['1650', 'L/h'] };
-        const name = `zone source ${source} ${unit}${size ? `-${size}` : ''}${pressure ? ' pressure' : ''}${spread ? '' : ' nospread'}${volume ? ' volume' : ''} ${narrow ? 'narrow' : config.layout}`;
+        if (atBuffer) config.units = [{ power: 'sensor.t_unit1', heat: 'sensor.t_unit1_heat', heat_max_age: 0 },
+          { name: 'Unit 2', power: 'sensor.t_unit2', heat: 'sensor.t_unit2_heat', heat_max_age: 0, target: 'buffer' }];
+        const extra = { 'sensor.t_src_in': ['4.2', '°C'], 'sensor.t_src_out': ['1.1', '°C'], 'sensor.t_brine_pressure': ['1.6', 'bar'], 'sensor.t_src_volume': ['1650', 'L/h'],
+          ...(atBuffer ? { 'sensor.t_unit1': ['2150', 'W'], 'sensor.t_unit1_heat': ['7.4', 'kW'], 'sensor.t_unit2': ['3250', 'W'], 'sensor.t_unit2_heat': ['11.8', 'kW'] } : {}) };
+        const name = `zone source ${source} ${unit}${size ? `-${size}` : ''}${pressure ? ' pressure' : ''}${spread ? '' : ' nospread'}${volume ? ' volume' : ''}${atBuffer ? ' unitbuf' : ''} ${narrow ? 'narrow' : config.layout}`;
         if (!sweep) await probe(name, config, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
         await probe(`${LONG}: ${name}`, named(config), widen({ ...statesOf(c, idx % 2 ? 'defrost' : 'heat'), ...extra }), { narrow });
         // spread_unit °C makes the ΔT label wider: the same case in °C, at the same place, so the K cases keep their layout.
@@ -636,7 +640,8 @@
           if (!sweep) await probe(`${name} degC`, deg, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
           await probe(`${LONG}: ${name} degC`, named(deg), widen({ ...statesOf(c, idx % 2 ? 'defrost' : 'heat'), ...extra }), { narrow });
         }
-        idx++;
+        // The case with the unit at the buffer shares the place and state of its case without it, so those keep their layout.
+        if (atBuffer) idx++;
       }
   }
 
