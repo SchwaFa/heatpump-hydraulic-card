@@ -1,0 +1,1 @@
+- Condensate tray heater of an air outdoor unit: the new keys `tray_heater` and `tray_temp` draw a line along the bottom edge of the heat pump block that glows while the tray heater is on, and show the tray temperature in the details. The EMS-ESP preset maps EA0 and TA4 (`boiler_hpea0`, `boiler_hpta4`, and their long names) by itself (discussion #423).
