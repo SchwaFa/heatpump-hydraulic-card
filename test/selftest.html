@@ -8520,6 +8520,49 @@
     check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
   }
 
+  // 37. #173: a unit of a cascade with target: buffer feeds the parallel buffer directly (aroTHERM cascade of the report: unit 2
+  // without a hydraulic station). It is drawn as a second outdoor unit under the heat pump with its own pipes into the buffer;
+  // the diverter valve, the hot-water charge and the heat pump box follow the other units only.
+  {
+    const demo = setups.find((s) => s.name === 'Cascade, second unit at the buffer');
+    check(!!demo, 'the demo "Cascade, second unit at the buffer" exists');
+    const view = async (scenario, patch = {}, cfg = demo.config) => {
+      const card = mount(cfg, hassOf(toStates({ ...demo.states(scenario), ...patch }))); await wait(20);
+      const root = card.shadowRoot; const txt = (id) => root.getElementById(id)?.textContent || '';
+      const on = (id) => !!root.getElementById(id)?.classList.contains('on');
+      const m = card._flowModel();
+      const out = { m, slot: !!root.getElementById('unit-buf'), box: on('ub-box'), fan: on('fan-ub'), ubVl: on('p-ub-vl'), ubRl: on('p-ub-rl'),
+        vl: on('p-vl'), vlDhw: on('p-vl-dhw'), vlBuf: on('p-vl-buf'), hc: on('p-hc-vl'), hpBox: on('hp-box'),
+        hp: txt('t-hp-power'), cop: txt('t-hp-cop'), ub: txt('t-ub-power'), ubCop: txt('t-ub-cop'), name: txt('t-ub-name'), chip: txt('chip-mode'),
+        height: root.getElementById('svg')?.getAttribute('viewBox') };
+      card.remove(); return out;
+    };
+    const heat = await view('heat');
+    check(heat.slot && heat.height === '0 0 1000 650' && heat.name === 'Unit 2', `the unit at the buffer is drawn under the heat pump, the drawing 650 units high (${heat.height}, ${heat.name})`);
+    check(heat.box && heat.fan && heat.ubVl && heat.ubRl && heat.vl && heat.vlBuf, 'both units heat: the unit at the buffer and its pipes run, the heat pump heats the buffer through the valve');
+    check(/^2,150 W → 7\.4 kW$/.test(heat.hp) && heat.cop === 'COP 3.4', `the heat pump box shows the unit at the valve, without the meter of the unit at the buffer (${heat.hp} · ${heat.cop})`);
+    check(heat.ub === '1,370 W → 4.6 kW' && heat.ubCop === 'COP 3.4', `the unit at the buffer shows its own power, heat and COP (${heat.ub} · ${heat.ubCop})`);
+    const dhw = await view('dhw');
+    check(dhw.vlDhw && !dhw.vlBuf && dhw.ubVl && dhw.hc && dhw.m.toDhw, 'unit 1 charges the tank, unit 2 keeps heating the buffer and the circuit runs on');
+    const alone = await view('idle', { 'sensor.cc_unit2_power': ['1390', 'W'], 'sensor.cc_unit2_heat': ['4.5', 'kW'], 'binary_sensor.cc_hc_pump': 'on' });
+    check(!alone.m.running && alone.m.bufferUnit && !alone.vl && !alone.vlBuf && !alone.hpBox && alone.ubVl && alone.hc,
+      'only the unit at the buffer runs: the valve and the heat pump stand still, the buffer is heated on the unit\'s own pipes');
+    check(alone.chip === 'Heating · running' && alone.hp === HFC_I18N.en.compressor_off, `the header says heating, the heat pump box says off (${alone.chip} / ${alone.hp})`);
+    const noPump = await view('idle', { 'sensor.cc_unit2_power': ['1390', 'W'] }, { ...demo.config, entities: { ...demo.config.entities, hc_pump: null } });
+    check(noPump.hc, 'a circuit without a pump of its own runs while the unit at the buffer heats');
+    const unknown = await view('heat', { 'sensor.cc_unit2_power': 'unavailable' });
+    check(unknown.ub === '–' && !unknown.box && unknown.hp.startsWith('2,150 W'), `an unavailable unit at the buffer shows a dash, not 0 W, and the heat pump box keeps its value (${unknown.ub} / ${unknown.hp})`);
+    const noBuffer = { ...demo.config, entities: { ...demo.config.entities, buffer_top: null, buffer_bottom: null } };
+    const plain = await view('idle', { 'sensor.cc_unit2_power': ['1390', 'W'] }, noBuffer);
+    check(!plain.slot && plain.m.running && plain.height === '0 0 1000 560', 'without a buffer the unit is not drawn and counts like any unit at the valve');
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const u = (target) => ({ power: 'sensor.p', heat: 'sensor.h', target });
+    check(/units: target must be one of: valve, buffer/.test(refuse({ units: [u('valve'), u('tank')] })), 'an unknown target is rejected');
+    check(/only one unit can have target: buffer/.test(refuse({ units: [u('valve'), u('buffer'), u('buffer')] })), 'a second unit at the buffer is rejected');
+    check(/needs another unit at the diverter valve/.test(refuse({ units: [u('buffer')] })), 'a cascade of only a unit at the buffer is rejected');
+    check(refuse({ units: [u(), u('buffer')] }) === '' && refuse({ units: [u('valve'), u(null)] }) === '', 'valve, buffer and no target are accepted');
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';

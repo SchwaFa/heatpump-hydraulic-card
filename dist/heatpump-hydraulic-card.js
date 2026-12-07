@@ -3897,6 +3897,9 @@ const HFC_ANIMATIONS = ['auto', 'always', 'off'];
 const HFC_THEMES = ['auto', 'night', 'contrast'];
 // Storage: a hot-water tank and a buffer, or one combined (layered) tank with the hot-water zone on top (docs/TOPOLOGY.md, phase 1).
 const HFC_STORAGES = ['separate', 'combined'];
+// Where a unit of a cascade (`units`) delivers its heat (#173): `valve` (default) behind the diverter valve with the heat pump,
+// `buffer` straight into a parallel buffer, drawn as a second outdoor unit under the heat pump (a fixed slot, docs/TOPOLOGY.md).
+const HFC_UNIT_TARGETS = ['valve', 'buffer'];
 // Where the condenser sits: in the heat pump, which then heats water that flows to the storage, or in the combined storage itself
 // (exhaust air units such as the NIBE F470, #253): refrigerant lines run to the tank and no water line leaves the heat pump.
 const HFC_CONDENSERS = ['water', 'tank'];
@@ -4561,7 +4564,11 @@ class HeatpumpFlowCard extends HTMLElement {
         if (!u || typeof u !== 'object' || !ids(u.power) || !ids(u.heat)) throw new Error('units: every unit needs a power and a heat entity');
         if (u.heat_max_age !== undefined && u.heat_max_age !== null && !(+u.heat_max_age >= 0)) throw new Error('units: heat_max_age must be a number of minutes, 0 or more');
         if (u.power_threshold !== undefined && u.power_threshold !== null && !(+u.power_threshold >= 0)) throw new Error('units: power_threshold must be a number of watts, 0 or more');
+        if (u.target !== undefined && u.target !== null && !HFC_UNIT_TARGETS.includes(u.target)) throw new Error(`units: target must be one of: ${HFC_UNIT_TARGETS.join(', ')}`);
       });
+      const atBuffer = config.units.filter((u) => u?.target === 'buffer').length;
+      if (atBuffer > 1) throw new Error('units: only one unit can have target: buffer');
+      if (atBuffer && atBuffer === config.units.length) throw new Error('units: target: buffer needs another unit at the diverter valve');
     }
     if (config.unit_style !== undefined && config.unit_style !== null && !HFC_UNIT_STYLES.includes(config.unit_style)) {
       throw new Error(`unit_style must be one of: ${HFC_UNIT_STYLES.join(', ')}`);
@@ -5081,7 +5088,7 @@ class HeatpumpFlowCard extends HTMLElement {
       '',
       // Units of a cascade (#173) with the age of each heat value, which decides whether it is paired.
       ...(Array.isArray(config.units) ? ['Units (power and heat per unit):', ...config.units.flatMap((u, n) => [
-        ...[u.power].flat().map((id, k) => `${entityLine(`unit ${n + 1} power`, id)}${k === 0 ? ` (runs above ${hfcUnitRunW(u)} W)` : ''}`),
+        ...[u.power].flat().map((id, k) => `${entityLine(`unit ${n + 1} power`, id)}${k === 0 ? ` (runs above ${hfcUnitRunW(u)} W${u.target === 'buffer' ? ', target: buffer' : ''})` : ''}`),
         ...[u.heat].flat().map((id) => { const st = hass.states[id]; const t = Date.parse(st?.last_reported || st?.last_updated || '');
           const limit = hfcUnitMaxAge(u) === Infinity ? 'no age limit' : `limit ${hfcUnitMaxAge(u) / 60000} min`;
           return `${entityLine(`unit ${n + 1} heat`, id)}${Number.isFinite(t) ? ` (written ${Math.round((Date.now() - t) / 60000)} min ago, ${limit})` : ''}`; }),
@@ -5373,6 +5380,27 @@ class HeatpumpFlowCard extends HTMLElement {
   // Units of a cascade (#173): power and heat paired per unit, each a single entity or a list that is added up. A unit runs
   // above 50 W or its `power_threshold`. Its pair is complete when its power reports a number and, while it runs, its heat reports a number written
   // within the unit's age limit; a standing unit adds no heat. Null without the `units` option.
+  // Number (from 1) of the unit with `target: buffer`, when the drawing has a parallel buffer for it (#173); else 0, and such a
+  // unit counts like the others behind the valve.
+  _bufferUnitNo(drawn = !!this._parts?.unitBuf) {
+    const list = this._config.units;
+    return drawn && Array.isArray(list) ? list.findIndex((u) => u?.target === 'buffer') + 1 : 0;
+  }
+
+  // The unit at the buffer (#173): a small outdoor unit under the heat pump, x 50–290, y 548–626, its pipes at y 572 and 602 on
+  // the right. The name and the values end before the right edge of the box.
+  _bufferUnitSvg() {
+    const n = this._parts.unitBuf; const u = this._config.units[n - 1];
+    return `<g class="tap" id="unit-buf" data-entity="${this._esc([u.power].flat()[0])}">
+      <rect class="unit" id="ub-box" x="50" y="548" width="240" height="78" rx="16"/>
+      <circle class="fan-ring" cx="92" cy="587" r="28"/>
+      ${this._fanSvg('fan-ub', 92, 587, 25)}
+      <text class="unit-title" id="t-ub-name" x="132" y="575" data-fit="150">${this._esc(u.name || `${this._i.unit} ${n}`)}</text>
+      <text class="unit-val" id="t-ub-power" x="132" y="597" data-fit="150"></text>
+      <text class="unit-val strong" id="t-ub-cop" x="132" y="618" data-fit="150"></text>
+    </g>`;
+  }
+
   _units() {
     const list = this._config.units;
     if (!Array.isArray(list) || !list.length) return null;
@@ -6004,6 +6032,8 @@ class HeatpumpFlowCard extends HTMLElement {
       src: this._sourceType,
       unit: this._unitKey(),
       boiler: ['boiler_state', 'boiler_power', 'boiler_flow'].some((k) => this._has(k)),
+      // A unit of a cascade that feeds the parallel buffer directly (#173): its number, only with the variant.
+      ...(this._bufferUnitNo(buffer && !combined && !condenser) ? { unitBuf: this._bufferUnitNo(true) } : {}),
       heaters: ['heater', ...HFC_TANK_HEATERS].map((k) => (this._has(k) ? 1 : 0)).join(''),
       middle: [this._has('dhw_middle') ? 1 : 0, this._has('buffer_middle') ? 1 : 0].join(''),
       // The gradient of a combined storage has one stop per sensor present: a sensor that appears later rebuilds it.
@@ -6082,7 +6112,8 @@ class HeatpumpFlowCard extends HTMLElement {
       .filter((s) => shown.includes(s[4]));
     const showHc = P.hc || this._hcCount > 1;
     const U = this._sourceType === 'air' ? this._unitArt() : null;
-    const H = 560 + (showHc ? (this._hcCount - 1) * HFC_CIRCUIT_PITCH : 0);
+    // A unit at the buffer (#173) stands under the heat pump and needs 90 units more below the buffer.
+    const H = Math.max(560 + (showHc ? (this._hcCount - 1) * HFC_CIRCUIT_PITCH : 0), P.unitBuf ? 650 : 0);
     const equalBuffer = this._config.buffer_values === 'equal';
     const nf = this._narrowFocus();
     const bufferKeys = ['buffer_top', 'buffer_middle', 'buffer_bottom'].filter((key) => this._has(key));
@@ -6135,6 +6166,9 @@ class HeatpumpFlowCard extends HTMLElement {
     // heating flow (vl-buf at y 360), not the flow and the hot-water flow. The return pipes lie under the flow pipes.
     pipePair('rl-dhw', 'M520 215 H512 Q490 215 490 237 V358 Q490 380 468 380 H380', P.dhw && !P.station)}
           ${pipePair('rl-buf', 'M520 495 H400 Q380 495 380 475 V380')}
+          ${/* The unit at the buffer (#173) under the heat pump: its return leaves the buffer bottom at x 560, its flow enters at
+            x 600, both below every other pipe of the generator column. */ ''}
+          ${P.unitBuf ? `${pipePair('ub-rl', 'M560 520 V552 Q560 572 540 572 H290')}${pipePair('ub-vl', 'M290 602 H580 Q600 602 600 582 V520')}` : ''}
           ${pipePair('rl', 'M380 380 H290')}
           ${pipePair('vl', P.dhw && !P.station ? 'M290 250 H402' : 'M290 250 H400 Q420 250 420 270 V338 Q420 360 442 360 H520')}
           ${pipePair('vl-dhw', 'M420 232 V102 Q420 80 442 80 H520', P.dhw && !P.station)}
@@ -6169,6 +6203,7 @@ class HeatpumpFlowCard extends HTMLElement {
             ${nf ? '<text class="unit-val" id="t-hp-heat" x="170" y="374" text-anchor="middle"></text>' : ''}
           </g>
           ${this._sourceType === 'air' ? `<g class="tap" ${de(e.source_in ? 'source_in' : 'source_volume')}><text class="small${nf ? ' nf-moved' : ''}" id="t-src-in" x="170" y="450" text-anchor="middle" data-fit="330"></text></g>${this._has('outdoor') ? `<g class="tap" ${de('outdoor')}><text class="small" id="t-outdoor-hp" x="170" y="472" text-anchor="middle"></text></g>` : ''}` : ''}
+          ${P.unitBuf ? this._bufferUnitSvg() : ''}
           ${this._heaterSvg('heater', 'inline')}
           ${P.boiler ? `<g class="tap boiler" id="boiler" ${de(e.boiler_state ? 'boiler_state' : (e.boiler_power ? 'boiler_power' : 'boiler_flow'))}>
             <text class="boiler-title" x="372" y="207" text-anchor="middle">${this._esc(i.boiler)}</text>
@@ -9298,9 +9333,18 @@ class HeatpumpFlowCard extends HTMLElement {
     // run_signal (#365): the unit power or `power` alone says whether the heat pump runs, so a compressor or status entity
     // that updates only hourly cannot hold a stale state.
     const signal = this._runSignal();
-    const running = signal ? this._runSignalNow(signal) : compOn || power > this._threshold || this._runningStates.includes(status) || !!this._units()?.some((u) => u.running)
+    const units = this._units();
+    const anyRunning = signal ? this._runSignalNow(signal) : compOn || power > this._threshold || this._runningStates.includes(status) || !!units?.some((u) => u.running)
       // The mode alone decides only without any running signal; the power of cascade units is one (#173).
-      || (!this._has('compressor') && !this._has('power') && !this._has('status') && !this._units() && ['heating', 'dhw', 'cooling', 'defrost'].includes(hp));
+      || (!this._has('compressor') && !this._has('power') && !this._has('status') && !units && ['heating', 'dhw', 'cooling', 'defrost'].includes(hp));
+    // A unit at the buffer (#173, units[].target: buffer) heats the buffer on its own pipes: it does not move water through the
+    // valve. The heat pump at the valve then runs with its own units, its compressor or status; `power` is left out, because it
+    // usually adds the unit at the buffer (use run_signal: units or a compressor entity of the first unit).
+    const bufUnit = P.unitBuf && units ? units[P.unitBuf - 1] : null;
+    const bufferUnit = !!bufUnit?.running;
+    const valveUnits = bufUnit ? units.filter((u) => u !== bufUnit) : null;
+    const running = !bufUnit ? anyRunning
+      : signal === 'units' ? valveUnits.some((u) => u.running) : compOn || this._runningStates.includes(status) || valveUnits.some((u) => u.running);
     const boilerRunning = !!P.boiler && this._boilerOn();
     const generatorMode = running ? (boilerRunning ? 'both' : 'hp_only') : (boilerRunning ? 'boiler_only' : 'idle');
     const generatorRunning = running || boilerRunning;
@@ -9379,9 +9423,11 @@ class HeatpumpFlowCard extends HTMLElement {
     // Its own pipes do not animate, because the card does not know when water is drawn.
     if (P.station) Object.assign(pipes, { 'rl-buf': heatLoop || flowDhw });
     // Per circuit: `pump` turns the impeller, `on` moves the water through it (the two differ only in the shared loop).
+    // A unit at the buffer heats it on its own pipes (#173); circuits without a pump or mode of their own run with it too.
+    if (bufUnit) { pipes['ub-vl'] = bufferUnit; pipes['ub-rl'] = bufferUnit; }
     const circuits = demand.map(({ mode, own }, x) => {
       const n = x + 1; const s = n === 1 ? '' : String(n);
-      const pump = !bypass && (own ?? heatLoop);
+      const pump = !bypass && (own ?? (heatLoop || bufferUnit));
       const on = !shared ? pump : !bypass && heatLoop && (own !== false || passive);
       [`hc-vl${s}`, `hc-body${s}`, `hc-rl${s}`].forEach((id) => { pipes[id] = on; });
       return { n, mode, on, pump };
@@ -9400,6 +9446,9 @@ class HeatpumpFlowCard extends HTMLElement {
 
     return {
       rawMode, status, hp, dhwMode, bufMode, power, vol, running, boilerRunning, generatorMode, generatorRunning, defrost, cooling, valveDhw,
+      // The unit at the buffer (#173) and whether it runs; the header names the heating while only that unit runs.
+      bufUnit, bufferUnit, systemRunning: running || bufferUnit,
+      systemHp: bufferUnit && !running && ['idle', 'off', ''].includes(hp) ? 'heating' : hp,
       toDhw, toHeat, loop, circ, flowDhw, flowHeat, flowLoop, bypass, heatLoop,
       // The heat pump's own primary pump runs with a flow rate, else with the hot-water or heating loop.
       primaryPump: primaryRuns ?? loop,
@@ -9439,8 +9488,14 @@ class HeatpumpFlowCard extends HTMLElement {
     // Heat output: sensor, or estimated from flow rate × spread × 1.163 Wh/(l·K) for water.
     let heat = units ? NaN : this._kw('heat');
     let heatEstimated = false;
-    const unitHeat = units && units.every((u) => u.complete) ? units.reduce((a, u) => a + u.heat, 0) : NaN;
-    const hpPower = units && !this._has('power') ? units.reduce((a, u) => a + u.power, 0) : power;
+    // A unit at the buffer (#173) has its own box: the heat pump box shows the units at the valve, and its power leaves out that
+    // unit's meter when `power` adds it.
+    const bu = F.bufUnit;
+    const boxUnits = bu ? units.filter((u) => u.n !== bu.n) : units;
+    const buInPower = !!bu && [this._config.units[bu.n - 1].power].flat().every((id) => (this._sums?.power || [this._e.power]).includes(id));
+    const unitHeat = boxUnits && boxUnits.every((u) => u.complete) ? boxUnits.reduce((a, u) => a + u.heat, 0) : NaN;
+    const hpPower = units && !this._has('power') ? boxUnits.reduce((a, u) => a + u.power, 0)
+      : buInPower && Number.isFinite(bu.power) ? power - bu.power : power;
     if (Number.isFinite(unitHeat)) heat = unitHeat;
     else if ((units || !this._has('heat')) && loop && running && vol > 0 && spread > 0) { heat = (vol * spread * 1.163) / 1000; heatEstimated = true; }
 
@@ -9509,6 +9564,14 @@ class HeatpumpFlowCard extends HTMLElement {
       this._$('sb-arrow')?.setAttribute('d', bypass ? 'M600 481 V495 H586 M593 488 L586 495 L593 502' : 'M614 495 H586 M593 488 L586 495 L593 502');
       this._$('sb-tank')?.style.setProperty('fill', `color-mix(in oklch, ${cRet} 30%, var(--card-background-color, #fff))`);
       this._txt('t-bypass', bypass ? i.bypass : '');
+    }
+    // The unit at the buffer (#173): no flow sensor of its own, so its pipes take the colours of the buffer's top and bottom.
+    if (bu) {
+      stroke('ub-vl', this._vlColor(this._n('buffer_top'))); stroke('ub-rl', this._rlColor(this._n(this._has('buffer_bottom') ? 'buffer_bottom' : 'buffer_top')));
+      this._cls('ub-box', bu.running); this._cls('fan-ub', bu.running);
+      const ubHeat = bu.fresh && bu.heat > 0 ? `${this._fmt(bu.heat, 1)} kW` : '';
+      this._txt('t-ub-power', !Number.isFinite(bu.power) ? '–' : bu.running ? `${this._fmt(bu.power, 0)} W${ubHeat ? ` → ${ubHeat}` : ''}` : i.compressor_off);
+      this._txt('t-ub-cop', Number.isFinite(bu.cop) ? `COP ${this._fmt(bu.cop, 1)}` : '');
     }
     this._cls('coil', F.coil); this._cls('coil-cond', running);
     // Fresh-water station: hot from the top of the storage, cooled back.
@@ -9668,7 +9731,7 @@ class HeatpumpFlowCard extends HTMLElement {
       ? (Number.isFinite(hpPower) ? `${this._fmt(hpPower, 0)} W${heatTxt ? ` → ${heatTxt}` : ''}` : (heatTxt || i.running))
       : i.compressor_off);
     // With units, an estimated heat stands in for the display only; the COP needs every pair complete (#173).
-    const cop = running && hpPower > 50 && heat > 0 && this._sumComplete('power') && (units ? units.every((u) => u.complete) : this._sumComplete('heat'))
+    const cop = running && hpPower > 50 && heat > 0 && this._sumComplete('power') && (units ? boxUnits.every((u) => u.complete) : this._sumComplete('heat'))
       ? (heat * 1000) / hpPower : NaN;
     this._txt('t-hp-cop', Number.isFinite(cop) ? `COP ${heatEstimated ? '≈' : ''}${this._fmt(cop, 1)}` : '');
     const hpHeat = this._$('t-hp-heat');
@@ -9804,8 +9867,10 @@ class HeatpumpFlowCard extends HTMLElement {
 
     // header chips
     const chip = this._$('chip-mode');
-    chip.textContent = `${modeTxt}${running ? ` · ${i.running}` : ''}`;
-    chip.className = `chip mode-${defrost ? 'defrost' : cooling ? 'cool' : toDhw ? 'dhw' : toHeat ? 'heat' : 'idle'}`;
+    // While only the unit at the buffer runs (#173), the header shows heating; the heat pump box keeps its own state.
+    const chipHeat = toHeat || (F.bufferUnit && !toDhw);
+    chip.textContent = `${F.systemHp !== hp ? this._modeLabel(F.systemHp, '') : modeTxt}${F.systemRunning ? ` · ${i.running}` : ''}`;
+    chip.className = `chip mode-${defrost ? 'defrost' : cooling ? 'cool' : toDhw ? 'dhw' : chipHeat ? 'heat' : 'idle'}`;
     this._badges.forEach((b, n) => this._cls(`chip-b${n}`, ['on', 'true', 'home', 'open', 'ein'].includes(String(this._hass.states[b.entity]?.state).toLowerCase())));
     const errs = this._errors.filter((id) => {
       const state = this._hass.states[id]?.state;

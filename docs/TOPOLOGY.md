@@ -186,6 +186,7 @@ Not every combination exists, and that is intended: a storage strategy is one ch
 | Wood stove | – | yes | – | yes | needs thermal separation and volume; series buffers are too small |
 | Boiler in series (hybrid) | yes | yes | yes | yes | sits on the flow pipe before the valve |
 | Boiler in parallel (bivalent) | – | yes | – | yes | needs a store as hydraulic separation |
+| Second outdoor unit at the buffer (`units[].target: buffer`) | – | yes | – | – | fixed slot under the heat pump (x 50–290, y 548–626), its pipes into the buffer bottom at x 560 and 600; the drawing grows to 650 units (#173) |
 | Cooling | yes | yes, if the buffer is a cooling buffer | yes | bypasses the storage | a combined tank holds hot water and is never cooled |
 | Heating circuits 1–6 | yes | yes | yes | yes | |
 
