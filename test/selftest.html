@@ -8816,7 +8816,57 @@
     check(/cannot take an entity/.test(tsRefused), '#27: the lowest brine temperature takes no tile source');
   }
 
-  // 38. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
+  // 38. #480: COP per month in the details, from the monthly change of the total counters of heat (else environmental energy) and
+  // electricity in the long-term statistics; this month and the twelve before, newest first, asked only while the details are open.
+  {
+    const now = new Date();
+    const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1).getTime();
+    const counter = (v) => ({ state: v, attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+    const queries = [];
+    const monthHass = (data) => ({ ...hassOf(toStates({ 'sensor.el': counter('5120'), 'sensor.ht': counter('20400'), 'sensor.env': counter('15200') })),
+      callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated')); } });
+    const data = {
+      'sensor.el': [{ start: monthStart(0), change: 120 }, { start: monthStart(1), change: 380 }, { start: monthStart(2), change: 0 }, { start: monthStart(3), change: 410 }],
+      'sensor.ht': [{ start: monthStart(0), change: 480 }, { start: monthStart(1), change: 1450 }, { start: monthStart(2), change: 0 }],
+      'sensor.env': [{ start: monthStart(0), change: 360 }, { start: monthStart(1), change: 1070 }],
+    };
+    const table = (card) => [...card.shadowRoot.querySelectorAll('#d-months tr')].map((tr) => [...tr.cells].map((c) => c.textContent).join(' '));
+    const month = (t) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(t);
+    let card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' } }, monthHass(data)); await wait(30);
+    check(!!card.shadowRoot.getElementById('d-months') && !queries.some((m) => m.type === 'recorder/statistics_during_period'),
+      '#480: the details have a monthly section, and the statistics are not asked while the details are closed');
+    card.shadowRoot.getElementById('drawer-toggle').click(); await wait(40);
+    const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
+    check(q && q.period === 'month' && q.types.join() === 'change' && q.statistic_ids.join() === 'sensor.ht,sensor.el' && q.units?.energy === 'kWh'
+      && Date.parse(q.start_time) === monthStart(12), `#480: opening the details asks the monthly changes of this month and the twelve before (${q && q.start_time})`);
+    const rows = table(card);
+    check(rows[0] === 'Month Heat (kWh) Electricity (kWh) COP' && rows[1] === `${month(monthStart(0))} 480 120 4.00` && rows[2] === `${month(monthStart(1))} 1,450 380 3.82`
+      && rows[3] === `${month(monthStart(2))} 0.0 0.0 –` && rows.length === 4,
+      `#480: newest month first; a month without electricity has no COP; a month without heat is left out (${rows.join(' | ')})`);
+    card.remove();
+    // Without a heat counter, heat is environmental energy + electricity, marked as estimated.
+    card = mount({ entities: { energy_total: 'sensor.el', env_energy: 'sensor.env' }, details_open: true }, monthHass(data)); await wait(40);
+    const env = table(card);
+    check(env[1] === `${month(monthStart(0))} ≈480 120 ≈4.00` && env[2] === `${month(monthStart(1))} ≈1,450 380 ≈3.82`,
+      `#480: from environmental energy the heat and the COP are marked ≈ (${env.join(' | ')})`);
+    card.remove();
+    // Without statistics the section says so; without both counters it is not there.
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass({})); await wait(40);
+    check(/No monthly statistics yet/.test(card.shadowRoot.getElementById('d-months')?.textContent || ''), '#480: without statistics the section says so');
+    card.remove();
+    card = mount({ entities: { energy_total: 'sensor.el' }, details_open: true }, monthHass(data)); await wait(30);
+    check(!card.shadowRoot.getElementById('d-months'), '#480: without a heat or environmental counter there is no monthly section');
+    card.remove();
+    // A phone-sized card keeps the table inside the card.
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass(data));
+    card.style.display = 'block'; card.style.width = '320px'; await wait(40);
+    const box = card.shadowRoot.getElementById('d-months');
+    check(box.querySelector('table').getBoundingClientRect().width <= box.getBoundingClientRect().width + 1,
+      `#480: the table fits a 320 px card (${box.querySelector('table').getBoundingClientRect().width} / ${box.getBoundingClientRect().width})`);
+    card.remove();
+  }
+
+  // 39. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
   // turns with its state, else while the tank charges; the circulation loop and its pump come with the circulation keys and turn
   // with `circulation` and end in the house, so they need a room value; a pump name stands under its pump only when it is
   // configured.

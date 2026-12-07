@@ -2234,7 +2234,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', brine_min_prev: 'Lowest brine last season',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', sec_months: 'COP per month', month_col: 'Month', months_none: 'No monthly statistics yet', brine_min_prev: 'Lowest brine last season',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2283,7 +2283,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', brine_min_prev: 'Tiefste Sole letzte Saison',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', sec_months: 'COP je Monat', month_col: 'Monat', months_none: 'Noch keine Monatsstatistik', brine_min_prev: 'Tiefste Sole letzte Saison',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -6381,6 +6381,7 @@ class HeatpumpFlowCard extends HTMLElement {
       solar: dhw && !station && (this._has('solar_collector') || this._has('solar_pump')),
       controls: this._controlList().map((c) => c.entity).join(),
       drawer: this._drawerRows().map(([s, r]) => s + r.map((x) => x[0]).join('.')).join('|'),
+      months: !!this._monthIds(),
       lang: this._lang,
     };
     this._parts = parts;
@@ -6647,6 +6648,8 @@ class HeatpumpFlowCard extends HTMLElement {
         this._drawerOpen = !this._drawerOpen;
         drawer.hidden = !this._drawerOpen;
         this._$('drawer-toggle').setAttribute('aria-expanded', String(this._drawerOpen));
+        // The monthly table (#480) asks the statistics only while the details are open.
+        if (this._drawerOpen) this._updateMonths();
       });
     }
     const ctl = this._$('controls');
@@ -7707,19 +7710,71 @@ class HeatpumpFlowCard extends HTMLElement {
 
   _drawerHtml() {
     const sections = this._drawerRows();
-    if (!sections.length) return '';
+    const months = this._monthIds();
+    if (!sections.length && !months) return '';
     if (this._drawerOpen === undefined) this._drawerOpen = !!this._config.details_open;
     const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     return `<div class="drawer">
       <button class="drawer-toggle" id="drawer-toggle" aria-expanded="${this._drawerOpen}">${this._esc(this._i.details)}${chevron}</button>
       <div class="drawer-body" id="drawer-body" ${this._drawerOpen ? '' : 'hidden'}>${sections.map(([title, rows]) => `<div class="dsec"><div class="dsec-title">${this._esc(title)}</div>
-        <div class="dgrid">${rows.map(([id, label, entity]) => `<div class="drow" data-entity="${this._esc(entity)}"><span>${this._esc(label)}</span><b id="d-${id}"></b></div>`).join('')}</div></div>`).join('')}</div>
+        <div class="dgrid">${rows.map(([id, label, entity]) => `<div class="drow" data-entity="${this._esc(entity)}"><span>${this._esc(label)}</span><b id="d-${id}"></b></div>`).join('')}</div></div>`).join('')}
+        ${months ? `<div class="dsec"><div class="dsec-title" id="d-months-title">${this._esc(this._i.sec_months)}</div><div class="dmonths" id="d-months" role="region" aria-labelledby="d-months-title" tabindex="0"></div></div>` : ''}</div>
     </div>`;
   }
 
   _updateDrawer() {
     if (!this._$('drawer-body')) return;
     this._drawerRows().forEach(([, rows]) => rows.forEach(([id, , , value]) => this._txt(`d-${id}`, value())));
+    this._updateMonths();
+  }
+
+  // Monthly COP (#480): the counters of heat (else environmental energy) and electricity whose long-term statistics give a change
+  // per calendar month. { heat, env, energy } or null; the counters of the tiles, also from `tile_sources`.
+  _monthIds() {
+    const counter = (key) => {
+      const id = this._tileMap?.[key]?.total;
+      return id && ['total', 'total_increasing'].includes(this._hass?.states[id]?.attributes?.state_class) ? id : null;
+    };
+    const energy = counter('energy'); const heat = counter('heat'); const env = heat ? null : counter('env_energy');
+    return energy && (heat || env) ? { heat, env, energy } : null;
+  }
+
+  // [{ t, heat, energy, cop, estimated }] of this month and the twelve before, newest first; undefined while the statistics load,
+  // null without them. A month needs a change of both counters; heat from environmental energy is heat − electricity and marked ≈.
+  _monthRows() {
+    const ids = this._monthIds();
+    if (!ids) return null;
+    const { y, m, midnight } = this._calendar();
+    const start = midnight(y, m - 12, 1);
+    const heatId = ids.heat || ids.env;
+    const res = this._wsCached(`months|${heatId}|${ids.energy}|${start}`, {
+      type: 'recorder/statistics_during_period', start_time: start, statistic_ids: [heatId, ids.energy], period: 'month', types: ['change'], units: { energy: 'kWh' },
+    }, (r) => r || null);
+    if (!res) return res;
+    const byStart = (id) => new Map((res[id] || []).filter((x) => typeof x.change === 'number' && Number.isFinite(x.change)).map((x) => [new Date(x.start).getTime(), x.change]));
+    const heat = byStart(heatId); const energy = byStart(ids.energy);
+    return [...energy.keys()].filter((t) => heat.has(t)).sort((a, b) => b - a).map((t) => {
+      const e = energy.get(t); const h = ids.heat ? heat.get(t) : heat.get(t) + e;
+      return { t, heat: h, energy: e, cop: e > 0 && h >= 0 ? h / e : NaN, estimated: !ids.heat };
+    });
+  }
+
+  // The table of the monthly COP, written while the details are open; only a changed table replaces the old one.
+  _updateMonths() {
+    const box = this._$('d-months');
+    if (!box || !this._drawerOpen) return;
+    const i = this._i; const rows = this._monthRows();
+    let html;
+    if (rows === undefined) html = '<p class="dmonths-note">…</p>';
+    else if (!rows?.length) html = `<p class="dmonths-note">${this._esc(i.months_none)}</p>`;
+    else {
+      let tz; try { tz = this._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
+      const month = new Intl.DateTimeFormat(this._lang, { month: 'short', year: 'numeric', timeZone: tz });
+      const kwh = (v) => (Number.isFinite(v) ? this._fmt(v, v >= 100 ? 0 : 1) : '–');
+      html = `<table><thead><tr><th scope="col">${this._esc(i.month_col)}</th><th scope="col">${this._esc(i.run_heat)} (kWh)</th><th scope="col">${this._esc(i.run_electricity)} (kWh)</th><th scope="col">COP</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr><th scope="row">${this._esc(month.format(r.t))}</th><td>${r.estimated ? '≈' : ''}${kwh(r.heat)}</td><td>${kwh(r.energy)}</td><td>${Number.isFinite(r.cop) ? `${r.estimated ? '≈' : ''}${this._fmt(r.cop, 2)}` : '–'}</td></tr>`).join('')}</tbody></table>`;
+    }
+    if (box._html !== html) { box._html = html; box.innerHTML = html; }
   }
 
   // Series buffer in the return of the heating circuits with a 3-way valve (A: bypass from the flow, B: circuit return, AB: buffer).
@@ -10560,6 +10615,15 @@ HeatpumpFlowCard.styles = `
   .drow { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.18)); font-size: .9em; color: var(--primary-text-color); }
   .drow span { color: var(--hfc-muted); }
   .drow b { white-space: nowrap; }
+  .dmonths { overflow-x: auto; }
+  .dmonths table { width: 100%; border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums; color: var(--primary-text-color); }
+  .dmonths th, .dmonths td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.18)); white-space: nowrap; }
+  .dmonths th, .dmonths td { padding: 3px 4px; }
+  /* The column titles may wrap before the unit, so the table fits a phone-sized card in every browser (Firefox measures wider). */
+  .dmonths thead th { color: var(--hfc-muted); font-weight: 500; font-size: .9em; white-space: normal; vertical-align: bottom; }
+  .dmonths th[scope="row"], .dmonths thead th:first-child { text-align: left; font-weight: 400; padding-left: 0; }
+  .dmonths-note { margin: 2px 0; color: var(--hfc-muted); font-size: .9em; }
+  .dmonths:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin-top: 6px; }
   .stat { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: var(--secondary-background-color, rgba(127,127,127,.1)); border-radius: 10px; padding: 6px 8px; text-align: center; }
   .sv { font-weight: 700; font-size: 1.05em; color: var(--primary-text-color); }
