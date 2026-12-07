@@ -2140,7 +2140,7 @@ function hfcNibeTank(devices) {
 // Built-in languages: one entry here, one block in HFC_I18N (card texts) and one in HFC_EDITOR (editor labels), see
 // docs/TRANSLATING.md. The value is the name of the language in that language. A language may be translated in part:
 // every missing text falls back to English. `npm run i18n:check` verifies the blocks.
-const HFC_LANGUAGES = { en: 'English', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina', cs: 'Čeština', nl: 'Nederlands', lt: 'Lietuvių', tr: 'Türkçe', sl: 'Slovenščina' };
+const HFC_LANGUAGES = { en: 'English', de: 'Deutsch', pl: 'Polski', sk: 'Slovenčina', cs: 'Čeština', nl: 'Nederlands', lt: 'Lietuvių', tr: 'Türkçe', sl: 'Slovenščina', hu: 'Magyar' };
 
 const HFC_I18N = {
   en: {
@@ -2167,7 +2167,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2216,7 +2216,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -2264,7 +2264,7 @@ const HFC_I18N = {
     source_flow: 'Źródło', target: 'Cel', curve_offset: 'krzywa', curve_shift: 'przesunięcie', return_short: 'Powrót', error: 'Błąd', circulation: 'Cyrk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'C.W.U.', solar: 'Kolektor słoneczny',
     brine_pressure: 'Ciśnienie solanki', hc_pressure: 'Ciśnienie c.o.', pressure_normal: 'normalne', pressure_warning: 'ostrzeżenie', pressure_critical: 'krytyczne',
     timeline_title: 'Ostatnie {h} godz.', timeline_gap: 'Brak danych', timeline_aria: 'Tryb pracy z ostatnich {h} godzin. Strzałki wybierają okres.',
-    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona',
+    run_series: 'cykl {n} od {t}', run_pause: 'przerwa przed {d}', run_partial: 'rozpoczęto przed osią czasu', run_ongoing: 'nadal trwa', run_phase: 'okres pracy, brak danych sprężarki', run_close: 'Zamknij', run_electricity: 'Energia elektryczna', run_heat: 'Ciepło', sec_units: 'Jednostki', unit: 'Jednostka', units_running: '{n} z {m} jednostek', unit_off: 'wył.', unit_stale: 'ciepło nieaktualne', run_flow: 'Zasilanie', run_reached: 'osiągnięto', run_missed: '{d} K poniżej', run_heater: 'Grzałka elektryczna', run_on: 'załączona', run_off: 'wyłączona', run_tank_top: 'Zasobnik góra', run_tank_middle: 'Zasobnik środek', run_tank_bottom: 'Zasobnik dół',
     programs: { eco: 'Eco', night: 'Noc', party: 'Party', holiday: 'Wakacje' },
     sg_ready: { normal: 'SG normalny', blocked: 'Blokada dostawcy', boost: 'SG podbicie', forced: 'SG wymuszenie' },
     valve_heating: 'Ogrzewanie', valve_cooling: 'Chłodzenie', bypass: 'Bypass', pv: 'PV', pv_boost: 'Nadwyżka PV', battery: 'Bateria', grid: 'Sieć',
@@ -2310,7 +2310,7 @@ const HFC_I18N = {
     source_flow: 'Zdroj', target: 'Cieľ', curve_offset: 'krivka', curve_shift: 'posun', return_short: 'RL', error: 'Chyba', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'TÚV', solar: 'Solár',
     brine_pressure: 'Tlak nemrznúcej zmesi', hc_pressure: 'Tlak vykurovania', pressure_normal: 'normálny', pressure_warning: 'varovanie', pressure_critical: 'kritický',
     timeline_title: 'Posledných {h} hodín', timeline_gap: 'Žiadne dáta', timeline_aria: 'Prevádzkový režim za posledných {h} hodín. Šípkami vyberte obdobie.',
-    run_series: '{n}. beh od {t}', run_pause: 'prestávka predtým {d}', run_partial: 'začal pred časovou osou', run_ongoing: 'stále beží', run_phase: 'prevádzková fáza, bez údajov kompresora', run_close: 'Zavrieť', run_electricity: 'Elektrina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotiek', unit_off: 'vyp.', unit_stale: 'teplo nie je aktuálne', run_flow: 'Prívod', run_reached: 'dosiahnutý', run_missed: '{d} K pod', run_heater: 'Vykurovacia tyč', run_on: 'zap', run_off: 'vyp',
+    run_series: '{n}. beh od {t}', run_pause: 'prestávka predtým {d}', run_partial: 'začal pred časovou osou', run_ongoing: 'stále beží', run_phase: 'prevádzková fáza, bez údajov kompresora', run_close: 'Zavrieť', run_electricity: 'Elektrina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotiek', unit_off: 'vyp.', unit_stale: 'teplo nie je aktuálne', run_flow: 'Prívod', run_reached: 'dosiahnutý', run_missed: '{d} K pod', run_heater: 'Vykurovacia tyč', run_on: 'zap', run_off: 'vyp', run_tank_top: 'Nádrž hore', run_tank_middle: 'Nádrž v strede', run_tank_bottom: 'Nádrž dole',
     programs: { eco: 'Eko', night: 'Nočný', party: 'Párty', holiday: 'Dovolenka' },
     sg_ready: { normal: 'SG normálna prevádzka', blocked: 'Blokovanie distribučnou sieťou', boost: 'SG zvýšená prevádzka', forced: 'SG vynútená prevádzka' },
     valve_heating: 'Vykurovanie', valve_cooling: 'Chladenie', bypass: 'Obtok (Bypass)', pv: 'FVE', pv_boost: 'Prebytok FVE', battery: 'Batéria', grid: 'Sieť',
@@ -2356,7 +2356,7 @@ const HFC_I18N = {
     source_flow: 'Zdroj', target: 'Cíl', curve_offset: 'křivka', curve_shift: 'posun', return_short: 'RL', error: 'Chyba', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'TUV', solar: 'Solár',
     brine_pressure: 'Tlak nemrznoucí směsi', hc_pressure: 'Tlak vytápění', pressure_normal: 'normální', pressure_warning: 'varování', pressure_critical: 'kritický',
     timeline_title: 'Posledních {h} hodin', timeline_gap: 'Žádná data', timeline_aria: 'Provozní režim za posledních {h} hodin. Šipkami vyberte období.',
-    run_series: '{n}. běh od {t}', run_pause: 'pauza předtím {d}', run_partial: 'začal před časovou osou', run_ongoing: 'stále běží', run_phase: 'provozní fáze, bez údajů kompresoru', run_close: 'Zavřít', run_electricity: 'Elektřina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotek', unit_off: 'vyp.', unit_stale: 'teplo není aktuální', run_flow: 'Přívod', run_reached: 'dosažen', run_missed: '{d} K pod', run_heater: 'Topná tyč', run_on: 'zap', run_off: 'vyp',
+    run_series: '{n}. běh od {t}', run_pause: 'pauza předtím {d}', run_partial: 'začal před časovou osou', run_ongoing: 'stále běží', run_phase: 'provozní fáze, bez údajů kompresoru', run_close: 'Zavřít', run_electricity: 'Elektřina', run_heat: 'Teplo', sec_units: 'Jednotky', unit: 'Jednotka', units_running: '{n} z {m} jednotek', unit_off: 'vyp.', unit_stale: 'teplo není aktuální', run_flow: 'Přívod', run_reached: 'dosažen', run_missed: '{d} K pod', run_heater: 'Topná tyč', run_on: 'zap', run_off: 'vyp', run_tank_top: 'Nádrž nahoře', run_tank_middle: 'Nádrž uprostřed', run_tank_bottom: 'Nádrž dole',
     programs: { eco: 'Eko', night: 'Noční', party: 'Párty', holiday: 'Dovolená' },
     sg_ready: { normal: 'SG normální provoz', blocked: 'Blokování distribuční sítí', boost: 'SG zvýšený provoz', forced: 'SG vynucený provoz' },
     valve_heating: 'Vytápění', valve_cooling: 'Chlazení', bypass: 'Obtok (Bypass)', pv: 'FVE', pv_boost: 'Přebytek FVE', battery: 'Baterie', grid: 'Síť',
@@ -2401,7 +2401,7 @@ const HFC_I18N = {
     source_flow: 'Bron', target: 'Doel', curve_offset: 'stooklijn', curve_shift: 'verschuiving', return_short: 'RL', error: 'Storing', circulation: 'Circ.', circulation_from: 'vanaf', circulation_until: 'tot', valve_dhw: 'WW', solar: 'Zon',
     brine_pressure: 'Brondruk', hc_pressure: 'Verwarmingsdruk', pressure_normal: 'normaal', pressure_warning: 'waarschuwing', pressure_critical: 'kritiek',
     timeline_title: 'Laatste {h} uur', timeline_gap: 'Geen gegevens', timeline_aria: 'Bedrijfsstand van de laatste {h} uur. Kies een periode met de pijltjestoetsen.',
-    run_series: 'run {n} sinds {t}', run_pause: 'pauze ervoor {d}', run_partial: 'begon vóór de tijdlijn', run_ongoing: 'loopt nog', run_phase: 'bedrijfsperiode, geen compressorgegevens', run_close: 'Sluiten', run_electricity: 'Elektriciteit', run_heat: 'Warmte', sec_units: 'Units', unit: 'Unit', units_running: '{n} van {m} units', unit_off: 'uit', unit_stale: 'warmte niet actueel', run_flow: 'Aanvoer', run_reached: 'bereikt', run_missed: '{d} K eronder', run_heater: 'Verwarmingselement', run_on: 'aan', run_off: 'uit',
+    run_series: 'run {n} sinds {t}', run_pause: 'pauze ervoor {d}', run_partial: 'begon vóór de tijdlijn', run_ongoing: 'loopt nog', run_phase: 'bedrijfsperiode, geen compressorgegevens', run_close: 'Sluiten', run_electricity: 'Elektriciteit', run_heat: 'Warmte', sec_units: 'Units', unit: 'Unit', units_running: '{n} van {m} units', unit_off: 'uit', unit_stale: 'warmte niet actueel', run_flow: 'Aanvoer', run_reached: 'bereikt', run_missed: '{d} K eronder', run_heater: 'Verwarmingselement', run_on: 'aan', run_off: 'uit', run_tank_top: 'Vat boven', run_tank_middle: 'Vat midden', run_tank_bottom: 'Vat onder',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Vakantie' },
     sg_ready: { normal: 'SG normaal', blocked: 'Netblokkering', boost: 'SG-verhoging', forced: 'SG gedwongen aan' },
     valve_heating: 'Verwarmen', valve_cooling: 'Koelen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-overschot', battery: 'Accu', grid: 'Net',
@@ -2451,7 +2451,7 @@ const HFC_I18N = {
     source_flow: 'Šaltinis', target: 'Nust.', curve_offset: 'kreivė', curve_shift: 'poslinkis', mixer: 'Maišytuvas', mixer_opening: 'atsidaro', mixer_closing: 'užsidaro', return_short: 'Grįžt.', error: 'Klaida', circulation: 'Cirk.', circulation_from: 'nuo', circulation_until: 'iki', valve_dhw: 'Karštas vanduo', solar: 'Saulės kolektorius',
     brine_pressure: 'Sūrymo slėgis', hc_pressure: 'Šildymo slėgis', pressure_normal: 'normalus', pressure_warning: 'įspėjimas', pressure_critical: 'kritinis',
     timeline_title: 'Paskutinės {h} val.', timeline_gap: 'Nėra duomenų', timeline_aria: 'Veikimo režimas per paskutines {h} val. Rodyklės pasirenka laikotarpį.',
-    run_series: 'ciklas {n} nuo {t}', run_pause: 'pauzė prieš {d}', run_partial: 'prasidėjo anksčiau', run_ongoing: 'vis dar veikia', run_phase: 'veikimo laikotarpis, nėra kompresoriaus duomenų', run_close: 'Uždaryti', run_electricity: 'Elektra', run_heat: 'Šiluma', sec_units: 'Įrenginiai', unit: 'Įrenginys', units_running: '{n} iš {m} įrenginių', unit_off: 'išj.', unit_stale: 'šiluma neatnaujinta', run_flow: 'Padavimas', run_reached: 'pasiekta', run_missed: '{d} K žemiau', run_heater: 'Elektrinis tenas', run_on: 'įj.', run_off: 'išj.',
+    run_series: 'ciklas {n} nuo {t}', run_pause: 'pauzė prieš {d}', run_partial: 'prasidėjo anksčiau', run_ongoing: 'vis dar veikia', run_phase: 'veikimo laikotarpis, nėra kompresoriaus duomenų', run_close: 'Uždaryti', run_electricity: 'Elektra', run_heat: 'Šiluma', sec_units: 'Įrenginiai', unit: 'Įrenginys', units_running: '{n} iš {m} įrenginių', unit_off: 'išj.', unit_stale: 'šiluma neatnaujinta', run_flow: 'Padavimas', run_reached: 'pasiekta', run_missed: '{d} K žemiau', run_heater: 'Elektrinis tenas', run_on: 'įj.', run_off: 'išj.', run_tank_top: 'Boilerio viršus', run_tank_middle: 'Boilerio vidurys', run_tank_bottom: 'Boilerio apačia',
     programs: { eco: 'Ekonominis', night: 'Naktis', party: 'Vakarėlis', holiday: 'Atostogos' },
     sg_ready: { normal: 'SG normalus', blocked: 'Tinklo blokavimas', boost: 'SG padidinimas', forced: 'SG priverstinis' },
     valve_heating: 'Šildymas', valve_cooling: 'Vėsinimas', bypass: 'Apvadas', pv: 'Saulė', pv_boost: 'Saulės perteklius', battery: 'Baterija', grid: 'Tinklas',
@@ -2500,7 +2500,7 @@ const HFC_I18N = {
     source_flow: 'Kaynak', target: 'Hedef', curve_offset: 'eğri', curve_shift: 'kaydırma', mixer: 'Karışım vanası', mixer_opening: 'açılıyor', mixer_closing: 'kapanıyor', return_short: 'Dön', error: 'Hata', circulation: 'Sirk.', circulation_from: 'başlangıç', circulation_until: 'bitiş', valve_dhw: 'Sıcak su', solar: 'Güneş',
     brine_pressure: 'Salamura basıncı', hc_pressure: 'Isıtma basıncı', system_pressure: 'Sistem basıncı', pressure_normal: 'normal', pressure_warning: 'uyarı', pressure_critical: 'kritik',
     timeline_title: 'Son {h} saat', timeline_gap: 'Veri yok', timeline_aria: 'Son {h} saatin çalışma modu. Ok tuşlarıyla bir dönem seçilir.',
-    run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı',
+    run_series: '{t} beri {n}. çalışma', run_pause: 'öncesinde {d} duruş', run_partial: 'zaman çizelgesinden önce başladı', run_ongoing: 'hâlâ çalışıyor', run_phase: 'çalışma dönemi, kompresör verisi yok', run_close: 'Kapat', run_electricity: 'Elektrik', run_heat: 'Isı', sec_units: 'Üniteler', unit: 'Ünite', units_running: '{n} / {m} ünite', unit_off: 'kapalı', unit_stale: 'ısı güncel değil', run_flow: 'Gidiş', run_reached: 'ulaşıldı', run_missed: '{d} K altında', run_heater: 'Isıtıcı çubuk', run_on: 'açık', run_off: 'kapalı', run_tank_top: 'Boyler üst', run_tank_middle: 'Boyler orta', run_tank_bottom: 'Boyler alt',
     programs: { eco: 'Eko', night: 'Gece', party: 'Parti', holiday: 'Tatil' },
     sg_ready: { normal: 'SG normal', blocked: 'Şebeke kilidi', boost: 'SG yükseltme', forced: 'SG zorunlu açık' },
     valve_heating: 'Isıtma', valve_cooling: 'Soğutma', bypass: 'Baypas', pv: 'Güneş', pv_boost: 'Güneş fazlası', battery: 'Batarya', grid: 'Şebeke',
@@ -2548,7 +2548,7 @@ const HFC_I18N = {
     source_flow: 'Vir', target: 'Želeno', curve_offset: 'krivulja', curve_shift: 'zamik', mixer: 'Mešalni ventil', mixer_opening: 'odpiranje', mixer_closing: 'zapiranje', return_short: 'PV', error: 'Napaka', circulation: 'Cirk.', circulation_from: 'od', circulation_until: 'do', valve_dhw: 'STV', solar: 'Solarno',
     brine_pressure: 'Tlak zem. kolektorja', hc_pressure: 'Tlak ogrevanja', system_pressure: 'Tlak sistema', pressure_normal: 'normalen', pressure_warning: 'opozorilo', pressure_critical: 'kritičen',
     timeline_title: 'Zadnjih {h} ur', timeline_gap: 'Ni podatkov', timeline_aria: 'Način delovanja v zadnjih {h} urah. S puščicami izberite obdobje.',
-    run_series: 'cikel {n} od {t}', run_pause: 'premor pred ciklom: {d}', run_partial: 'začetek pred prikazanim obdobjem', run_ongoing: 'še poteka', run_phase: 'obdobje delovanja, brez podatkov kompresorja', run_close: 'Zapri', run_electricity: 'Električna energija', run_heat: 'Toplota', sec_units: 'Enote', unit: 'Enota', units_running: '{n} od {m} enot', unit_off: 'izklopljena', unit_stale: 'podatek o toploti ni aktualen', run_flow: 'Dvižni vod', run_reached: 'doseženo', run_missed: '{d} K pod želeno', run_heater: 'Električni grelnik', run_on: 'vklop', run_off: 'izklop',
+    run_series: 'cikel {n} od {t}', run_pause: 'premor pred ciklom: {d}', run_partial: 'začetek pred prikazanim obdobjem', run_ongoing: 'še poteka', run_phase: 'obdobje delovanja, brez podatkov kompresorja', run_close: 'Zapri', run_electricity: 'Električna energija', run_heat: 'Toplota', sec_units: 'Enote', unit: 'Enota', units_running: '{n} od {m} enot', unit_off: 'izklopljena', unit_stale: 'podatek o toploti ni aktualen', run_flow: 'Dvižni vod', run_reached: 'doseženo', run_missed: '{d} K pod želeno', run_heater: 'Električni grelnik', run_on: 'vklop', run_off: 'izklop', run_tank_top: 'Bojler zgoraj', run_tank_middle: 'Bojler na sredini', run_tank_bottom: 'Bojler spodaj',
     programs: { eco: 'Eko', night: 'Nočni', party: 'Zabava', holiday: 'Dopust' },
     sg_ready: { normal: 'SG normalno', blocked: 'Blokada omrežja', boost: 'SG povečano', forced: 'SG prisilni vklop' },
     valve_heating: 'Ogrevanje', valve_cooling: 'Hlajenje', bypass: 'Obvod', pv: 'FV', pv_boost: 'Višek FV', battery: 'Baterija', grid: 'Omrežje',
@@ -2571,6 +2571,55 @@ const HFC_I18N = {
     modes: {
       idle: 'Pripravljenost', heating: 'Ogrevanje', dhw: 'Sanitarna voda', cooling: 'Hlajenje', defrost: 'Odtaljevanje', blocked: 'Blokirano',
       frost: 'Zaščita pred zmrzaljo', circulate: 'Cirkulacija', off: 'Izklop', legionella: 'Legionela', trailing: 'Naknadno delovanje',
+    },
+  },
+  hu: {
+    not_found: 'Ehhez az előbeállításhoz nem találhatók entitások. Ellenőrizze az integrációt és az előtagot, vagy nyissa meg a kártyaszerkesztőt.',
+    start: 'Nem található támogatott hőszivattyú-integráció. Nyissa meg a kártyaszerkesztőt egy előbeállítás kiválasztásához vagy az entitások hozzárendeléséhez.', start_link: 'Támogatott integrációk',
+    title: 'Hőszivattyú', heat_pump: 'Hőszivattyú', boiler: 'Kazán', boiler_off: 'Kazán ki', dhw: 'HMV', buffer: 'Puffer', series_tank: 'Soros puffer', combined_tank: 'Kombinált tároló', heating_zone: 'Fűtés', fresh_water_station: 'Friss víz vételezés', heating_circuit: 'Fűtőkör',
+    house: 'Helyiségek', room: 'Szoba', room_target: 'Helyiség cél', humidity: 'Páratartalom', dew_point: 'Harmatpont', dew_margin: 'Harmatpont különbség', dew_warning: 'kondenzációs kockázat', flow_short: 'Áramlás', comfort_below: 'cél alatt', comfort_on: 'célnál', comfort_above: 'cél felett', running: 'működik', compressor_off: 'Kompresszor ki', source_in: 'Hősziv.levegő hőm.', outdoor: 'Kültéri hőm.',
+    energy_missing: 'Energia-irányítópult: nincs teljesítményérzékelő a következőkhöz: {sources}; önmagukban az energiaszámlálók nem képesek megjeleníteni az aktuális áramlást.',
+    brine_in: 'Sós lé be', brine_out: 'Sós lé ki', well_in: 'Kút be', well_out: 'Kút ki', exhaust_in: 'Elszívott levegő', exhaust_out: 'Szellőztetett levegő',
+    details: 'Részletek', sec_operation: 'Működés', sec_hydraulic: 'Hidraulikus nyomások', sec_refrigerant: 'Hűtőközeg-kör', sec_cutouts: 'Kiesések (események száma)', sec_more: 'Több',
+    diagnostic_copy: 'Diagnosztikai jelentés másolása', diagnostic_copied: 'Diagnosztikai jelentés másolva', diagnostic_failed: 'Diagnosztikai jelentés nem másolható',
+    fullscreen_open: 'Megnyitás teljes képernyőn', fullscreen_close: 'Kilépés teljes képernyőből',
+    rolling: { '7d': '7 nap', '30d': '30 nap' },
+    trend_up: '{p} % több, mint az azt megelőző {n} napban', trend_down: '{p} % kevesebb, mint az azt megelőző {n} napban', trend_steady: 'kb. annyi, mint az azt megelőző {n} napban',
+    weather_up: '{p} % az ehhez a külső hőmérséklethez képest a szokásosnál magasabb', weather_down: '{p} % az adott külső hőmérsékletnél a szokásosnál alacsonyabb', weather_steady: 'ahogy az ennél a külső hőmérsékletnél szokásos',
+    weather_unsure: 'bizonytalan: a megelőző hetekétől eltérő külső hőmérséklet',
+    det: {
+      hours: 'Kompresszor üzemórák', starts_total: 'Kompresszorindítások összesen', aux_hours: 'Fűtési üzemórák', aux_starts: 'Fűtés indítások', energy_total: 'Villamos energia összesen',
+      cutout_high_pressure: 'Magasnyomású kikapcsolók', cutout_low_pressure: 'Alacsonynyomású kikapcsolók', cutout_temperature: 'Hőmérséklet-alapú kikapcsolók',
+      env_energy: 'Környezeti energia összesen', heat_total: 'Összes hő', cop_total: 'teljes COP', compressor_speed: 'Kompresszor', evap_temp: 'Kigőzölés', cond_temp: 'Kondenzáció',
+      suction_temp: 'Szívógáz', hot_gas: 'Forró gáz', liquid_temp: 'Folyadékvezeték', low_pressure: 'Alacsony nyomás', high_pressure: 'Magas nyomás',
+      eev: 'Expanziós szelep', superheat: 'Túlhevítés', subcooling: 'Aláhűtés',
+    },
+    source_flow: 'Forrás', target: 'Cél', curve_offset: 'görbe', curve_shift: 'eltolás', mixer: 'Keverő', mixer_opening: 'nyitás', mixer_closing: 'zárás', return_short: 'RL', error: 'Hiba', circulation: 'Keringés', circulation_from: 'innen', circulation_until: 'amíg', valve_dhw: 'DHW', solar: 'Nap',
+    brine_pressure: 'Sós lé nyomás', hc_pressure: 'Fűtési nyomás', system_pressure: 'Rendszer nyomás', pressure_normal: 'normál', pressure_warning: 'figyelmeztetés', pressure_critical: 'kritikus',
+    timeline_title: 'Utolsó {h} óra', timeline_gap: 'Nincs adat', timeline_aria: 'Az elmúlt {h} óra üzemmódja. A nyílbillentyűkkel választható ki az időszak.',
+    run_series: '{n} futás {t} óta', run_pause: 'Előtte {d} szünet', run_partial: 'Az idővonal előtt kezdődött', run_ongoing: 'Még fut', run_phase: 'Üzemelési időszak, nincs kompresszoradat', run_close: 'Zárt', run_electricity: 'Elektromosság', run_heat: 'Hőteljesítmény', sec_units: 'Egység', unit: 'Egység', units_running: '{n} / {m} egység', unit_off: 'Ki', unit_stale: 'Hő, nem áram', run_flow: 'Előremenő víz', run_reached: 'teljesült', run_missed: '{d} K alatt', run_heater: 'fűtőrúd', run_on: 'be', run_off: 'ki',
+    programs: { eco: 'Eco', night: 'Éjszaka', party: 'Buli', holiday: 'Vakáció' },
+    sg_ready: { normal: 'SG normál', blocked: 'Közüzemi zár', boost: 'SG erősítés', forced: 'SG kényszerítés' },
+    valve_heating: 'Fűtés', valve_cooling: 'Hűtés', bypass: 'Megkerül', pv: 'PV', pv_boost: 'PV többlet', battery: 'Akku', grid: 'Hálózat',
+    stat_cop_heating: 'COP fűtés ma', stat_cop_dhw: 'COP HMV ma', stat_energy: 'Energia ma',
+    stat_starts: 'Mai indítások', run_tank_top: 'Tároló teteje', run_tank_middle: 'Tároló közepe', run_tank_bottom: 'Tároló alja', stat_spread: 'Hőemelés', stat_volume: 'Áramlási sebesség', stat_heat: 'Hőteljesítmény', pv_share: 'PV',
+    tiles: {
+      cop_live: 'COP akt.', cop_heating: 'COP fűtési', cop_dhw: 'COP DHW', cop_cooling: 'EER hűtési', cop_total: 'COP összes', spf: 'SPF (éves)',
+      cop_weather: 'COP és időjárás', cop_heating_weather: 'COP-érték és időjárás',
+      energy: 'Elektromosság', env_energy: 'Környezeti energia', energy_heating: 'Elektromosság - fűtés', energy_dhw: 'Elektromosság - melegvíz', energy_cooling: 'Elektromosság - hűtés',
+      energy_defrost: 'Elektromosság - leolvasztás', energy_standby: 'Készenlét', energy_aux: 'Elektromosság - fűtés résegítés',
+      heat: 'Hő', heat_heating: 'Fűtési hő', heat_dhw: 'Melegvíz hő', heat_cooling: 'Hűtési hő', heat_defrost: 'Leolvasztás hő',
+      starts: 'Kompresszor indítások', cycles_heating: 'Fűtési ciklusok', cycles_dhw: 'Melegvíz ciklusok', cycles_cooling: 'Hűtési ciklusok', defrosts: 'Leolvasztás',
+      hours_heating: 'Fűtési órák', hours_dhw: 'HMV órák', hours_defrost: 'Leolvasztás órák',
+      hours: 'Kompresszor órák', hours_per_start: 'Indításonkénti működési idő', load_classes: '1–5. terhelési osztály', aux_hours: 'Fűtési üzemórák', aux_starts: 'A fűtőberendezés indulás',
+      spread: 'Hőemelés', volume: 'Áramlási sebesség', heat_estimated: 'Becsült hőteljesítmény', power: 'Energia', heat_live: 'Hőteljesítmény', compressor_speed: 'Kompresszor',
+      source_spread: 'Forrás szerinti eloszlás', outdoor: 'Kültéri', dhw_top: 'DHW tartály', room: 'Szoba', brine_pressure: 'Sósoldat-nyomás', hc_pressure: 'Fűtési nyomás', hc_spread: 'Hőemelés', pv_share: 'PV mai részesedése',
+      pv_boost_share: 'PV többlet aránya a fűtésben', pv_production: 'PV hozam', solar_thermal: 'Naptermikus', cost: 'Ár', dhw_loss: 'DHW készenléti veszteség', last_heating_run: 'Utolsó fűtési ciklus',
+    },
+    periods: { now: 'most', today: 'ma', yesterday: 'tegnap', week: 'hét', month: 'hónap', last_month: 'múlt hónap', year: 'év', total: 'összes' },
+    modes: {
+      idle: 'Készenlét', heating: 'Fűtés', dhw: 'Melegvíz', cooling: 'Hűtés', defrost: 'Leolvasztás', blocked: 'Zárolt',
+      frost: 'Fagyvédelem', circulate: 'Keringetés', off: 'Ki', legionella: 'Legionella', trailing: 'Folytatólagos',
     },
   },
 };
@@ -3831,6 +3880,115 @@ const HFC_EDITOR = {
     pv_share_today: 'Delež FV danes (%)',
     starts_today: 'Zagoni kompresorja danes',
   },
+  hu: {
+    preset: 'Előbeállítás', prefix: 'Előtag (üres = automatikus felismerés)', device: 'Eszköz (opcionális, korlátozza az előbeállítást)',
+    title: 'Cím', language: 'Nyelv', power_threshold: 'Teljesítmény küszöb (W)', hc_type: 'Hőleadó',
+    power_sources: 'PV / akku / hálózat', ps_auto: 'Energia-irányítópult, hacsak nincs másképp beállítva', ps_manual: 'Csak az alábbi érzékelők',
+    source_type: 'Hőforrás', src_air: 'Levegő', src_brine: 'Talaj (sós víz)', src_water: 'Talajvíz', src_exhaust: 'Elszívott levegő (szellőztetés)',
+    condenser: 'Kondenzátor', condenser_water: 'A hőszivattyúban (a tárolóhoz vezető vízvezetékek)', condenser_tank: 'A kombinált tárolóban (vízvezeték nélkül)',
+    hc_count: 'Fűtőkörök', hc2_type: '2-es kör hőleadő', hc3_type: '3-as kör hőleadő', hc4_type: '4-es kör hőleadő', hc5_type: '5-ös kör hőleadő', hc6_type: '6-os kör hőleadő',
+    unit_style: 'Egységrajz', unit_auto: 'Automatikus (az előbeállításból)', unit_generic: 'Általános (ventilátor)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
+    unit_size: 'Egység rajz mérete', size_pana_medium: '1 ventilátor (3 - 9 kW)', size_pana_large: '2 ventilátor (T-CAP, 12 és 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátor', size_wide_medium: '4 - 7 kW', size_wide_large: '10 és 12 kW', size_small: '3.5 / 5.5 kW (1 ventilátor, low)', size_medium: '7.5 kW (1 fan)', size_large: '10.5 / 12.5 kW (2 ventilátor)',
+    timeline: 'Az üzemmód idővonala', timeline_hours: 'Idővonal hossza (óra)', timeline_details: 'A futtatás részletei az idővonal alatt', timeline_marks: 'Jelenítsd meg a jelvényeket (pl. Boost) külön sávokként',
+    layout: 'Elrendezés', layout_default: 'Alapértelmezett', layout_compact: 'Kompakt (keskeny oszlopok)', layout_wide: 'Széles (csempék a vázlat mellett)', layout_wall: 'Fali kijelző (nagy méretű, a kezelőszervek elhalványulnak)',
+    animations: 'Animációk', animations_auto: 'Automatikus (csökkentett mozgás)', animations_always: 'Mindig', animations_off: 'Ki',
+    flow_speed: 'Animáció sebessége', source_spread: 'Forráskülönbség megjelenítése',
+    theme: 'Kártya téma', theme_auto: 'Automatikus (irányítópult)', theme_night: 'Éjszaka', theme_contrast: 'Kontrasztos', fullscreen: 'Teljes képernyő', diagnostic: 'Diagnosztikai jelentés gomb',
+    wall_timeout: 'Vezérlők elrejtése ennyi idő után (másodperc, 0 = soha)',
+    hc_flow_label: 'Előremenő hőmérséklet megjelenítése', hc_return_label: 'Visszatérő kör hőmérséklet megjelenítése', dew_point_margin: 'Minimális harmatpont-különbség (K)', narrow_values: 'A tartály részértékeit, a használati meleg víz célértékét és a kör visszatérő hőmérsékletét keskeny kártyákon jelenítse meg.', narrow_focus: 'Telefonra optimalizált nézet: nagyobb értékek keskeny kártyákon, a másodlagos értékek pedig egy sorban, alattuk elhelyezve', flow_rate_unit: 'Átfolyási sebesség mértékegysége', spread_unit: 'Egység a hőmérséklet-különbségekre', buffer_values: 'Pufferhőmérséklet hangsúlyozása', buffer_values_default: 'Legjobb érték kiemelt (alapértelmezett)', buffer_values_equal: 'Minden beállított érték egyenlő', storage: 'HMV tároló', storage_separate: 'Külön HMV és puffertartály', storage_combined: 'Kombinált tároló (egy tartály, felül melegvíz-zónával)', buffer: 'Párhuzamos puffer (érzékelők nélkül is)', dhw_type: 'Melegvíz-készítés', dhw_type_coil: 'Hőcserélő csőkígyóval ellátott tartály', dhw_type_fresh_water: 'Frissvíz-modul (a puffer- vagy a kombinált tárolón)', dhw_type_tank_in_tank: 'Tartály a tartályban (kombinált tároló)', series_buffer: 'Soros puffer a visszatérő ágban', series_bypass: 'Soros puffer tároló megkerülő szeleppel (kikapcsolt állapot: a körök leolvasztási üzemmódban működnek)', primary_pump: 'Elsődleges szivattyú', hc_name: '1. kör neve', hc2_name: '2. kör neve', hc3_name: '3. kör neve', hc4_name: '4. kör neve', hc5_name: '5. kör neve', hc6_name: '6. kör neve',
+    sec_hc2: 'Fűtőkör 2', sec_hc3: 'Fűtőkör 3', sec_hc4: 'Fűtőkör 4', sec_hc5: 'Fűtőkör 5', sec_hc6: 'Fűtőkör 6', sec_details: 'Részletek: működés', sec_refrigerant: 'Részletek: hűtőközeg-kör', sec_cutouts: 'Részletek: lekapcsolási számlálók',
+    controls: 'Gyorsvezérlők (kapcsoló, gomb, választó, szám…)', details_open: 'A részletek alapértelmezés szerint nyitva vannak',
+    from_preset: 'Az előbeállítás által megtalálva', more_fields: 'További mezők',
+    sum_help: 'Ezen entitások összege',
+    sec_advanced: 'Haladó',
+    tiles_custom: 'Egyéni csempeválasztás', tiles: 'Csempék (húzd a sorrend módosításához)',
+    tiles_custom_help: 'Ki: alapértelmezett csempék. Be: válasszon ki csempéket és időszakokat a telepítés által kínált lehetőségekből; üres lista esetén a sor elrejtődik.',
+    tiles_yaml: 'Egyes lapkák saját névvel, entitással, árral vagy művelettel rendelkeznek: ezeket YAML-ben szerkesztheted.',
+    tile_entity: 'Home Assistant-entitás hozzáadása csempeként', tile_entity_help: 'A csempe a lista végére kerül. Alább elnevezhető.',
+    tiles_add_help: 'Adjon hozzá egy értéket az „Add” (Hozzáadás) gombbal; az időszakot (ma, hónap, 7 nap…) az alábbi mezőkben választhatja ki.',
+    tile_pick: 'Csempe', tile_period: 'Időszak', period_trend: 'trenddel',
+    tile_period_help: 'Válasszon ki egy csempét, majd annak időszakát. A 7 és 30 napos beállításoknál egy nyíl jelzi a trendet az azt megelőző, ugyanilyen hosszú időszakhoz képest.',
+    tile_names: 'A csempék elnevezései', tile_name: 'Név: {tile}', tile_preview: 'Megjelenítések: {value}',
+    price_fixed: 'Villamosenergia-ár kWh-nként', price_entity: 'Villamosenergia-ár entitás',
+    price_help: 'Engedélyezi a költség-csempét. Olyan entitás esetében, amely hosszú távú statisztikákkal rendelkezik (pl. dinamikus tarifa), a költség elszámolása óránként történik.',
+    untested: 'nincs tesztelve',
+    untested_help: 'Valós telepítési környezetben még nem tesztelték. Kérjük, jelezze, hogy működik-e: github.com/Sturmi77/heatpump-hydraulic-card/issues.',
+    warn_title: 'Hiányzik a kártyáról',
+    warn_running: 'Nincs üzemmód, kompresszor, állapot vagy tápellátás: a kártya nem tudja megállapítani, hogy a hőszivattyú működik-e.',
+    warn_power: 'Nincs elektromos áram: nincs aktuális COP-érték, és az Energia-irányítópulton (Energy dashboard) nem jelenik meg a fotovoltaikus rendszer, az akkumulátor és a hálózat közötti megoszlás.',
+    warn_energy_sources: 'Energia-irányítópult: nincs teljesítményérzékelő a következőkhöz: {sources}; önmagukban az energiaszámlálók nem képesek megjeleníteni az aktuális áramlást.',
+    warn_temps: 'Nincs előremenő vagy visszatérő hőmérséklet: nincs hőmérséklet-különbség, és nincs becsült hőteljesítmény.',
+    warn_heat: 'Nincs hőteljesítmény és nincs térfogatáram: nincs pillanatnyi COP.',
+    warn_valve: 'Az irányváltó szelep egy számértéket küld, és nem rendelkezik szelepállapotokkal; a kártya az 1-es értéket melegvízként értelmezi. Ha ennél a szelepnél az 1-es érték fűtést jelent, akkor az állapotokat a „Speciális” (Advanced) menüpont alatt állíthatja be.',
+    warn_map_entities: '{maps} az `entities` alatt található, ahol a kártya figyelmen kívül hagyja. YAML-ben a kártyakonfiguráció legfelső szintjén van a helye.',
+    warn_disabled: 'Az előbeállítás ezeket az entitásokat használná, de azok le vannak tiltva a Home Assistantben: {list}. Engedélyezés: Beállítások → Eszközök és szolgáltatások → Entitások.',
+    checks_title: 'Ellenőrizze ezeket a mezőket',
+    check_unit: '{field}: {entity} jelent {unit}, várt érték {expected}.',
+    check_domain: '{field}: {entity} egy {domain} entitás, várt érték {expected}.',
+    check_state: '{field}: {entity} jelent "{state}", várt érték  {expected}.',
+    check_counter: '{field}: {entity} egy számláló (csak növekszik), várt érték {expected}.',
+    check_same: '{field}: {entity} arra is használják, hogy {other}; a két terület különböző dolgokat mér.',
+    check_air: '{field}: {entity} be van állítva, de a hőforrás a levegő. A rendszer nem használ sem sóoldatos, sem kútalapú kört; törölje a mezőt, vagy adja meg a hőforrást.',
+    check_setting: '{field}: {entity} Ez egy beállítás ({domain}), nem pedig a hőszivattyú aktuális tevékenysége. ;Egy kiválasztott üzemmód – például a „Csak fűtés” – esetén az állapot „nyugalmi” (idle) lesz; hagyja üresen a mezőt, vagy használjon egy, az aktuális működést figyelő érzékelőt.',
+    check_today: '{field}: {entity} jelent {value}, amit egynél több nap hozhat. Ez a teljes számláló?',
+    kind_temperature: 'egy hőmérséklet (°C)', kind_offset: 'egy hőmérséklet különbség (K)', kind_power: 'egy teljesítmény (W vagy kW)', kind_energy: 'egy energia (kWh)',
+    kind_pressure: 'egy nyomás (bar)', kind_flowrate: 'egy áramlási sebesség (l/h, l/min vagy m³/h)', kind_hours: 'egy időtartam (h)', kind_percent: 'egy százalék (%)',
+    kind_counter: 'egy mértékegység nélküli darabszám', kind_ratio: 'egy mértékegység nélküli szám', kind_speed: 'be/ki, vagy egy frekvencia vagy sebesség',
+    kind_onoff: 'be/ki', kind_onoff_power: 'be/ki, egy szint vagy egy teljesítmény (W)', kind_valve: 'be/ki, vagy egy olyan állapot, mint például tartály/helyiség', kind_text: 'egy állapotot leíró szöveg',
+    all_entities: 'Az összes entitás megjelenítése a választóelemekben',
+    all_entities_help: 'Ki: a mértékegység mezők olyan entitásokat kínálnak, amelyeknek az egysége vagy eszközosztálya megfelelő (°C, W, kWh, bar, l/h). Be: minden entitásnál, mértékegység nélküli érzékelők esetében.',
+    assistant_device: 'Keresse meg az entitásokat ezen a hőszivattyús eszközön',
+    assistant_device_help: 'Csak akkor érhető el, ha a rendszer nem ismer fel támogatott előbeállítást. A javaslatok mindaddig nem kerülnek mentésre, amíg ki nem választja és jóvá nem hagyja őket.',
+    assistant_title: 'Javasolt entitás-leképezés',
+    assistant_intro: 'A rendszer ellenőrzi a pontos angol és német elnevezéseket, mértékegységeket és eszközosztályokat. Jelölje ki az összes olyan javaslatot, amelyet menteni szeretne.',
+    assistant_apply: 'Kiválasztott javaslatok használata',
+    assistant_none: 'Ezen az eszközön nem találtak egyértelmű javaslatokat.',
+    confirm_title: 'Ellenőrizd a beállításaidat',
+    confirm_intro: 'Az integráció erről nem tájékoztat, a válasz pedig módosítja a rajzot. Az előnézet azonnal megjeleníti a választását; a rendszer semmit sem ment el, amíg meg nem nyomja a Mentés gombot.',
+    confirm_buffer: 'Van puffertartály a hőszivattyú és a fűtési körök között?',
+    confirm_buffer_help: 'Egy puffertároló választja el a hőszivattyús kört a fűtési köröktől. A használati melegvíz-tároló nem számít bele.',
+    confirm_primary_pump: 'A szivattyú – a rendszerintegrációs jelentések szerint – a használati melegvíz-felfűtés alatt is működik?',
+    confirm_primary_pump_help: 'Igen: ez a hőszivattyú saját szivattyúja, az irányváltó szelep előtt. Nem: ez a fűtési kör szivattyúja.',
+    confirm_circuits: 'Az integráció a következő fűtőköröket jelenti: {from} – {to}, de egy kör hiányzik: {missing}. Megjelenítsem ezeket a köröket?',
+    confirm_circuits_help: 'Igen: a kártya a(z) {from} áramkörrel kezdődik. Nem: először a(z) {missing} áramkört tartja meg.',
+    confirm_yes: 'Igen', confirm_no: 'Nem', confirm_unknown: 'Nem tudom',
+    preset_help: 'Az alábbiakban láthatók a megtalált entitások. Válasszon ki egy másikat adott felülírásához, vagy törölje a mezőt az elem elrejtéséhez.',
+    from_energy: 'Üres: az Energia irányítópultról származik',
+    errors: 'Hibaentitások', error_ok_text: 'A szöveg azt állítja, hogy nincs hiba.',
+    valve_dhw_text: 'Melegvíz-rendszerek szelepeinek állapota', valve_heating_text: 'Fűtési szelepek állapotai',
+    valve_help: 'A szelepentitás vesszővel elválasztott nyers állapotai, például 0, 1 vagy Tank. Jelenlegi állapot: {state}.',
+    errors_help: 'Akkor aktív, ha az érték nem 0, vagy ha az állapot „be” (on). A szövegnek tartalmaznia kell az alábbi, hibamentes állapotokat; az „ismeretlen”, „nem elérhető”, „ki” (off) és „üres” állapotokat a rendszer figyelmen kívül hagyja.',
+    error_ok_help: 'Vesszővel elválasztott, kis- és nagybetűk között nem különbséget tevő; például: No Error, OK. Bármely más, ismert szöveg esetén megjelenik a hiba-jelölőelem.',
+    total_cop_help: 'A teljes hőmennyiségnek, a környezeti energiának és a villamos energiának ugyanarra az időtartamra kell vonatkoznia. ;Teljes hőmennyiség hiányában a COP a környezeti energia és a villamos energia összegéből számítandó.',
+    language_help: 'A további nyelvek és az egyedi címkék konfigurálása YAML formátumú szövegekkel történik; hiányzó címkék esetén a rendszer angol nyelvre vált vissza.',
+    detected: 'Észlelve', entities_found: 'entitások', also_detected: 'Szintén észlelve itt:', not_detected: 'Nem található ebben a Home Assistant-példányban – ellenőrizze az integrációt, az előtagot, vagy válasszon másik előbeállítást.',
+    program: 'Fűtési program (eco, éjszakai, party, szabadság)', solar_collector: 'Napkollektor-hőmérséklet (°C)', solar_pump: 'Napelemes szivattyú üzemel (be/ki)',
+    source_out: 'Forrásoldali kilépő hőmérséklet (°C: kilépő sóoldat vagy kútvíz)', heater: 'Hőszivattyú tartalék / beépített fűtése aktív (be/ki, 1–3. fokozat vagy W)',
+    dhw_heater: 'Használati melegvíz-fűtőbetét aktív (be/ki vagy W)', buffer_heater: 'Pufferfűtőbetét aktív (be/ki vagy W)',
+    dhw_heater_top: 'Használati melegvíz-fűtőbetét a felső részen aktív (be/ki, vagy W)', dhw_heater_middle: 'Használati melegvíz-fűtőbetét a középső részen aktív (be/ki, vagy W)', dhw_heater_bottom: 'Használati melegvíz-fűtőbetét az alsó részen aktív (be/ki, vagy W)',
+    buffer_heater_top: 'Pufferfűtőbetét a felső részen aktív (be/ki, vagy W)', buffer_heater_middle: 'Pufferfűtőbetét a középső részen aktív (be/ki, vagy W)', buffer_heater_bottom: 'Pufferfűtőbetét az alsó részen aktív (be/ki, vagy W)',
+    hc_underfloor: 'Padlófűtés', hc_radiator: 'Panelradiátorok', hc_column: 'Oszlopradiátorok',
+    brine_pressure_min: 'Sóoldatnyomás-figyelmeztetés alább', brine_pressure_crit: 'A sóoldat nyomása az alábbi szint alatt kritikus', brine_pressure_max: 'Sóoldat-nyomásra vonatkozó figyelmeztetés fent',
+    hc_pressure_min: 'Fűtési nyomásra vonatkozó figyelmeztetés alább', hc_pressure_crit: 'A fűtési nyomás az alábbi szint alatt kritikus', hc_pressure_max: 'Fűtési nyomásra vonatkozó figyelmeztetés fent',
+    sec_hp: 'Hőszivattyú', sec_boiler: 'Kazán / másodlagos hőforrás', sec_storage: 'HMV tároló', sec_hc: 'Fűtőkör és épület', sec_power: 'Energiaforrások', sec_stats: 'Statisztikák',
+    mode: 'Működési mód (állapot-szöveg)', status: 'Állapot / alsóbb szintű állapot (szöveg)', compressor: 'Kompresszor üzemel (be/ki, vagy frekvencia / fordulatszám 0 felett)', defrost: 'Leolvasztás aktív (be/ki)', fan_speed: 'Ventillátor sebesség (rpm, vagy be/ki)', power: 'A hőszivattyú villamos teljesítménye (W vagy kW)',
+    heat: 'Hőteljesítmény (kW vagy W)', system_pressure: 'A fűtési rendszer nyomása (bar), a hőszivattyú visszatérő ágán mérve', flow: 'Hőszivattyú előremenő hőmérséklete (°C)', return: 'Hőszivattyú visszatérő hőmérséklete (°C)', volume: 'A hőszivattyúkör térfogatárama (l/h vagy l/min, primer szivattyú)', primary_pump_state: 'Primer szivattyú megy (be/ki; alapértelmezett: az áramlási sebesség alapján)',
+    boiler_state: 'Kazán üzemel (be/ki, vagy 0-nál nagyobb teljesítmény)', boiler_power: 'Kazán teljesítmény (W or kW)', boiler_flow: 'Kazán előremenő hőmérséklete(°C)',
+    source_volume: 'A sóoldat vagy a kút-hurok térfogatárama (l/h vagy l/min; levegőre nem vonatkozik)', source_in: 'Forrásoldali belépő hőmérséklet (°C: levegő, sóoldat vagy kútvíz belépő hőmérséklete)', outdoor: 'Külső hőmérséklet (°C)',
+    valve: 'Váltószelep a melegvíz irányába (be/ki, vagy például Tartály/Helyiség állapot)', bypass_valve: 'Soros puffer-megkerülő szelep (bekapcsolva = megkerülés; alapértelmezett: leolvasztás)',
+    pv_boost: 'PV-többlet üzemmód (bekapcsolva, vagy 0-nál nagyobb teljesítmény)',
+    sg_ready: 'SG-Ready / közüzemi korlátozási állapot (1–4 vagy szöveg)',
+    dhw_enabled: 'Melegvíz bekapcsolva (a „kikapcsolt” állapot felfüggeszti az előre beállított melegvíz-szabályozást)', dhw_once: 'Egyszeri melegvíz-díj (bekapcsolás/kikapcsolás)',
+    dhw_top: 'Használati melegvíz-tároló teteje (°C)', dhw_middle: 'Használati melegvíz-tároló közepe (°C)', dhw_bottom: 'Használati melegvíz-tároló alja (°C)', dhw_target: 'HMV célérték (°C)', dhw_mode: 'HMV-üzemmód (állapotfelirat)',
+    circulation: 'Keringetőszivattyú működik (be/ki)', circulation_start: 'Megkezdődik a keringtetési ablak', circulation_end: 'Befejeződik a keringtetési ablak', circulation_schedule: 'Keringetési menetrend (következő változás)', dhw_loss_sensor: 'Használati melegvíz készenléti veszteségének mérése (°C)', buffer_top: 'Puffer teteje (°C)', buffer_middle: 'Puffer közepe (°C)', buffer_bottom: 'Puffer alja (°C)', buffer_mode: 'Puffer üzemmód (állapot-szöveg)',
+    hc_flow: 'Kör-előremenő hőmérséklet (°C)', hc_return: 'Kör-visszatérő hőmérséklet (°C)', hc_setpoint: 'Kör áramlási cél hőfok(°C)',
+    hc_mode: 'Kör üzemmód (állapot-szöveg)', hc_pump: 'Keringetőszivattyú üzemel (be/ki)', hc_volume: 'A fűtőkör térfogatárama (l/h vagy l/min, keringtetőszivattyú)', hc_curve_offset: 'Fűtési görbe eltolása (K)', hc_mixer: 'Mixer-pozíció vagy részesedés (%, a jelentett adatoknak megfelelően)', hc_mixer_opening: 'Keverőmotor bekapcsolása/kikapcsolása', hc_mixer_closing: 'Keverőmotor kapcsolása (be/ki)', hc_pressure: 'Fűtőkör nyomása (bar)', brine_pressure: 'Sóoldatkör nyomása (bar)',
+    cutout_high_pressure: 'Magasnyomás miatti lekapcsolások (események száma, nem nyomásérték)', cutout_low_pressure: 'Alacsony nyomás miatti lekapcsolások (események száma, nem nyomásérték)', cutout_temperature: 'Hőmérséklet miatti lekapcsolások (események száma, nem pedig hőmérséklet)',
+    room: 'Szobahőmérséklet (°C)', room_target: 'Szobahőmérséklet cél (°C)', room_humidity: 'Helyiség páratartalma (%)', dew_point: 'Harmatpont (°C, opcionális)',
+    env_energy: 'Környezeti energia összesen (kWh)', pv: 'PV-teljesítmény (W)', battery: 'Akku teljesítmény (W)', grid: 'Hálózati teljesítmény (W)',
+    cop_heating_today: 'COP fűtés ma', cop_dhw_today: 'COP HMV ma', energy_today: 'Energia ma (kWh)',
+    pv_share_today: 'PV arány ma (%)', starts_today: 'Kompresszor indulások ma',
+  },
 };
 
 // Heating circuits the card can draw; circuit 1 uses the plain hc_ keys, circuits 2 to 6 hc2_ to hc6_.
@@ -4019,6 +4177,8 @@ const HFC_DRAWING_KEYS = ['title', 'hc_type', 'hc2_type', 'hc3_type', 'hc4_type'
 const HFC_MAP_KEYS = ['valve_map', 'mode_map', 'dhw_mode_map', 'buffer_mode_map', 'hc_mode_map', 'program_map', 'sg_ready_map', 'heater_map'];
 // How the tap water is heated: a coil in the tank, a fresh-water station on the storage, or a tank in the combined storage.
 const HFC_DHW_TYPES = ['coil', 'fresh_water', 'tank_in_tank'];
+// Tank sensors of the hot-water tank from top to bottom; run_target_tank names one of them (#565).
+const HFC_RUN_TANKS = ['dhw_top', 'dhw_middle', 'dhw_bottom'];
 // Drawing of the outdoor unit: `auto` takes the style of the preset; `unit_size` picks the Vaillant aroTHERM plus class.
 const HFC_UNIT_STYLES = ['auto', 'generic', 'lambda', 'vaillant', 'vaillant_pro', 'panasonic', 'viessmann', 'bosch', 'bosch_cs8800i', 'bosch_compact', 'bosch_square', 'bosch_tall', 'bosch_tall_silent', 'buderus', 'buderus_compact', 'buderus_tall', 'buderus_tall_indoor', 'buderus_tall_silent', 'saunier', 'samsung', 'wolf', 'kronoterm', 'alpha_innotec', 'stiebel', 'nefit'];
 const HFC_UNIT_SIZES = ['small', 'medium', 'large'];
@@ -4547,6 +4707,9 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (config.flow_rate_unit !== undefined && config.flow_rate_unit !== null && !HFC_FLOW_UNITS.includes(String(config.flow_rate_unit).replace('m3/h', 'm³/h'))) {
       throw new Error(`flow_rate_unit must be one of: ${HFC_FLOW_UNITS.join(', ')}`);
+    }
+    if (config.run_target_tank !== undefined && config.run_target_tank !== null && !HFC_RUN_TANKS.includes(config.run_target_tank)) {
+      throw new Error(`run_target_tank must be one of: ${HFC_RUN_TANKS.join(', ')}`);
     }
     if (config.buffer_values !== undefined && config.buffer_values !== null && !HFC_BUFFER_VALUES.includes(config.buffer_values)) {
       throw new Error(`buffer_values must be one of: ${HFC_BUFFER_VALUES.join(', ')}`);
@@ -8833,9 +8996,14 @@ class HeatpumpFlowCard extends HTMLElement {
     const i = this._i;
     const dhw = run.kind === 'dhw';
     const tankKey = this._dhwTankKey() || 'dhw_top';
+    // Every configured tank sensor gets a row (#565): the controller may charge to a lower sensor, and tapping during the charge
+    // can make the top fall while the bottom rises. "Target reached" judges run_target_tank when it is configured, else the top.
+    const tankKeys = HFC_RUN_TANKS.filter((k) => this._has(k));
+    const tanks = tankKeys.length ? tankKeys : [tankKey];
+    const targetKey = tankKeys.includes(this._config.run_target_tank) ? this._config.run_target_tank : tankKey;
     // Rods that heat the hot water: those of its tank; with the condenser in the storage also those of the jacket around it (#253).
     const rodKeys = ['heater', ...HFC_TANK_HEATERS.filter((k) => this._parts?.condenser || k.startsWith('dhw_'))];
-    const keys = (dhw ? [tankKey, 'dhw_target', ...rodKeys, 'defrost']
+    const keys = (dhw ? [...tanks, 'dhw_target', ...rodKeys, 'defrost']
       : ['flow', 'return', 'hc_flow', 'hc_return', 'hc_setpoint', 'compressor_speed', 'volume', 'outdoor', 'defrost']).filter((k) => this._has(k));
     // Energy of the run (#327): power and heat with every member of their sums, the units of a cascade (#173), and flow rate,
     // flow and return for a heat estimate.
@@ -8856,7 +9024,7 @@ class HeatpumpFlowCard extends HTMLElement {
     }, (res) => res || {});
     if (!hist) return null;
     // The rows of a run are computed once per history and minute: _updateTimeline asks on every card update.
-    const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}`;
+    const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}|${this._config.run_target_tank || ''}`;
     // The panel and the tile of the last heating run can show different runs, so the latest few stay.
     this._runMemo = this._runMemo || [];
     const known = this._runMemo.find((m) => m.hist === hist && m.key === memo);
@@ -8929,12 +9097,18 @@ class HeatpumpFlowCard extends HTMLElement {
     const thaw = thawRuns.length ? { known: thawRuns.every((x) => x.known), starts: thawRuns.reduce((sum, x) => sum + x.starts, 0) } : null;
     const defrosts = thaw?.known ? thaw.starts : run.phases.filter((p) => p.kind === 'defrost').length;
     if (dhw) {
-      const tank = nums(tankKey);
-      const a = at(tank, run.from); const b = at(tank, run.to);
-      if (Number.isFinite(a) && Number.isFinite(b)) rows.push([i.tiles.dhw_top, `${this._esc(this._t(a))} → ${this._esc(this._t(b))} <span class="m">(${b >= a ? '+' : '−'}${this._esc(K(Math.abs(b - a)))})</span>`]);
+      // One sensor keeps the name of the tank; with several, each row names its position.
+      const label = (k) => (tanks.length > 1 ? i[`run_tank_${k.slice(4)}`] : i.tiles.dhw_top);
+      let b = NaN;
+      tanks.forEach((k) => {
+        const tank = nums(k);
+        const a0 = at(tank, run.from); const b0 = at(tank, run.to);
+        if (k === targetKey) b = b0;
+        if (Number.isFinite(a0) && Number.isFinite(b0)) rows.push([label(k), `${this._esc(this._t(a0))} → ${this._esc(this._t(b0))} <span class="m">(${b0 >= a0 ? '+' : '−'}${this._esc(K(Math.abs(b0 - a0)))})</span>`]);
+      });
       const target = at(nums('dhw_target'), run.to);
       if (Number.isFinite(target) && Number.isFinite(b)) {
-        rows.push([`${i.target} ${this._fmt(target)} °C`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
+        rows.push([`${i.target} ${this._fmt(target)} °C${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
       }
       const rods = rodKeys.filter((k) => keys.includes(k)).map(onTime).filter((r) => r.known);
       if (rods.length) {
