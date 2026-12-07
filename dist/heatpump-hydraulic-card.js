@@ -4362,7 +4362,9 @@ class HeatpumpFlowCard extends HTMLElement {
               ...['hc_pump_name', 'hc2_pump_name', 'hc3_pump_name', 'hc4_pump_name', 'hc5_pump_name', 'hc6_pump_name'].filter(keep).map((name) => ({ name, selector: { text: {} } })),
               { name: 'dhw_pump', selector: { boolean: {} } },
               ...(config && (config.dhw_pump || config.entities?.dhw_pump_state) ? [{ name: 'dhw_pump_name', selector: { text: {} } }] : []),
-              ...(config && ['circulation', 'circulation_start', 'circulation_end', 'circulation_schedule'].some((k) => config.entities?.[k]) ? [{ name: 'circulation_pump_name', selector: { text: {} } }] : []),
+              // The circulation pump is drawn with the loop, which needs the house (a room value).
+              ...(config && ['circulation', 'circulation_start', 'circulation_end', 'circulation_schedule'].some((k) => config.entities?.[k])
+                && Object.keys(config.entities || {}).some((k) => /^(hc[2-6]_)?room(_target|_humidity)?$/.test(k) && config.entities[k]) ? [{ name: 'circulation_pump_name', selector: { text: {} } }] : []),
               { name: 'timeline', selector: { boolean: {} } },
               ...(config && config.timeline ? [{ name: 'timeline_hours', selector: { number: { min: 3, max: 72, step: 1, mode: 'box', unit_of_measurement: 'h' } } }, { name: 'timeline_details', selector: { boolean: {} } }, { name: 'timeline_marks', selector: { boolean: {} } }] : []),
               { name: 'details_open', selector: { boolean: {} } },
@@ -5992,6 +5994,8 @@ class HeatpumpFlowCard extends HTMLElement {
     // the water loop it stands on, so the loop stays with one.
     const condenser = stored.condenser === 'tank' && !['boiler_state', 'boiler_power', 'boiler_flow'].some((k) => this._has(k));
     const dhw = combined || station || ['dhw_top', 'dhw_middle', 'dhw_bottom', 'dhw_mode'].some((k) => this._has(k));
+    // The house is drawn with a room value of any circuit; the circulation loop ends in it.
+    const house = Array.from({ length: this._hcCount }, (_, n) => ['room', 'room_target', 'room_humidity'].some((key) => this._has(this._roomKey(n + 1, key)))).some(Boolean);
     const parts = {
       combined,
       configuredBuffer,
@@ -6009,13 +6013,14 @@ class HeatpumpFlowCard extends HTMLElement {
       // Circuit 1 exists wherever the heat loop is drawn, without a sensor of its own: it hangs on the buffer (whose temperature
       // it shows as its flow), or on the heat pump's flow and return in a direct system.
       hc: this._has('hc_flow') || this._has('hc_mode') || this._has('hc_pump') || buffer || this._has('flow') || this._has('return'),
-      house: Array.from({ length: this._hcCount }, (_, n) => ['room', 'room_target', 'room_humidity'].some((key) => this._has(this._roomKey(n + 1, key)))).some(Boolean),
+      house,
       circ: ['circulation', 'circulation_start', 'circulation_end', 'circulation_schedule'].some((key) => this._has(key)),
       // A charging pump on the hot-water flow: switched on in the configuration, or by its own state entity.
       dhwPump: dhw && !station && (!!this._config.dhw_pump || this._has('dhw_pump_state')),
       // The circulation loop from the top of the hot-water tank to the house and back through its pump, drawn with the
-      // circulation keys (#493). A fresh-water station heats the tap water outside the tank, so it has no loop here.
-      circLine: dhw && dhwType !== 'fresh_water' && ['circulation', 'circulation_start', 'circulation_end', 'circulation_schedule'].some((key) => this._has(key)),
+      // circulation keys (#493). A fresh-water station heats the tap water outside the tank, so it has no loop here. Without a
+      // house the loop would end in the air: then only the circulation text at the tank remains.
+      circLine: dhw && house && dhwType !== 'fresh_water' && ['circulation', 'circulation_start', 'circulation_end', 'circulation_schedule'].some((key) => this._has(key)),
       primaryPump: this._primaryPump(buffer, condenser),
       hcPump: this._has('hc_pump'),
       hcType: this._hcType,

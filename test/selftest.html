@@ -8522,13 +8522,14 @@
 
   // 37. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
   // turns with its state, else while the tank charges; the circulation loop and its pump come with the circulation keys and turn
-  // with `circulation`; a pump name stands under its pump only when it is configured.
+  // with `circulation` and end in the house, so they need a room value; a pump name stands under its pump only when it is
+  // configured.
   {
     const ids = { mode: 'sensor.mode', compressor: 'binary_sensor.compressor', flow: 'sensor.hp_flow', return: 'sensor.hp_return', valve: 'sensor.valve',
       dhw_top: 'sensor.dhw', hc_flow: 'sensor.hc_flow' };
     const st = (valve, extra = {}) => toStates({
       'sensor.mode': 'Heating', 'binary_sensor.compressor': 'on', 'sensor.hp_flow': ['50', '°C'], 'sensor.hp_return': ['42', '°C'], 'sensor.valve': valve,
-      'sensor.dhw': ['48', '°C'], 'sensor.hc_flow': ['35', '°C'], ...extra });
+      'sensor.dhw': ['48', '°C'], 'sensor.hc_flow': ['35', '°C'], 'sensor.room': ['21', '°C'], ...extra });
     const cfg = { mode_map: { Heating: 'heating' }, valve_map: { Tank: 'dhw', Room: 'heating' } };
     let card = mount({ ...cfg, entities: ids }, hassOf(st('Room'))); await wait(20);
     let el = (id) => card.shadowRoot.getElementById(id);
@@ -8555,7 +8556,14 @@
     check(hfcKindOf('dhw_pump_state') === 'onoff', 'dhw_pump_state is an on/off key');
     card.remove();
 
-    const circ = { ...ids, circulation: 'binary_sensor.circ' };
+    const noHouse = { ...ids, circulation: 'binary_sensor.circ' };
+    card = mount({ ...cfg, circulation_pump_name: 'Wilo Yonos PICO', entities: noHouse }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(!el('p-circ-vl') && !el('p-circ-rl') && !el('impeller-circ') && !card.shadowRoot.querySelector('.pump-name') && el('t-circ').textContent.includes('Circ.'),
+      'without a house no circulation loop, pump or pump name is drawn, and the circulation text stays at the tank');
+    card.remove();
+
+    const circ = { ...noHouse, room: 'sensor.room' };
     card = mount({ ...cfg, entities: circ }, hassOf(st('Room', { 'binary_sensor.circ': 'off' }))); await wait(20);
     el = (id) => card.shadowRoot.getElementById(id);
     check(el('p-circ-vl') && el('p-circ-rl') && el('impeller-circ') && !el('impeller-circ').classList.contains('on') && !el('f-circ-vl').classList.contains('on'),
@@ -8591,9 +8599,9 @@
     check(throws({ entities: ids, dhw_pump: 'yes' }) && throws({ entities: ids, dhw_pump_name: 5 }) && !throws({ entities: ids, dhw_pump: true, hc2_pump_name: 'MA2' }),
       'dhw_pump must be true or false and pump names must be texts');
     const schema = (config) => C._formSchema(config).schema.flatMap(function keys(x) { return x.schema ? x.schema.flatMap(keys) : [x]; }).map((x) => x.name);
-    const plain = schema({ entities: ids }); const full = schema({ entities: circ, dhw_pump: true });
+    const plain = schema({ entities: ids }); const full = schema({ entities: circ, dhw_pump: true }); const bare = schema({ entities: noHouse });
     check(plain.includes('dhw_pump') && plain.includes('primary_pump_name') && plain.includes('hc_pump_name') && !plain.includes('dhw_pump_name') && !plain.includes('circulation_pump_name')
-      && full.includes('dhw_pump_name') && full.includes('circulation_pump_name'), 'the editor offers a pump name where its pump can be drawn');
+      && full.includes('dhw_pump_name') && full.includes('circulation_pump_name') && !bare.includes('circulation_pump_name'), 'the editor offers a pump name where its pump can be drawn');
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);
