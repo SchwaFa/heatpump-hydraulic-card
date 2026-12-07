@@ -6429,6 +6429,8 @@ class HeatpumpFlowCard extends HTMLElement {
     const U = this._sourceType === 'air' ? this._unitArt() : null;
     const H = 560 + (showHc ? (this._hcCount - 1) * HFC_CIRCUIT_PITCH : 0);
     const equalBuffer = this._config.buffer_values === 'equal';
+    // A combined storage is one tank: with equal buffer values its hot-water zone shows its readings in the same size too (#393).
+    const equalDhw = equalBuffer && P.combined ? ' buffer-value' : '';
     const nf = this._narrowFocus();
     const bufferKeys = ['buffer_top', 'buffer_middle', 'buffer_bottom'].filter((key) => this._has(key));
     const bufferY = equalBuffer && bufferKeys.length
@@ -6547,11 +6549,11 @@ class HeatpumpFlowCard extends HTMLElement {
               ${P.dhwType === 'tank_in_tank' ? '<rect class="inner-tank" id="inner-tank" x="540" y="72" width="80" height="188" rx="18"/>' : ''}
               ${P.dhwType === 'fresh_water' ? `${pipePair('fws-a', `M640 ${HFC_STATION_PORTS.flow} H654`)}${pipePair('fws-b', `M640 ${HFC_STATION_PORTS.return} H654`)}${this._stationArt(652, HFC_STATION_PORTS.flow - 10, 56, HFC_STATION_PORTS.return - HFC_STATION_PORTS.flow + 20)}` : ''}
               ${P.condenser ? '<path class="coil" id="coil-cond" d="M520 336 H546 L528 354 H546 L528 372 H546 L528 390 H546 L528 408 H546 L528 426 H546 L528 444 H546 L528 462 H546 L528 480 H520"/>' : ''}
-              <text class="tank-temp" id="t-dhw-top" x="580" y="112" text-anchor="middle"></text>
+              <text class="tank-temp${equalDhw}" id="t-dhw-top" x="580" y="112" text-anchor="middle"></text>
               <text class="small${P.combined ? ' on-tank' : ''}" id="t-dhw-mode" x="580" y="262" text-anchor="middle" data-fit="164" data-prio="room" data-rank="3"></text>
             </g>
-            ${this._has('dhw_middle') ? `<g class="tap" ${de('dhw_middle')}><text class="tank-sub" id="t-dhw-middle" x="580" y="166" text-anchor="middle" data-prio="room" data-rank="4"${this._rodBeside('dhw_heater_middle')}></text></g>` : ''}
-            <g class="tap" ${de('dhw_bottom')}><text class="tank-sub" id="t-dhw-bottom" x="580" y="222" text-anchor="middle" data-prio="room" data-rank="2"${this._rodBeside('dhw_heater_bottom')}></text></g>
+            ${this._has('dhw_middle') ? `<g class="tap" ${de('dhw_middle')}><text class="tank-sub${equalDhw}" id="t-dhw-middle" x="580" y="166" text-anchor="middle" data-prio="room" data-rank="4"${this._rodBeside('dhw_heater_middle')}></text></g>` : ''}
+            <g class="tap" ${de('dhw_bottom')}><text class="tank-sub${equalDhw}" id="t-dhw-bottom" x="580" y="222" text-anchor="middle" data-prio="room" data-rank="2"${this._rodBeside('dhw_heater_bottom')}></text></g>
             ${this._tankHeaters('dhw', P).map((h) => this._heaterSvg(...h)).join('')}
             ${P.circ ? `<g class="tap" ${de(this._circulationKey())}><text class="small circ" id="t-circ" x="650" y="60" data-prio="room" data-rank="5">↻ ${this._esc(i.circulation)}</text></g>` : ''}` : ''}
 
@@ -10469,7 +10471,8 @@ HeatpumpFlowCard.styles = `
   .tank { stroke: var(--divider-color, rgba(127,127,127,.4)); stroke-width: 2; }
   .tank-temp { font-size: calc(26px * var(--kt, 1)); font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 4px; stroke-linejoin: round; }
   .tank-sub { font-size: 14px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
-  .buffer-values-equal .buffer-value { font-size: calc(18px * var(--kt, 1)); font-weight: 600; stroke: rgba(0,0,0,.4); stroke-width: 3px; }
+  /* With the id, equal sizes also win over the narrow_values rule for the middle and bottom readings below 500 px. */
+  .buffer-values-equal #svg .buffer-value { font-size: calc(18px * var(--kt, 1)); font-weight: 600; stroke: rgba(0,0,0,.4); stroke-width: 3px; }
   .on-tank { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
   .zone-title { font-weight: 600; }
   .zone-line { fill: none; stroke: rgba(255,255,255,.8); stroke-width: 2; stroke-dasharray: 6 5; }
