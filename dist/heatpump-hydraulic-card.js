@@ -2797,7 +2797,7 @@ const HFC_EDITOR = {
     brine_pressure_min: 'Brine pressure warning below', brine_pressure_crit: 'Brine pressure critical below', brine_pressure_max: 'Brine pressure warning above',
     hc_pressure_min: 'Heating pressure warning below', hc_pressure_crit: 'Heating pressure critical below', hc_pressure_max: 'Heating pressure warning above',
     sec_hp: 'Heat pump', sec_boiler: 'Boiler / second heat generator', sec_storage: 'Storage', sec_hc: 'Heating circuit & house', sec_power: 'Power sources', sec_stats: 'Statistics',
-    mode: 'Operating mode (state text)', status: 'Status / sub-state (text)', compressor: 'Compressor running (on/off, or frequency / speed above 0)', defrost: 'Defrost active (on/off)', fan_speed: 'Fan speed (rpm, or on/off)', power: 'Electrical power of the heat pump (W or kW)',
+    mode: 'Operating mode (state text)', status: 'Status / sub-state (text)', compressor: 'Compressor running (on/off, or frequency / speed above 0)', defrost: 'Defrost active (on/off)', fan_speed: 'Fan speed (rpm, or on/off)', fan_speed_2: 'Speed of the second fan (rpm, or on/off; units drawn with two fans)', power: 'Electrical power of the heat pump (W or kW)',
     heat: 'Heat output (kW or W)', system_pressure: 'Pressure of the heating system (bar), drawn at the heat pump return', flow: 'Heat pump flow temperature (°C)', return: 'Heat pump return temperature (°C)', volume: 'Flow rate of the heat pump loop (l/h or l/min, primary pump)', primary_pump_state: 'Primary pump running (on/off; default: from the flow rate)',
     boiler_state: 'Boiler running (on/off, or a power above 0)', boiler_power: 'Boiler output (W or kW)', boiler_flow: 'Boiler flow temperature (°C)',
     source_volume: 'Flow rate of the brine or well loop (l/h or l/min, not for air)', source_in: 'Source inlet temperature (°C: air, brine or well water in)', outdoor: 'Outdoor temperature (°C)',
@@ -2906,7 +2906,7 @@ const HFC_EDITOR = {
     brine_pressure_min: 'Soledruck Warnung unter', brine_pressure_crit: 'Soledruck kritisch unter', brine_pressure_max: 'Soledruck Warnung über',
     hc_pressure_min: 'Heizungsdruck Warnung unter', hc_pressure_crit: 'Heizungsdruck kritisch unter', hc_pressure_max: 'Heizungsdruck Warnung über',
     sec_hp: 'Wärmepumpe', sec_boiler: 'Heizkessel / zweiter Wärmeerzeuger', sec_storage: 'Speicher', sec_hc: 'Heizkreis & Haus', sec_power: 'Stromquellen', sec_stats: 'Kennzahlen',
-    mode: 'Betriebsart (Statustext)', status: 'Status / Unterzustand (Text)', compressor: 'Verdichter läuft (ein/aus, oder Frequenz / Drehzahl über 0)', defrost: 'Abtauen aktiv (ein/aus)', fan_speed: 'Lüfterdrehzahl (U/min, oder ein/aus)', power: 'Elektrische Leistungsaufnahme der Wärmepumpe (W oder kW)',
+    mode: 'Betriebsart (Statustext)', status: 'Status / Unterzustand (Text)', compressor: 'Verdichter läuft (ein/aus, oder Frequenz / Drehzahl über 0)', defrost: 'Abtauen aktiv (ein/aus)', fan_speed: 'Lüfterdrehzahl (U/min, oder ein/aus)', fan_speed_2: 'Drehzahl des zweiten Lüfters (U/min, oder ein/aus; Geräte mit zwei gezeichneten Lüftern)', power: 'Elektrische Leistungsaufnahme der Wärmepumpe (W oder kW)',
     heat: 'Wärmeleistung (kW oder W)', system_pressure: 'Anlagendruck der Heizung (bar), am Rücklauf der Wärmepumpe gezeichnet', flow: 'Vorlauftemperatur der Wärmepumpe (°C)', return: 'Rücklauftemperatur der Wärmepumpe (°C)', volume: 'Volumenstrom Wärmepumpenkreis (l/h oder l/min, Primärpumpe)', primary_pump_state: 'Primärpumpe läuft (ein/aus; Standard: aus dem Volumenstrom)',
     boiler_state: 'Heizkessel läuft (ein/aus, oder Leistung über 0)', boiler_power: 'Kesselleistung (W oder kW)', boiler_flow: 'Kessel-Vorlauftemperatur (°C)',
     source_volume: 'Volumenstrom Sole- oder Brunnenkreis (l/h oder l/min, nicht bei Luft)', source_in: 'Quelle Eintritt (°C: Luft, Sole oder Brunnenwasser rein)', outdoor: 'Außentemperatur (°C)',
@@ -4090,7 +4090,7 @@ const hfcMeanKey = (key) => /^(hc[2-6]_)?room(_humidity)?$/.test(key);
 const hfcCompressorOn = (s) => ['on', 'true', 'open', 'ein', 'running', 'starting'].includes(String(s ?? '').trim().toLowerCase()) || parseFloat(s) > 0;
 
 const HFC_ENTITY_GROUPS = {
-  sec_hp: ['mode', 'status', 'compressor', 'fan_speed', 'defrost', 'power', 'heat', 'flow', 'return', 'volume', 'primary_pump_state', 'system_pressure', 'source_volume', 'source_in', 'source_out', 'brine_pressure', 'outdoor', 'valve', 'heater', 'pv_boost', 'sg_ready'],
+  sec_hp: ['mode', 'status', 'compressor', 'fan_speed', 'fan_speed_2', 'defrost', 'power', 'heat', 'flow', 'return', 'volume', 'primary_pump_state', 'system_pressure', 'source_volume', 'source_in', 'source_out', 'brine_pressure', 'outdoor', 'valve', 'heater', 'pv_boost', 'sg_ready'],
   sec_boiler: ['boiler_state', 'boiler_power', 'boiler_flow'],
   sec_storage: ['dhw_top', 'dhw_middle', 'dhw_bottom', 'dhw_target', 'dhw_mode', 'dhw_enabled', 'dhw_once', 'circulation', 'circulation_start', 'circulation_end', 'circulation_schedule', 'dhw_loss_sensor', 'dhw_heater', 'dhw_heater_top', 'dhw_heater_middle', 'dhw_heater_bottom', 'buffer_top', 'buffer_middle', 'buffer_bottom', 'buffer_mode', 'buffer_heater', 'buffer_heater_top', 'buffer_heater_middle', 'buffer_heater_bottom', 'bypass_valve', 'solar_collector', 'solar_pump'],
   sec_hc: ['hc_flow', 'hc_return', 'hc_setpoint', 'hc_mode', 'hc_pump', 'hc_volume', 'hc_curve_offset', 'hc_mixer', 'hc_mixer_opening', 'hc_mixer_closing', 'hc_pressure', 'room', 'room_target', 'room_humidity', 'dew_point', 'program'],
@@ -4157,7 +4157,7 @@ const HFC_KEY_KINDS = Object.fromEntries(Object.entries({
   percent: ['pv_share_today', 'hc_mixer', 'room_humidity'],
   counter: ['starts_total', 'starts_today', 'aux_starts', 'cutout_high_pressure', 'cutout_low_pressure', 'cutout_temperature'],
   ratio: ['cop_heating_today', 'cop_dhw_today'],
-  speed: ['compressor', 'fan_speed', 'compressor_speed'],
+  speed: ['compressor', 'fan_speed', 'fan_speed_2', 'compressor_speed'],
   onoff: ['defrost', 'circulation', 'dhw_once', 'hc_pump', 'primary_pump_state', 'hc_mixer_opening', 'hc_mixer_closing', 'solar_pump', 'bypass_valve'],
   onoff_power: ['heater', 'boiler_state', ...HFC_TANK_HEATERS, 'pv_boost'],
   valve: ['valve'],
@@ -7438,7 +7438,7 @@ class HeatpumpFlowCard extends HTMLElement {
       case 'hc_curve_offset': return known ? `${this._n(key) > 0 ? '+' : ''}${f(this._n(key), Number.isInteger(this._n(key)) ? 0 : 1, ['', '°c', 'k'].includes(this._unit(key)) ? 'K' : this._st(key).attributes.unit_of_measurement)}` : '–';
       case 'circulation_start': case 'circulation_end': return this._timeText(this._s(key)) || '–';
       case 'circulation_schedule': return known ? this._circulationProgram() || (this._on(key) ? i.run_on : i.run_off) : '–';
-      case 'compressor': case 'fan_speed': return known && Number.isFinite(this._n(key)) ? this._fmtState(key) : onOff(hfcCompressorOn(this._s(key)));
+      case 'compressor': case 'fan_speed': case 'fan_speed_2': return known && Number.isFinite(this._n(key)) ? this._fmtState(key) : onOff(hfcCompressorOn(this._s(key)));
       case 'pv_boost': return watts ? power(this._w(key)) : onOff(this._pvBoost());
       case 'hc_pump': case 'primary_pump_state': case 'solar_pump': case 'circulation': return onOff(this._pumpOn(key));
       default:
@@ -9791,6 +9791,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const fanOn = fanKnown ? (Number.isFinite(fanRpm) ? fanRpm > 0 : this._on('fan_speed')) : running;
     const fanDur = !fanOn ? 0 : Number.isFinite(fanRpm) ? Math.min(Math.max(2.4 - fanRpm / 500, 0.5), 2.4)
       : (modOk ? 2.4 - mod * 1.9 : Math.min(Math.max(2.4 - (power || 0) / 1500, 0.5), 2.4));
+    // The second fan of a unit drawn with two (#260) follows its own speed where one is mapped and known, else the first fan; a
+    // stopped fan beside a running one is then visible at once.
+    const fan2Known = this._has('fan_speed_2') && !['unavailable', 'unknown'].includes(String(this._s('fan_speed_2')).toLowerCase());
+    const fan2Rpm = fan2Known ? this._n('fan_speed_2') : NaN;
+    const fan2On = fan2Known ? (Number.isFinite(fan2Rpm) ? fan2Rpm > 0 : this._on('fan_speed_2')) : fanOn;
+    const fan2Dur = !fan2Known ? fanDur : !fan2On ? 0 : Number.isFinite(fan2Rpm) ? Math.min(Math.max(2.4 - fan2Rpm / 500, 0.5), 2.4) : fanDur || 1.2;
     const pumpDur = modOk ? 1.8 - mod * 1.2 : 1.2;
     // Flow dashes, fans and pumps change their speed with every new sensor value: they get it as a playback rate (_speeds).
     // Each heating circuit follows its own flow rate (#415): hc_volume / hcN_volume. Without one, a circuit behind a parallel
@@ -9815,7 +9821,7 @@ class HeatpumpFlowCard extends HTMLElement {
     hcs.slice(1).forEach(({ n }) => { paths[`f-hc-up${n}`] = paths[`f-hc-down${n}`] = groupDur(hcs.slice(n - 1)) / speed; });
     if (hcs.length > 1) paths['f-hc-trunk-vl'] = paths['f-hc-trunk-rl'] = groupDur(hcs) / speed;
     this._speedDurs = {
-      flow: dur / speed, fan: fanDur / speed, pump: pumpDur / speed, paths,
+      flow: dur / speed, fan: fanDur / speed, fan2: fan2Dur / speed, pump: pumpDur / speed, paths,
       primary: (Number.isFinite(vol) && vol > 0 ? Math.min(Math.max(800 / vol, 0.6), 30) : pumpDur) / speed,
     };
     this.style.setProperty('--hfc-electrical', scaled(1.1));
@@ -9981,7 +9987,7 @@ class HeatpumpFlowCard extends HTMLElement {
     this._txt('t-vol', this._has('volume') && (flowLoop || F.passiveFlow) && Number.isFinite(vol) ? this._flowText(vol) : '');
 
     // heat pump
-    this._cls('fan', fanOn); this._cls('fan2', fanOn);
+    this._cls('fan', fanOn); this._cls('fan2', fan2On);
     this._cls('snow', defrost && ['air', 'exhaust'].includes(this._sourceType)); this._cls('snow2', defrost && this._sourceType === 'air'); this._cls('vapour', defrost && this._sourceType === 'air'); this._cls('hp-box', running);
     const hpBox = this._$('hp-box');
     if (hpBox) {
@@ -10221,7 +10227,7 @@ class HeatpumpFlowCard extends HTMLElement {
     };
     const all = (sel) => this.shadowRoot.querySelectorAll(sel);
     all('.flow').forEach((el) => set(el, d.paths?.[el.id] ?? d.flow));
-    all('.fan').forEach((el) => set(el, d.fan));
+    all('.fan').forEach((el) => set(el, el.id === 'fan2' ? d.fan2 : d.fan));
     all('.impeller').forEach((el) => set(el, el.id === 'impeller-primary' ? d.primary : d.pump));
   }
 }

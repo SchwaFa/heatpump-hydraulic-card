@@ -4941,6 +4941,31 @@
     check(temps.every((k) => /°C/.test(L[k])), `${lang}: temperature fields say °C (${temps.filter((k) => !/°C/.test(L[k])).join(', ') || 'all'})`);
   }
 
+  // 14c. #260: a unit drawn with two fans can map the second fan's speed (fan_speed_2). Each fan then spins at its own speed, so a
+  // stopped fan beside a running one shows at once; without the key, or while it is unknown, the second fan follows the first.
+  {
+    const aro = setups.find((s) => s.name === 'Vaillant aroTHERM plus' && /myPyllant/.test(s.sub));
+    const fans = async (f1, f2, map2 = true) => {
+      const extra = { 'sensor.t_fan1': [f1, 'rpm'], ...(f2 === undefined ? {} : { 'sensor.t_fan2': [f2, 'rpm'] }) };
+      const entities = { ...(aro.config.entities || {}), fan_speed: 'sensor.t_fan1', ...(map2 ? { fan_speed_2: 'sensor.t_fan2' } : {}) };
+      const c = mount({ ...aro.config, unit_size: 'large', entities }, hassOf({ ...toStates(aro.states('heat')), ...toStates(extra) }, aro.registry || {})); await wait(60);
+      const el = (id) => c.shadowRoot.getElementById(id);
+      // Seconds per turn, as _speeds() hands them to the spin animations as playback rates.
+      const d = c._speedDurs || {};
+      const out = { fan: el('fan')?.classList.contains('on'), fan2: el('fan2')?.classList.contains('on'), d1: d.fan, d2: d.fan2 };
+      c.remove(); return out;
+    };
+    let o = await fans('600', '0');
+    check(o.fan && !o.fan2, `second fan stopped while the first runs (${JSON.stringify(o)})`);
+    o = await fans('300', '900');
+    check(o.fan && o.fan2 && o.d2 > 0 && o.d2 < o.d1, `each fan at its own speed: the faster one turns in less time (${o.d1} s / ${o.d2} s)`);
+    o = await fans('600', 'unavailable');
+    check(o.fan && o.fan2 && o.d1 > 0 && o.d1 === o.d2, `an unavailable second fan follows the first (${JSON.stringify(o)})`);
+    o = await fans('600', undefined, false);
+    check(o.fan && o.fan2 && o.d1 > 0 && o.d1 === o.d2, `without fan_speed_2 both fans follow fan_speed as before (${JSON.stringify(o)})`);
+    check(hfcKindOf('fan_speed_2') === 'speed' && HFC_ENTITY_GROUPS.sec_hp.includes('fan_speed_2'), 'fan_speed_2 is a speed key of the heat pump group');
+  }
+
   // 15. keyboard: tab stops, roles, labels, arrow keys, activation keys, focus frame
   {
     const s = setups[0];
