@@ -1656,6 +1656,228 @@
     check(!detects('airahome', { 'sensor.x_active_state': 'heating' }, { 'sensor.x_active_state': { platform: 'other', translation_key: 'active_state' } }), 'Aira: an active state of another platform is not Aira');
   }
   {
+    // #525: LG Therma V R290 (HM071HF) with ha-lg-thermav-modbus while heating. Fixed English entity names without translation keys:
+    // the ids are the device slug plus the name, as in the integration's README and wobeco's report (defrost, water_pump, water_pressure).
+    const lgStates = (p) => {
+      const states = {}; const registry = {};
+      const add = (id, state, unit) => {
+        const full = id.replace('%', p);
+        states[full] = { entity_id: full, state, attributes: unit ? { unit_of_measurement: unit } : {} };
+        registry[full] = { platform: 'lg_thermav_r290' };
+      };
+      add('binary_sensor.%_compressor', 'on'); add('sensor.%_compressor_speed', '1800', 'rpm'); add('binary_sensor.%_defrost', 'off');
+      add('binary_sensor.%_dhw_heating', 'off'); add('sensor.%_thermal_power_total', '2756', 'W');
+      add('sensor.%_outlet_temperature', '41.0', '°C'); add('sensor.%_inlet_temperature', '38.0', '°C'); add('sensor.%_flow_rate', '11.0', 'l/min');
+      add('binary_sensor.%_water_pump', 'on'); add('sensor.%_outdoor_temperature', '4.4', '°C'); add('sensor.%_water_pressure', '1.3', 'bar');
+      add('binary_sensor.%_backup_heater_step_1', 'off'); add('binary_sensor.%_dhw_boost_heater', 'off');
+      add('sensor.%_dhw_temperature', '47.5', '°C'); add('number.%_dhw_target_temperature', '50', '°C'); add('switch.%_dhw', 'on');
+      add('sensor.%_solar_collector_temperature', '-40.0', '°C'); add('binary_sensor.%_solar_pump', 'off');
+      add('number.%_target_temperature_circuit_1_radiators', '42', '°C'); add('number.%_setpoint_shift_circuit_1', '0', '°C');
+      add('sensor.%_room_air_temperature_circuit_1', '20.5', '°C');
+      add('sensor.%_flow_temperature_circuit_2', '30.5', '°C'); add('number.%_target_temperature_circuit_2_underfloor', '31', '°C');
+      add('number.%_setpoint_shift_circuit_2', '0', '°C'); add('sensor.%_room_air_temperature_circuit_2', '21.0', '°C');
+      add('sensor.%_suction_temperature', '1.2', '°C'); add('sensor.%_hot_gas_temperature', '58.0', '°C'); add('sensor.%_liquid_gas_temperature', '36.0', '°C');
+      add('sensor.%_high_pressure_condenser', '14.1', 'bar'); add('sensor.%_low_pressure_evaporator', '4.6', 'bar');
+      add('sensor.%_temperature_before_evaporator', '3.1', '°C');
+      add('sensor.%_energy_state', 'Normal Operation'); add('sensor.%_error_code', '0'); add('binary_sensor.%_fault', 'off');
+      add('select.%_operation_mode', 'Heating'); add('switch.%_silent_mode', 'off');
+      return { states, registry };
+    };
+    const p = 'lg_thermav_r290';
+    const { states, registry } = lgStates(p);
+    const set = (id, state) => { states[id] = { ...states[id], state }; };
+    const hass = () => hassOf({ ...states }, registry);
+    const stub = C.getStubConfig(hass());
+    check(stub.preset === 'lg_thermav', `LG Therma V is detected (${JSON.stringify(stub)})`);
+    const r = C._resolve({ preset: 'lg_thermav' }, hass()); const e = r.entities;
+    check(r.ready && r.prefix === p && e.compressor === `binary_sensor.${p}_compressor` && e.valve === `binary_sensor.${p}_dhw_heating`
+      && e.flow === `sensor.${p}_outlet_temperature` && e.return === `sensor.${p}_inlet_temperature` && e.volume === `sensor.${p}_flow_rate`
+      && e.heat === `sensor.${p}_thermal_power_total` && e.primary_pump_state === `binary_sensor.${p}_water_pump` && e.system_pressure === `sensor.${p}_water_pressure`
+      && !e.mode && !e.power,
+    `LG core: compressor, DHW bit as valve, outlet and inlet, flow rate, calculated heat, water pump, pressure; no mode, no power (${r.prefix} / ${e.valve})`);
+    check(e.hc_setpoint === `number.${p}_target_temperature_circuit_1_radiators` && e.room === `sensor.${p}_room_air_temperature_circuit_1`
+      && e.dhw_target === `number.${p}_dhw_target_temperature` && e.dhw_enabled === `switch.${p}_dhw` && e.sg_ready === `sensor.${p}_energy_state`
+      && r.presetErrors.join() === `sensor.${p}_error_code,binary_sensor.${p}_fault`
+      && r.presetControls.join() === `select.${p}_operation_mode,switch.${p}_dhw,switch.${p}_silent_mode`,
+    `LG: circuit 1 target and room, tank target and switch, energy state, errors and controls (${r.presetErrors.join(', ')})`);
+    const findings = C._checks({ preset: 'lg_thermav' }, hass(), r).map((f) => `${f.key}:${f.code}`);
+    check(!findings.length, `LG: the mapping passes the plausibility checks (${findings.join(', ')})`);
+    const card = mount({ preset: 'lg_thermav' }, hass()); await wait(20);
+    check(card._flowModel().running && card._flowModel().hp === 'heating' && card._sgReadyState() === 'normal'
+      && !card.shadowRoot.getElementById('chip-err')?.classList.contains('on'),
+    `LG: heating while the compressor runs and the DHW bit is off, error code 0 is no error (${card._flowModel().hp} / ${card._sgReadyState()})`);
+    for (const [changes, want] of [[{ dhw_heating: 'on' }, 'dhw'], [{ dhw_heating: 'off', defrost: 'on' }, 'defrost'], [{ defrost: 'off', compressor: 'off' }, 'idle']]) {
+      Object.entries(changes).forEach(([k, v]) => set(`binary_sensor.${p}_${k}`, v));
+      card.hass = hass(); await wait(5);
+      check(card._flowModel().hp === want, `LG: ${JSON.stringify(changes)} is ${want} (${card._flowModel().hp})`);
+    }
+    // The water pump is the primary pump: it is drawn, and its run-on after the compressor stops moves the water while the
+    // heat pump stays idle; with the pump off the water stands.
+    const fmOn = card._flowModel();
+    check(card._primaryPump() && !!card.shadowRoot.getElementById('impeller-primary') && fmOn.hp === 'idle' && fmOn.circ && fmOn.flowHeat && fmOn.primaryPump === true,
+      `LG: the water pump is the primary pump and its run-on circulates the water (primary ${card._primaryPump()}, circ ${fmOn.circ})`);
+    set(`binary_sensor.${p}_water_pump`, 'off'); card.hass = hass(); await wait(5);
+    check(!card._flowModel().circ && !card._flowModel().flowLoop, 'LG: with the water pump off the water stands');
+    set(`binary_sensor.${p}_water_pump`, 'on');
+    set(`sensor.${p}_energy_state`, 'Forced Off'); set(`sensor.${p}_error_code`, '5');
+    card.hass = hass(); await wait(5);
+    check(card._sgReadyState() === 'blocked' && card.shadowRoot.getElementById('chip-err').classList.contains('on'),
+      `LG: Forced Off is SG Ready blocked, an error code other than 0 shows the chip (${card._sgReadyState()})`);
+    set(`sensor.${p}_energy_state`, 'Not Used');
+    card.hass = hass(); await wait(5);
+    check(card._sgReadyState() === '', `LG: Not Used shows no SG Ready state (${card._sgReadyState()})`);
+    card.remove();
+    const two = C._resolve({ preset: 'lg_thermav', hc_count: 2 }, hass()).entities;
+    check(two.hc2_flow === `sensor.${p}_flow_temperature_circuit_2` && two.hc2_setpoint === `number.${p}_target_temperature_circuit_2_underfloor`
+      && two.hc2_room === `sensor.${p}_room_air_temperature_circuit_2` && !two.hc_flow,
+    `LG: circuit 2 has its own flow, target and room; circuit 1 has no flow of its own (${two.hc2_flow} / ${two.hc2_room})`);
+    // A renamed device gives another slug; the preset follows it.
+    const renamed = lgStates('hzg_wp');
+    const rr = C._resolve({ preset: 'lg_thermav' }, hassOf(renamed.states, renamed.registry));
+    check(rr.ready && rr.prefix === 'hzg_wp' && rr.entities.flow === 'sensor.hzg_wp_outlet_temperature', `LG: a renamed device is found by its slug (${rr.prefix})`);
+    check(!detects('lg_thermav', { 'sensor.x_water_pressure': '1.3', 'binary_sensor.x_compressor': 'on' },
+      { 'sensor.x_water_pressure': { platform: 'other' }, 'binary_sensor.x_compressor': { platform: 'other' } }), 'LG: a water pressure sensor of another platform is not LG');
+  }
+  {
+    // #547: aroTHERM plus VWL 55/6 with arotherm-genia-ebusd, rmalbrecht's entity ids (German names) while heating. Entities by
+    // translation key (platform arotherm_genia_ebusd); ids that are not in the report follow the same naming.
+    const states = {}; const registry = {};
+    const add = (id, tk, state, unit, attrs) => {
+      states[id] = { entity_id: id, state, attributes: { ...(unit ? { unit_of_measurement: unit } : {}), ...(attrs || {}) } };
+      registry[id] = { platform: 'arotherm_genia_ebusd', translation_key: tk };
+    };
+    const set = (id, state) => { states[id] = { ...states[id], state }; };
+    const ou = 'garten_arotherm_plus_vwl_55_6_a_230v_outdoor_unit'; const ctl = 'hwr_sensocomfort_climate_controller'; const st = 'hwr_vwz_meh_97_6_hydraulic_interface';
+    add(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'hmu_status_code', 'heat_compressor_active');
+    add(`sensor.${ctl}_system_betriebszustand`, 'system_operating_state', 'heating');
+    add(`sensor.${ou}_verdichter_modulation`, 'compressor_modulation', '38', '%');
+    add(`sensor.${ou}_verdichterfrequenz_rps`, 'compressor_speed_rps', '41', 'rps');
+    add(`binary_sensor.${ou}_abtauung_aktiv`, 'defrost_active', 'off');
+    add(`sensor.${ou}_elektrische_leistungsaufnahme`, 'electric_power_consumption', '820', 'W');
+    add(`sensor.${st}_momentane_elektrische_leistung_hydraulikstation`, 'vwzio_electric_power', '41', 'W');
+    add(`sensor.${ou}_momentane_thermische_leistung_berechnet`, 'calculated_thermal_power', '3.4', 'kW');
+    add(`sensor.${ou}_vorlauftemperatur_primarkreis_prazise`, 'flow_temp_precision', '33.1', '°C');
+    add(`sensor.${ou}_rucklauftemperatur_primarkreis_prazise`, 'return_temp_precision', '28.6', '°C');
+    add(`sensor.${ou}_heizkreis_volumenstrom`, 'primary_flow_rate', '650', 'L/h');
+    add(`binary_sensor.${ou}_primarkreispumpe`, 'primary_circulation_pump', 'on');
+    add(`sensor.${ou}_lufteintrittstemperatur_ausseneinheit`, 'air_inlet_temp', '3.5', '°C');
+    add(`sensor.${ctl}_angezeigte_aussentemperatur`, 'displayed_outside_temp', '3.0', '°C');
+    add(`sensor.${ou}_drehzahl_lufter_1`, 'fan1_speed', '420', 'rpm');
+    // The backup heater's power is off by default in the integration; the station's power reads the heater standby (#547).
+    add(`sensor.${st}_leistung_zusatzheizung`, 'backup_heater_power', '0', 'W');
+    add(`sensor.${ctl}_warmwasserspeicher_temperatur_fuhler_sp1`, 'hwc_storage_temp', '48.5', '°C');
+    add(`number.${ctl}_warmwasser_solltemperatur`, 'hwc_temp_desired', '50', '°C');
+    add(`water_heater.${ctl}_warmwasser`, 'dhw_water_heater', 'auto', null, { temperature: 50, current_temperature: 48.5 });
+    add(`select.${ctl}_warmwasserbetriebsart`, 'hwc_op_mode', 'auto');
+    add(`calendar.${ctl}_zirkulation`, 'circulation_schedule_calendar', 'off');
+    add(`sensor.${ctl}_vorlauftemperatur_heizkreis_1`, 'hc1_flow_temp', '32.8', '°C');
+    add(`sensor.${ctl}_effektive_vorlauf_solltemperatur_heizkreis_1`, 'hc1_actual_flow_temp_desired', '33', '°C');
+    add(`sensor.${ctl}_pumpenstatus_heizkreis_1`, 'hc1_pump_status', '1');
+    add(`sensor.${ctl}_raumtemperatur_zone_1`, 'z1_room_temp', '21.2', '°C');
+    add(`sensor.${ctl}_effektive_raum_solltemperatur_zone_1`, 'z1_actual_room_temp_desired', '21', '°C');
+    add(`sensor.${ctl}_raumluftfeuchtigkeit_zone_1`, 'z1_room_humidity', '48', '%');
+    add(`sensor.${ctl}_anlagen_wasserdruck`, 'water_pressure', '1.6', 'bar');
+    add(`sensor.${st}_sg_ready_evu_status`, 'sg_ready_status', 'normal');
+    add(`sensor.${ou}_betriebsstunden_verdichter`, 'stats_compressor_hours', '3120', 'h');
+    add(`sensor.${ou}_gesamte_verdichterstarts`, 'stats_compressor_starts', '4410');
+    add(`sensor.${st}_betriebsstunden_zusatzheizung_warmwasser`, 'stats_vwzio_heater_hwc_hours', '12', 'h');
+    add(`sensor.${st}_starts_zusatzheizung_warmwasser`, 'stats_vwzio_heater_hwc_starts', '31');
+    add(`sensor.${ou}_gesamter_stromverbrauch_system`, 'calculated_system_total_energy', '5120400', 'Wh');
+    add(`sensor.${ou}_stromverbrauch_heizen_gesamt`, 'calculated_heating_total_energy', '4010200', 'Wh');
+    add(`sensor.${ou}_stromverbrauch_warmwasser_gesamt`, 'calculated_dhw_total_energy', '1110200', 'Wh');
+    add(`sensor.${ou}_thermische_energie_heizen`, 'energy_thermal_hc', '17205000', 'Wh');
+    add(`sensor.${ou}_thermische_energie_warmwasser`, 'energy_thermal_hwc', '3330600', 'Wh');
+    add(`sensor.${ou}_historischer_heiz_cop`, 'calculated_hc_cop', '4.29');
+    add(`sensor.${ou}_historischer_warmwasser_cop`, 'calculated_hwc_cop', '3.0');
+    add(`sensor.${ou}_kaltemittel_verdampfungstemperatur`, 'evaporation_temp', '-3.2', '°C');
+    add(`sensor.${ou}_kaltemittel_kondensationstemperatur`, 'condensation_temp', '34.5', '°C');
+    add(`sensor.${ou}_sauggastemperatur_verdichtereinlass`, 'compressor_inlet_temp', '1.4', '°C');
+    add(`sensor.${ou}_heissgastemperatur_verdichterauslass`, 'compressor_outlet_temp', '62.0', '°C');
+    add(`sensor.${ou}_r290_kaltemittel_hochdruck`, 'refrigerant_high_pressure', '11.8', 'bar');
+    add(`sensor.${ou}_eev_position`, 'eev_position_abs', '212');
+    add(`sensor.${ou}_temperatur_nach_expansionsventil_eev`, 'eev_outlet_temp', '-3.0', '°C');
+    add(`sensor.${ou}_sauggas_uberhitzung`, 'superheat', '4.6', 'K');
+    add(`sensor.${ou}_kaltemittel_unterkuhlung`, 'subcooling', '3.1', 'K');
+    add(`sensor.${ou}_aktive_fehlerdiagnose`, 'hmu_current_error', 'OK');
+    add(`sensor.${st}_aktive_fehlerdiagnose_hydraulikstation`, 'vwzio_current_error', 'OK');
+    add(`sensor.${ctl}_aktiver_fehler`, 'controller_current_error', 'OK');
+    add('sensor.vr_70_mixer_expansion_module_vr_70_aktiver_fehler', 'vr70_current_error', 'OK');
+    add(`binary_sensor.${ctl}_aktiver_fehler`, 'active_fault', 'off');
+    const hass = () => hassOf({ ...states }, registry);
+    check(C.getStubConfig(hass()).preset === 'arotherm_ebusd', `aroTHERM (arotherm-genia-ebusd) is detected (${JSON.stringify(C.getStubConfig(hass()))})`);
+    const r = C._resolve({ preset: 'arotherm_ebusd' }, hass()); const e = r.entities;
+    check(r.ready && e.mode === `sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor` && e.compressor === `sensor.${ou}_verdichter_modulation`
+      && e.flow === `sensor.${ou}_vorlauftemperatur_primarkreis_prazise` && e.return === `sensor.${ou}_rucklauftemperatur_primarkreis_prazise`
+      && e.volume === `sensor.${ou}_heizkreis_volumenstrom` && e.heat === `sensor.${ou}_momentane_thermische_leistung_berechnet`
+      && e.primary_pump_state === `binary_sensor.${ou}_primarkreispumpe` && e.source_in === `sensor.${ou}_lufteintrittstemperatur_ausseneinheit`,
+    `aroTHERM core: status code, modulation, precise flow and return, flow rate, calculated heat, primary pump, air inlet (${e.mode} / ${e.flow})`);
+    check(JSON.stringify(r.sums.power) === JSON.stringify([`sensor.${ou}_elektrische_leistungsaufnahme`, `sensor.${st}_momentane_elektrische_leistung_hydraulikstation`])
+      && e.heater === `sensor.${st}_leistung_zusatzheizung`,
+    `aroTHERM: power is outdoor unit plus hydraulic station, the heater is its own power sensor (${JSON.stringify(r.sums.power)} / ${e.heater})`);
+    check(e.dhw_top === `sensor.${ctl}_warmwasserspeicher_temperatur_fuhler_sp1` && e.dhw_target === `number.${ctl}_warmwasser_solltemperatur`
+      && e.dhw_mode === `select.${ctl}_warmwasserbetriebsart` && e.circulation === `calendar.${ctl}_zirkulation`
+      && e.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1` && e.hc_setpoint === `sensor.${ctl}_effektive_vorlauf_solltemperatur_heizkreis_1`
+      && e.hc_pump === `sensor.${ctl}_pumpenstatus_heizkreis_1` && e.room === `sensor.${ctl}_raumtemperatur_zone_1`
+      && e.room_target === `sensor.${ctl}_effektive_raum_solltemperatur_zone_1` && e.system_pressure === `sensor.${ctl}_anlagen_wasserdruck`,
+    `aroTHERM: tank, target, mode and circulation calendar; circuit 1 and zone 1 from the controller (${e.dhw_target} / ${e.hc_flow})`);
+    // rmalbrecht had mapped the temperature after the expansion valve as eev; the valve position is the integration's eev_position_abs.
+    check(e.eev === `sensor.${ou}_eev_position` && e.superheat === `sensor.${ou}_sauggas_uberhitzung` && e.energy_total === `sensor.${ou}_gesamter_stromverbrauch_system`
+      && !e.heat_total && !r.sums.heat_total,
+    `aroTHERM: valve position as eev, electricity total; no heat total, since the integration counts heat per use only (${e.eev} / ${e.heat_total})`);
+    check(r.presetErrors.length === 5 && r.presetErrors[0] === `sensor.${ou}_aktive_fehlerdiagnose` && r.presetErrors.includes(`binary_sensor.${ctl}_aktiver_fehler`),
+      `aroTHERM: the current errors of all units and the fault sensor are the error entities (${r.presetErrors.join(', ')})`);
+    const findings = C._checks({ preset: 'arotherm_ebusd' }, hass(), r).map((f) => `${f.key}:${f.code}`);
+    check(!findings.length, `aroTHERM: the mapping passes the plausibility checks (${findings.join(', ')})`);
+    const card = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
+    const F = card._flowModel();
+    check(F.running && F.hp === 'heating' && card._w('power') === 861 && card._level('heater') === 0 && !card.shadowRoot.getElementById('chip-err')?.classList.contains('on'),
+      `aroTHERM: heating, 861 W of both units, the station's standby is no heater, OK is no error (${F.hp} / ${card._w('power')} W / heater ${card._level('heater')})`);
+    check(card._tileMap.cop_heating?.total === `sensor.${ou}_historischer_heiz_cop` && card._tileMap.energy?.total === `sensor.${ou}_gesamter_stromverbrauch_system`
+      && card._tileMap.heat_dhw?.total === `sensor.${ou}_thermische_energie_warmwasser`
+      && card._tileMap.heat_heating?.total === `sensor.${ou}_thermische_energie_heizen` && !card._tileMap.heat,
+    `aroTHERM: tiles from the lifetime counters and COPs; heat per use, no combined heat tile from one counter (${JSON.stringify(card._tileMap.cop_heating)} / ${JSON.stringify(card._tileMap.heat)})`);
+    // The details have no total COP from the heating counter alone (it would leave out the hot water).
+    check(!card._drawerRows().flatMap(([, rows]) => rows).some((x) => x && ['heat_total', 'cop_total'].includes(x[0])),
+      'aroTHERM: no heat total and no total COP in the details');
+    for (const [raw, want] of [['hwc_compressor_active', 'dhw'], ['deicing_active', 'defrost'], ['heat_compressor_blocked', 'blocked'], ['cool_compressor_active', 'cooling']]) {
+      set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, raw);
+      card.hass = hass(); await wait(5);
+      check(card._flowModel().hp === want, `aroTHERM: status code ${raw} is ${want} (${card._flowModel().hp})`);
+    }
+    // Without the outdoor unit's status code the controller's operating state stands in, also when the code drops out on a
+    // running card; once the code is back, it is the mode again (the preset resolves again, at most once a minute).
+    set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'unavailable');
+    set(`sensor.${ctl}_system_betriebszustand`, 'dhw');
+    card._checkedAt = 0; card.hass = hass(); await wait(20);
+    check(card._e.mode === `sensor.${ctl}_system_betriebszustand` && card._flowModel().hp === 'dhw',
+      `aroTHERM: the controller's operating state is the fallback mode on a running card (${card._e.mode} / ${card._flowModel().hp})`);
+    const fb = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
+    check(fb._e.mode === `sensor.${ctl}_system_betriebszustand` && fb._flowModel().hp === 'dhw',
+      `aroTHERM: a card mounted without the status code takes the controller's state (${fb._e.mode} / ${fb._flowModel().hp})`);
+    set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'heat_compressor_blocked');
+    set(`sensor.${ctl}_system_betriebszustand`, 'heating');
+    fb._checkedAt = 0; fb.hass = hass(); await wait(20);
+    check(fb._e.mode === `sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor` && fb._flowModel().hp === 'blocked',
+      `aroTHERM: once the status code is back it is the mode again (${fb._e.mode} / ${fb._flowModel().hp})`);
+    fb.remove();
+    card._checkedAt = 0; card.hass = hass(); await wait(20);
+    set(`sensor.${st}_leistung_zusatzheizung`, '3200');
+    set(`sensor.${st}_sg_ready_evu_status`, 'evu_lock_pv_boost');
+    set(`sensor.${ou}_aktive_fehlerdiagnose`, 'F.022');
+    card.hass = hass(); await wait(5);
+    check(card._level('heater') === 1 && card._sgReadyState() === 'blocked' && card.shadowRoot.getElementById('chip-err').classList.contains('on'),
+      `aroTHERM: 3.2 kW backup heater is on, the EVU lock wins over PV boost, an error code shows the chip (heater ${card._level('heater')} / ${card._sgReadyState()})`);
+    set(`sensor.${st}_sg_ready_evu_status`, 'pv_boost');
+    card.hass = hass(); await wait(5);
+    check(card._sgReadyState() === 'boost', `aroTHERM: pv_boost is SG Ready boost (${card._sgReadyState()})`);
+    card.remove();
+    // Only one heating circuit: a second one gets no copy of circuit 1.
+    const two = C._resolve({ preset: 'arotherm_ebusd', hc_count: 2 }, hass()).entities;
+    check(!two.hc2_flow && !two.hc2_pump && two.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1`, `aroTHERM: circuit 2 stays empty (${two.hc2_flow})`);
+    check(!detects('arotherm_ebusd', { 'sensor.x_flow': '30' }, { 'sensor.x_flow': { platform: 'other', translation_key: 'flow_temp_precision' } }),
+      'aroTHERM: a flow sensor of another platform is not arotherm-genia-ebusd');
+  }
+  {
     // #403: Samsung EHS with EHS Sentinel, the ids and values of ColinSainsbury's installation while heating (default instance name).
     const p = 'samsung_ehssentinel';
     const states = toStates(Object.fromEntries(Object.entries({
@@ -4673,7 +4895,8 @@
     check(o.samsung === 1 && o.ring === 0 && o.fans === 1 && o.ok, `Samsung preset draws the EHS Mono unit (${JSON.stringify(o)})`);
     // Automatic drawing per preset, as listed under "Outdoor-unit style coverage" in docs/CONFIGURATION.md (#151). A new preset needs an entry here.
     const unitOf = { lambda: 'lambda', vicare: 'viessmann', open3e: 'viessmann', vaillant: 'vaillant', ebusd: 'vaillant', emsesp: 'bosch', bosch_buderus_heating: 'bosch',
-      heishamon: 'panasonic', samsung: 'samsung', wolf: 'wolf', kronoterm: 'kronoterm', luxtronik: 'alpha_innotec', stiebel_isg: 'stiebel', espaltherma: 'generic', ehs_sentinel: 'samsung', airahome: 'generic', nibe: 'generic', thz: 'generic' };
+      heishamon: 'panasonic', samsung: 'samsung', wolf: 'wolf', kronoterm: 'kronoterm', luxtronik: 'alpha_innotec', stiebel_isg: 'stiebel', espaltherma: 'generic', ehs_sentinel: 'samsung', airahome: 'generic', nibe: 'generic', thz: 'generic',
+      lg_thermav: 'generic', arotherm_ebusd: 'vaillant' };
     const unitWrong = Object.keys(HFC_PRESETS).filter((p) => (HFC_PRESETS[p].unit_style || 'generic') !== unitOf[p]);
     check(!unitWrong.length, `every preset selects the outdoor-unit drawing the docs list (${unitWrong.join(', ') || 'all match'})`);
     check(Object.values(unitOf).every((s) => HFC_UNIT_STYLES.includes(s)), 'the expected drawings are valid unit_style values');
@@ -6258,7 +6481,7 @@
     card = await mountSetup('Kronoterm ADAPT');
     check(!!q(card, 'circle.pump[cx="720"]'), 'Kronoterm: the loop pump stays in the circuit next to the primary pump');
     card.remove();
-    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,ehs_sentinel,espaltherma,heishamon,kronoterm,nibe,samsung', 'presets with a primary pump: Aira, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, NIBE, Samsung');
+    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,ehs_sentinel,espaltherma,heishamon,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, LG Therma V, NIBE, Samsung');
   }
 
   // 18p. hot-water standby loss (#32): cool-down in K/h only in verified standby windows, charging and draw-off excluded

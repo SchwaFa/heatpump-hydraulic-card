@@ -63,7 +63,7 @@ HeishaMon has no "current activity" value: the card shows heating while the comp
 
 ## Deliberately not mapped
 
-- `dhw_heater`: `…_main_dhw_heater_state` (TOP58) and `…_room_heater_state` (TOP59) show if the heater is *permitted*, not if it runs.
+- `dhw_heater`: `…_main_dhw_heater_state` (TOP58) and `…_room_heater_state` (TOP59) show if the heater is *permitted*, not if it runs. `…_main_external_heater_state` (TOP61) shows when the external heater output runs; where the rod in the hot-water tank is wired to that output, set it yourself as `dhw_heater` (reported in https://github.com/heishamon/HeishaMon/discussions/1025). The preset cannot, because on other installations that output drives a backup heater in the heating circuit.
 - `hc_pump`: `…_main_z1_pump_state` (TOP124) is the zone pump of the zone kit; on a single-zone system without that kit it stays `off` while the heat pump's pump runs.
 - `cond_temp`: no condensation temperature sensor, so the card computes no subcooling.
 - `mode`, `status`, `room_target`, cut-outs, daily statistics: no matching value.
