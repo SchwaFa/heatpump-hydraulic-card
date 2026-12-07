@@ -616,12 +616,13 @@
       }
     // Heat source: source type × unit drawing (air only; brine and water draw the loop) × brine pressure × spread (off, K, °C) × source flow
     // × a second unit of a cascade at the buffer (#173, units[].target: buffer), whose slot stands under the heat pump
-    // × the condensate tray heater of an air unit (#423), a line on the bottom edge of the box under the COP.
+    // × the condensate tray heater of an air unit (#423), a line on the bottom edge of the box under the COP. An air unit draws no
+    // brine pressure and no source flow, so the tray runs only without them: the doubled air cases had pushed the run to its time limit.
     const UNITS = [...HFC_UNIT_STYLES.filter((u) => u !== 'auto').flatMap((u) => (u === 'vaillant' ? HFC_UNIT_SIZES.map((size) => [u, size])
       : ['panasonic', 'bosch', 'buderus', 'bosch_compact', 'buderus_compact'].includes(u) ? [[u, 'medium'], [u, 'large']] : [[u]]))];
     idx = 0;
     for (const source of [...SOURCES, 'exhaust']) for (const [unit, size] of source === 'air' ? UNITS : [['generic']]) for (const pressure of [false, true])
-      for (const spread of [true, false]) for (const volume of [false, true]) for (const atBuffer of [false, true]) for (const tray of source === 'air' ? [false, true] : [false]) {
+      for (const spread of [true, false]) for (const volume of [false, true]) for (const atBuffer of [false, true]) for (const tray of source === 'air' && !pressure && !volume ? [false, true] : [false]) {
         const c = { storage: 'parallel', dhw: 'tank', primary: true, hcs: 1 };
         const config = installation(c, 0);
         const narrow = placed(config, idx);
@@ -647,7 +648,7 @@
         }
         // The cases with the unit at the buffer and with the tray heater share the place and state of their case without them,
         // so those keep their layout.
-        if (atBuffer && (tray || source !== 'air')) idx++;
+        if (atBuffer && (tray || source !== 'air' || pressure || volume)) idx++;
       }
   }
 
