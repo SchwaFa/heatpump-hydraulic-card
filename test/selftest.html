@@ -9146,13 +9146,16 @@
     check(heat.box && heat.fan && heat.ubVl && heat.ubRl && heat.vl && heat.vlBuf, 'both units heat: the unit at the buffer and its pipes run, the heat pump heats the buffer through the valve');
     check(/^2,150 W → 7\.4 kW$/.test(heat.hp) && heat.cop === 'COP 3.4', `the heat pump box shows the unit at the valve, without the meter of the unit at the buffer (${heat.hp} · ${heat.cop})`);
     // A two-line status pushes the COP down to y 420, where the pipes of a ground loop leave the box: in the larger type of a narrow
-    // card it then ends right of them.
+    // card it then ends right of them. Measured in Roboto, the font of Home Assistant, as in the drawing tests: the wider fallback
+    // font of a Linux browser would reach the pipe at x 204.
     {
+      const roboto = new FontFace('HFC Test Roboto', 'url(fonts/roboto.woff2)', { weight: '400 800' });
+      document.fonts.add(roboto); await roboto.load().catch(() => {});
       const card = mount({ ...demo.config, source_type: 'brine', texts: { en: { units_running: '{n} of {m} heat pump units are running' } } }, hassOf(toStates(demo.states('heat'))));
-      card.style.display = 'block'; card.style.width = '450px'; await wait(40);
+      card.style.display = 'block'; card.style.width = '450px'; card.style.fontFamily = '"HFC Test Roboto", sans-serif'; await wait(40);
       const root = card.shadowRoot; const cop = root.getElementById('t-hp-cop'); const b = cop.getBBox();
       const wrapped = root.querySelectorAll('#t-hp-status tspan').length === 2;
-      check(wrapped && cop.getAttribute('y') === '420' && cop.getAttribute('x') === '284' && b.x > 203 && b.x + b.width <= 290,
+      check(roboto.status === 'loaded', `the test font is loaded (${roboto.status})`);      check(wrapped && cop.getAttribute('y') === '420' && cop.getAttribute('x') === '284' && b.x > 203 && b.x + b.width <= 290,
         `ground loop, two-line status: the COP ends at x 284, clear of the source pipes and inside the box (x ${cop.getAttribute("x")}, ${Math.round(b.x)}–${Math.round(b.x + b.width)}, y ${cop.getAttribute("y")}, wrapped ${wrapped}, ${getComputedStyle(cop).fontSize}, placed ${cop.dataset.placed})`);
       card.remove();
       const air = mount(demo.config, hassOf(toStates(demo.states('heat')))); await wait(20);
