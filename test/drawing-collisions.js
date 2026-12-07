@@ -104,6 +104,20 @@ function drawingCollisions(svg) {
     }
     for (const label of hitBy) hits.push(`${name(label.el)} lies on pipe ${name(pipe)}`);
   }
+  // The condensate tray heater (#423) is a line on the bottom edge of the heat pump box: labels keep the label gap from its stroke.
+  for (const line of svg.querySelectorAll('#heater-tray .heater-el')) {
+    if (!visible(line)) continue;
+    const m = schematicMatrix(line, svg);
+    const r = parseFloat(getComputedStyle(line).strokeWidth) / 2 || 2;
+    let len = 0; try { len = line.getTotalLength(); } catch (err) { continue; }
+    const near = new Set();
+    for (let at = 0; at <= len + 4; at += 4) {
+      const { x, y } = line.getPointAtLength(Math.min(at, len)).matrixTransform(m);
+      const dot = { l: x - r, r: x + r, t: y - r, b: y + r };
+      for (const label of labels) if (labelsTooClose(label.b, dot)) near.add(label);
+    }
+    for (const label of near) hits.push(`${name(label.el)} is closer than ${LABEL_GAP} units to the tray heater`);
+  }
   const flanges = [...svg.querySelectorAll('.heater-flange')].filter(visible).map((el) => ({ el, b: rootBox(el, svg) }));
   for (const [n, rod] of flanges.entries()) {
     for (const other of flanges.slice(n + 1)) {
