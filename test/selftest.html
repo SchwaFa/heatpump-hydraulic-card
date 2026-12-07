@@ -4009,6 +4009,28 @@
     bc = await bufferCard(['buffer_top', 'buffer_middle', 'buffer_bottom'], false);
     check(['392', '446', '502'].join() === ['t-buf-top', 't-buf-middle', 't-buf-bottom'].map((id) => q(bc, id).getAttribute('y')).join()
       && getComputedStyle(q(bc, 't-buf-top')).fontSize !== getComputedStyle(q(bc, 't-buf-bottom')).fontSize, 'default buffer emphasis is unchanged'); bc.remove();
+    // #393: a combined storage is one tank, so with equal buffer values the hot-water zone shows its readings in the same size as
+    // the heating zone; a separate hot-water tank keeps its large top value.
+    {
+      const cs = setups.find((x) => x.name === 'Combined storage');
+      const sizes = async (config, width) => {
+        const c = mount(config, hassOf(toStates(cs.states('heat'))));
+        if (width) { c.style.display = 'block'; c.style.width = `${width}px`; }
+        await wait(20);
+        const out = ['t-dhw-top', 't-dhw-middle', 't-dhw-bottom', 't-buf-top', 't-buf-bottom'].map((id) => getComputedStyle(q(c, id)).fontSize); c.remove(); return out;
+      };
+      const equal = await sizes({ ...cs.config, buffer_values: 'equal' });
+      check(new Set(equal).size === 1, `combined storage with equal buffer values: every reading of the tank in one size (${equal.join(', ')})`);
+      // On a phone, narrow_values enlarges the middle and bottom readings; equal sizes still win there.
+      const phone = await sizes({ ...cs.config, buffer_values: 'equal', narrow_values: true }, 375);
+      const phonePlain = await sizes({ ...cs.config, narrow_values: true }, 375);
+      check(new Set(phone).size === 1 && phone[0] !== equal[0] && phonePlain[1] !== phone[1],
+        `combined storage with equal buffer values and narrow_values at 375 px: one size (${phone.join(', ')}; without equal: ${phonePlain.join(', ')})`);
+      const plain = await sizes(cs.config);
+      check(plain[0] !== plain[1] && plain[1] === plain[2], `combined storage by default: the hot-water top stays larger (${plain.join(', ')})`);
+      const separate = await sizes({ ...cs.config, storage: 'separate', buffer_values: 'equal' });
+      check(separate[0] !== separate[1] && separate[3] === separate[4], `separate tanks with equal buffer values: only the buffer readings are equal (${separate.join(', ')})`);
+    }
     const card = mount(s.config, hass); await wait(20);
     check(!!card.shadowRoot.querySelector('.body > .stage > #svg'), 'schematic sits in its own container');
     check(q(card, 't-vl').textContent.startsWith('VL ') && !!q(card, 't-vl').querySelector('.pre'), 'flow label keeps its VL prefix as a separate part');
