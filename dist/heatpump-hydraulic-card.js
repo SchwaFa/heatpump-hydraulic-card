@@ -10162,7 +10162,9 @@ HeatpumpFlowCard.styles = `
   .dmonths { overflow-x: auto; }
   .dmonths table { width: 100%; border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums; color: var(--primary-text-color); }
   .dmonths th, .dmonths td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.18)); white-space: nowrap; }
-  .dmonths thead th { color: var(--hfc-muted); font-weight: 500; font-size: .9em; }
+  .dmonths th, .dmonths td { padding: 3px 4px; }
+  /* The column titles may wrap before the unit, so the table fits a phone-sized card in every browser (Firefox measures wider). */
+  .dmonths thead th { color: var(--hfc-muted); font-weight: 500; font-size: .9em; white-space: normal; vertical-align: bottom; }
   .dmonths th[scope="row"], .dmonths thead th:first-child { text-align: left; font-weight: 400; padding-left: 0; }
   .dmonths-note { margin: 2px 0; color: var(--hfc-muted); font-size: .9em; }
   .dmonths:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
