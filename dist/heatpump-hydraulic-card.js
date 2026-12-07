@@ -2234,7 +2234,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', sec_months: 'COP per month', month_col: 'Month', months_none: 'No monthly statistics yet', brine_min_prev: 'Lowest brine last season',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', sec_months: 'COP per month', month_col: 'Month', months_none: 'No monthly statistics yet', brine_min_prev: 'Lowest brine last season', run_compare: 'Compare', run_compare_aria: 'Compare with earlier heating runs', run_duration: 'Duration', run_pause_before: 'Pause before', run_cmp_none: 'No earlier complete heating run in the timeline', run_cmp_after: 'after {kind}', run_cmp_cascade: 'Runs of the whole cascade, not of single compressors',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2283,7 +2283,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', sec_months: 'COP je Monat', month_col: 'Monat', months_none: 'Noch keine Monatsstatistik', brine_min_prev: 'Tiefste Sole letzte Saison',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', sec_months: 'COP je Monat', month_col: 'Monat', months_none: 'Noch keine Monatsstatistik', brine_min_prev: 'Tiefste Sole letzte Saison', run_compare: 'Vergleichen', run_compare_aria: 'Mit früheren Heizläufen vergleichen', run_duration: 'Dauer', run_pause_before: 'Pause davor', run_cmp_none: 'Kein früherer vollständiger Heizlauf in der Zeitleiste', run_cmp_after: 'nach {kind}', run_cmp_cascade: 'Läufe der ganzen Kaskade, nicht einzelner Verdichter',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -9048,16 +9048,21 @@ class HeatpumpFlowCard extends HTMLElement {
     const memo = `${Math.floor(now / 60000)}|${hours}`;
     if (this._lastRunMemo?.hist === hist && this._lastRunMemo.key === memo) return this._lastRunMemo.run;
     const segs = this._timelineSegments(hist, ids, start, now);
-    const noData = (s) => ['unknown', 'unavailable'].includes(String(s ?? '').trim().toLowerCase());
-    // Times at which data end or begin again: of the compressor (short gaps inside a run are bridged there) and of the mode.
-    const signal = this._runSignalSeries(hist, ids);
-    const list = this._bridgeDataGaps(signal.length ? signal : (ids.cycle || ids.comp) ? hist[ids.cycle || ids.comp] || [] : []);
-    const edges = new Set([...list.flatMap((e, n) => (noData(e.s) ? [e.t, list[n + 1]?.t] : [])), ...segs.flatMap((s) => (s.kind === 'gap' ? [s.from, s.to] : []))]);
+    const edges = this._runDataEdges(hist, ids, segs);
     const run = this._timelineRuns(hist, ids, segs, start, now).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing
       && r.to - r.from >= HFC_RUN_SIGNAL.min * 60000 && !edges.has(r.from) && !edges.has(r.to)
       && !(r.after === 'dhw' && r.to - r.from < HFC_RUNS.dhwTail * 60000)).pop() || null;
     this._lastRunMemo = { hist, key: memo, run };
     return run;
+  }
+
+  // Times at which data end or begin again: of the compressor (short gaps inside a run are bridged there) and of the mode. A run
+  // that begins or ends at one of them has unknown bounds.
+  _runDataEdges(hist, ids, segs) {
+    const noData = (s) => ['unknown', 'unavailable'].includes(String(s ?? '').trim().toLowerCase());
+    const signal = this._runSignalSeries(hist, ids);
+    const list = this._bridgeDataGaps(signal.length ? signal : (ids.cycle || ids.comp) ? hist[ids.cycle || ids.comp] || [] : []);
+    return new Set([...list.flatMap((e, n) => (noData(e.s) ? [e.t, list[n + 1]?.t] : [])), ...segs.flatMap((s) => (s.kind === 'gap' ? [s.from, s.to] : []))]);
   }
 
   // "2 h 05 min · 1.40 → 5.80 kWh · COP 4.1": electricity → heat, as the heat pump block shows power → heat; a value without data is
@@ -9109,11 +9114,13 @@ class HeatpumpFlowCard extends HTMLElement {
     if (!run) this._tlRun = null;
     const panel = run && this._layout !== 'wall';
     const rows = panel ? this._runValues(run) : [];
+    // The comparison of heating runs (#482) opens with the button of the panel and stays open from run to run until the panel closes.
+    const cmp = panel && run.kind === 'heat' ? (this._tlCmp ? this._runCompare(run, runs, this._runDataEdges(hist, ids, segs)) : '') : undefined;
     // To the minute: the first period starts at the window start and the last ends at now, both of which move with every update.
     // Keyed to the millisecond, the timeline was drawn again on every update of Home Assistant (forum, 24 November).
     const minute = Math.floor(now / 60000);
     const mn = (t) => Math.floor(t / 60000);
-    const key = `${minute}|${segs.map((s) => `${s.kind}${mn(s.from)}-${mn(s.to)}`).join(',')}|${lanes.map((l) => `${l.n}${l.label}${l.color}${l.segs.map((s) => `${mn(s.from)}-${mn(s.to)}`).join(',')}`).join(';')}|${this._lang}|${this._tlSel ?? ''}|${this._tlMarkSel ?? ''}|${this._tlRun ?? ''}|${runs.length}|${rows.map((r) => r.join('=')).join(';')}`;
+    const key = `${minute}|${segs.map((s) => `${s.kind}${mn(s.from)}-${mn(s.to)}`).join(',')}|${lanes.map((l) => `${l.n}${l.label}${l.color}${l.segs.map((s) => `${mn(s.from)}-${mn(s.to)}`).join(',')}`).join(';')}|${this._lang}|${this._tlSel ?? ''}|${this._tlMarkSel ?? ''}|${this._tlRun ?? ''}|${runs.length}|${rows.map((r) => r.join('=')).join(';')}|${cmp ?? '-'}`;
     if (box._k === key) return;
     box._k = key; box.hidden = false;
     this._tl = { segs, start, now, lanes, runs };
@@ -9142,7 +9149,7 @@ class HeatpumpFlowCard extends HTMLElement {
       ${lanes.map((l) => `<div class="tl-mark" role="img" aria-label="${this._esc(`${l.label}: ${l.segs.map((s) => `${this._timelineTime(s.from)}–${this._timelineTime(s.to)}`).join(', ')}`)}">${l.segs.map((s) =>
     `<span class="mseg${`${l.n}:${s.from}` === this._tlMarkSel ? ' sel' : ''}" data-mseg="${l.n}:${s.from}" style="left:${pct(s.from)}%;width:${(pct(s.to) - pct(s.from)).toFixed(3)}%${l.color ? `;background:${this._esc(l.color)}` : ''}" title="${this._esc(markDetail(l, s))}"></span>`).join('')}</div>`).join('')}
       <div class="tl-axis">${ticks.map(([t, l]) => `<span style="left:${pct(t)}%">${l}</span>`).join('')}</div>
-      ${panel ? this._runPanel(run, rows) : ''}
+      ${panel ? this._runPanel(run, rows, cmp) : ''}
       <div class="tl-legend">${kinds.map((k) => `<span><i class="k-${k}"></i>${this._esc(this._timelineLabel({ kind: k }))}</span>`).join('')}${lanes.map((l) => `<span><i class="k-mark"${l.color ? ` style="background:${this._esc(l.color)}"` : ''}></i>${this._esc(l.label)}</span>`).join('')}</div>`;
   }
 
@@ -9208,7 +9215,7 @@ class HeatpumpFlowCard extends HTMLElement {
     if (!hist) return null;
     // The rows of a run are computed once per history and minute: _updateTimeline asks on every card update.
     const memo = `${this._runId(run)}|${run.kind}|${Math.floor(run.to / 60000)}|${this._lang}|${this._config.flow_rate_unit || ''}|${this._spreadUnit()}|${this._config.run_target_tank || ''}`;
-    // The panel and the tile of the last heating run can show different runs, so the latest few stay.
+    // The panel, its comparison (#482) and the tile of the last heating run can show different runs, so the latest few stay.
     this._runMemo = this._runMemo || [];
     const known = this._runMemo.find((m) => m.hist === hist && m.key === memo);
     if (known) return known;
@@ -9279,6 +9286,8 @@ class HeatpumpFlowCard extends HTMLElement {
     });
     const thaw = thawRuns.length ? { known: thawRuns.every((x) => x.known), starts: thawRuns.reduce((sum, x) => sum + x.starts, 0) } : null;
     const defrosts = thaw?.known ? thaw.starts : run.phases.filter((p) => p.kind === 'defrost').length;
+    // The numbers behind the rows for the comparison of runs (#482); NaN where the run has no value.
+    const values = { flow: NaN, outdoor: NaN, defrosts: defrosts > 0 || thaw?.known ? defrosts : NaN };
     if (dhw) {
       // One sensor keeps the name of the tank; with several, each row names its position.
       const label = (k) => (tanks.length > 1 ? i[`run_tank_${k.slice(4)}`] : i.tiles.dhw_top);
@@ -9300,6 +9309,7 @@ class HeatpumpFlowCard extends HTMLElement {
       }
     } else {
       const flow = mean(nums('flow'));
+      values.flow = flow;
       const set = mean(nums('hc_setpoint'));
       if (Number.isFinite(flow)) rows.push([`${i.run_flow} Ø`, `${this._esc(this._t(flow))}${Number.isFinite(set) ? ` <span class="m">(${this._esc(`${i.target} ${this._fmt(set)}`)})</span>` : ''}`]);
       const spread = keys.includes('return') ? diff('flow', 'return') : NaN;
@@ -9313,13 +9323,14 @@ class HeatpumpFlowCard extends HTMLElement {
       const vol = mean(nums('volume'));
       if (Number.isFinite(vol)) rows.push([`${i.tiles.volume} Ø`, this._esc(this._flowText(vol))]);
       const out = mean(nums('outdoor'));
+      values.outdoor = out;
       if (Number.isFinite(out)) rows.push([`${i.outdoor} Ø`, this._esc(this._t(out))]);
     }
     const energy = this._runEnergy(run, hist, { time, nums, combine, units, idsOf });
     rows.push(...energy.rows);
     if (defrosts > 0 || thaw?.known) rows.push([i.tiles.defrosts, String(defrosts)]);
-    const figures = { hist, key: memo, rows, energy };
-    this._runMemo = [figures, ...this._runMemo.filter((m) => m.key !== memo)].slice(0, 4);
+    const figures = { hist, key: memo, rows, energy, values };
+    this._runMemo = [figures, ...this._runMemo.filter((m) => m.key !== memo)].slice(0, 6);
     return figures;
   }
 
@@ -9374,8 +9385,10 @@ class HeatpumpFlowCard extends HTMLElement {
 
   // Detail panel of the selected run under the timeline (#325): head, notes, the phases when the run had more than one kind,
   // and the values of the run (#326). Its colour bar follows the kind.
-  _runPanel(run, rows = []) {
+  // `cmp`: undefined without the comparison (other kinds than heating), '' while it is closed, else its HTML (#482).
+  _runPanel(run, rows = [], cmp) {
     const i = this._i;
+    const cmpBtn = cmp === undefined ? '' : `<button class="tl-run-cmp" id="tl-run-cmp" type="button" aria-pressed="${cmp ? 'true' : 'false'}" title="${this._esc(i.run_compare_aria)}">${this._esc(i.run_compare)}</button>`;
     const color = { dhw: hfcVar('hot'), defrost: hfcVar('cool-strong'), cool: hfcVar('cool') }[run.kind] || hfcVar('heat');
     const time = {};
     run.phases.forEach((p) => { const k = ['pv', 'sg-boost', 'sg-forced'].includes(p.kind) ? 'heat' : p.kind; time[k] = (time[k] || 0) + p.to - p.from; });
@@ -9383,10 +9396,54 @@ class HeatpumpFlowCard extends HTMLElement {
     // Each part stays on one line ("Hot water 48 min"); a narrow card wraps between the parts.
     const line = (parts) => (parts.length ? `<div class="tl-run-sub">${parts.map((p) => `<span>${this._esc(p)}</span>`).join(' · ')}</div>` : '');
     return `<div class="tl-run" id="tl-run" role="group" aria-live="polite" aria-label="${this._esc(this._runHead(run))}" style="--run-c:${color}">
-        <div class="tl-run-head"><b>${this._esc(this._runHead(run))}</b><button class="tl-run-x" id="tl-run-x" type="button" aria-label="${this._esc(i.run_close)}" title="${this._esc(i.run_close)}">×</button></div>
+        <div class="tl-run-head"><b>${this._esc(this._runHead(run))}</b><span class="tl-run-btns">${cmpBtn}<button class="tl-run-x" id="tl-run-x" type="button" aria-label="${this._esc(i.run_close)}" title="${this._esc(i.run_close)}">×</button></span></div>
         ${line(this._runNotes(run))}${line(phases)}
         ${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${this._esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
+        ${cmp ? `<div class="tl-cmp" id="tl-cmp" role="group" aria-label="${this._esc(i.run_compare_aria)}">${cmp}</div>` : ''}
       </div>`;
+  }
+
+  // Comparison of a heating run with up to two earlier complete heating runs of the timeline window (#482): one column per run,
+  // the selected one first. Each column uses the values of its own run window from _runFigures, so measurement interval and units
+  // are the same in every column. A run that still goes on or began before the window has an open length (≥); a heating period
+  // after a hot-water charge of the same compressor run has no pause of its own, since a change of mode is no start. A value without
+  // data is "–" (also while a run's history loads). Returns the HTML of the table and its notes.
+  _runCompare(run, runs, edges = new Set()) {
+    const i = this._i;
+    const minMs = HFC_RUN_SIGNAL.min * 60000;
+    // As for the last run: an earlier run whose start or end lies at missing data has a length that is not known.
+    const earlier = runs.filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing && r.to <= run.from && r.to - r.from >= minMs
+      && !edges.has(r.from) && !edges.has(r.to)).slice(-2).reverse();
+    if (!earlier.length) return `<p class="tl-cmp-none">${this._esc(i.run_cmp_none)}</p>`;
+    const cols = [run, ...earlier];
+    const figs = cols.map((r) => this._runFigures(r) || {});
+    const dash = '–';
+    const temp = (v) => (Number.isFinite(v) ? this._t(v) : dash);
+    let tz; try { tz = this._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
+    const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz });
+    const today = day.format(Date.now());
+    const head = (r) => `${day.format(r.from) === today ? '' : `${new Intl.DateTimeFormat(this._lang, { weekday: 'short', timeZone: tz }).format(r.from)} `}${this._timelineTime(r.from)}`;
+    const open = (r) => r.ongoing || r.partial;
+    const lines = [
+      [i.run_duration, (r) => `${open(r) ? '≥ ' : ''}${this._timelineDuration(r.to - r.from)}`],
+      [i.run_pause_before, (r) => (r.pause !== null && r.pause !== undefined ? this._timelineDuration(r.pause)
+        : r.after ? i.run_cmp_after.replace('{kind}', this._timelineLabel({ kind: r.after })) : dash)],
+      [`${i.outdoor} Ø`, (r, f) => temp(f.values?.outdoor)],
+      [`${i.run_flow} Ø`, (r, f) => temp(f.values?.flow)],
+      [i.tiles.defrosts, (r, f) => (Number.isFinite(f.values?.defrosts) ? String(f.values.defrosts) : dash)],
+    ];
+    if (figs.some((f) => Number.isFinite(f.energy?.cop))) {
+      lines.push(['COP', (r, f) => (Number.isFinite(f.energy?.cop) ? `${f.energy.estimated ? '≈' : ''}${this._fmt(f.energy.cop, 1)}` : dash)]);
+    }
+    const sel = (n) => (n ? '' : ' class="sel"');
+    const notes = [
+      open(run) ? `≥ ${run.ongoing ? i.run_ongoing : i.run_partial}` : '',
+      cols.some((r) => r.source === 'phase') ? i.run_phase : '',
+      this._units() ? i.run_cmp_cascade : '',
+    ].filter(Boolean);
+    return `<table><thead><tr><th></th>${cols.map((r, n) => `<th scope="col"${sel(n)}>${this._esc(head(r))}</th>`).join('')}</tr></thead>
+      <tbody>${lines.map(([label, cell]) => `<tr><th scope="row">${this._esc(label)}</th>${cols.map((r, n) => `<td${sel(n)}>${this._esc(cell(r, figs[n]))}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      ${notes.map((t) => `<p class="tl-cmp-note">${this._esc(t)}</p>`).join('')}`;
   }
 
   // Tap or arrow keys select a period and show its start, end and duration. With runs (#325), a tap on an operating period
@@ -9410,15 +9467,19 @@ class HeatpumpFlowCard extends HTMLElement {
       return this._tl.start + ((ev.clientX - r.left) / r.width) * (this._tl.now - this._tl.start);
     };
     box.addEventListener('click', (ev) => {
-      if (ev.target.closest('#tl-run-x')) { this._tlRun = null; redraw(true); return; }
+      if (ev.target.closest('#tl-run-x')) { this._tlRun = null; this._tlCmp = false; redraw(true); return; }
+      if (ev.target.closest('#tl-run-cmp')) { this._tlCmp = !this._tlCmp; redraw(false); this._$('tl-run-cmp')?.focus({ preventScroll: true }); return; }
       const el = ev.target.closest('[data-seg]'); if (el) { select(+el.dataset.seg, timeAt(ev)); return; }
       // A tap on a lane shows that period; a second tap on the same one clears it.
       const m = ev.target.closest('[data-mseg]');
       if (m) { this._tlMarkSel = this._tlMarkSel === m.dataset.mseg ? null : m.dataset.mseg; this._tlSel = null; this._tlRun = null; redraw(false); }
     });
     box.addEventListener('keydown', (ev) => {
+      // Esc closes the run panel from the bar and from its buttons (the Compare button keeps the focus after a press).
+      if (ev.key === 'Escape' && (this._tlRun !== null && this._tlRun !== undefined) && (ev.target.id === 'tl-bar' || ev.target.closest?.('#tl-run-cmp, #tl-run-x'))) {
+        ev.preventDefault(); this._tlRun = null; this._tlCmp = false; redraw(true); return;
+      }
       if (ev.target.id !== 'tl-bar' || !this._tl) return;
-      if (ev.key === 'Escape' && (this._tlRun !== null && this._tlRun !== undefined)) { ev.preventDefault(); this._tlRun = null; redraw(true); return; }
       // The keys step through the runs and, in time order between them, the periods no run covers (standby, a lock, a gap), so
       // the keyboard reaches every period a tap reaches.
       const runs = this._tl.runs || [];
@@ -10755,6 +10816,18 @@ HeatpumpFlowCard.styles = `
   .tl-run dt { color: var(--hfc-muted); }
   .tl-run dd { margin: 0; }
   .tl-run dd .m { color: var(--hfc-muted); }
+  .tl-run-btns { display: flex; align-items: baseline; gap: 6px; flex: none; }
+  .tl-run-cmp { border: 1px solid var(--divider-color, rgba(127,127,127,.4)); background: none; color: inherit; font: inherit; font-size: .92em;
+    border-radius: 10px; padding: 1px 8px; cursor: pointer; }
+  .tl-run-cmp[aria-pressed="true"] { background: var(--secondary-background-color, rgba(127,127,127,.15)); }
+  .tl-run-cmp:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
+  .tl-cmp { margin-top: 8px; }
+  .tl-cmp table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .tl-cmp th, .tl-cmp td { padding: 2px 4px; text-align: right; font-weight: 400; overflow-wrap: anywhere; vertical-align: top; }
+  .tl-cmp th:first-child, .tl-cmp td:first-child { text-align: left; color: var(--hfc-muted); padding-left: 0; }
+  .tl-cmp thead th { color: var(--hfc-muted); border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
+  .tl-cmp thead th.sel, .tl-cmp td.sel { font-weight: 600; color: inherit; }
+  .tl-cmp-note, .tl-cmp-none { color: var(--hfc-muted); margin: 4px 0 0; }
   .tl-mark { position: relative; height: 7px; margin-top: 4px; border-radius: 4px; background: color-mix(in srgb, var(--hfc-muted) 10%, transparent); }
   .tl-mark .mseg { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; cursor: pointer; background: ${hfcVar('badge')}; }
   .tl-mark .mseg::before { content: ''; position: absolute; inset: -6px 0; }
