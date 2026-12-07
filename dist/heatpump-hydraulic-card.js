@@ -6218,7 +6218,7 @@ class HeatpumpFlowCard extends HTMLElement {
               <text class="tank-temp" id="t-dhw-top" x="580" y="${CZ.y(112)}" text-anchor="middle"></text>
               <text class="small${P.combined ? ' on-tank' : ''}" id="t-dhw-mode" x="580" y="${CZ.y(262)}" text-anchor="middle" data-fit="164" data-prio="room" data-rank="3"></text>
             </g>
-            ${this._has('dhw_middle') ? `<g class="tap" ${de('dhw_middle')}><text class="tank-sub" id="t-dhw-middle" x="580" y="${CZ.y(166)}" text-anchor="middle" data-prio="room" data-rank="4"${this._rodBeside('dhw_heater_middle')}></text></g>` : ''}
+            ${this._has('dhw_middle') ? `<g class="tap" ${de('dhw_middle')}><text class="tank-sub" id="t-dhw-middle" x="580" y="${CZ.y(166)}" text-anchor="middle" data-prio="room" data-rank="4"${CZ.y(166) - 112 < 32 ? ' data-tight=""' : ''}${this._rodBeside('dhw_heater_middle')}></text></g>` : ''}
             <g class="tap" ${de('dhw_bottom')}><text class="tank-sub" id="t-dhw-bottom" x="580" y="${CZ.y(222)}" text-anchor="middle" data-prio="room" data-rank="2"${this._rodBeside('dhw_heater_bottom')}></text></g>
             ${this._tankHeaters('dhw', P).map((h) => this._heaterSvg(...h)).join('')}
             ${P.circ ? `<g class="tap" ${de(this._circulationKey())}><text class="small circ" id="t-circ" x="650" y="60" data-prio="room" data-rank="5">↻ ${this._esc(i.circulation)}</text></g>` : ''}` : ''}
@@ -7323,12 +7323,19 @@ class HeatpumpFlowCard extends HTMLElement {
   // hot-water zone, drawn for half the tank (zone line at 280). The title (y 62) and the top value (112) keep their places, the
   // parts below the top value move up in proportion, so the mode text keeps its 18 units above the line; a larger zone keeps
   // every part and only lowers the line. A fresh-water station keeps half: its ports are fixed.
+  // A share below half applies only as far as the hot-water rods keep their room (_dhwRods): with more rods, or rods next to the
+  // solar ports on the wall, the zone grows in steps of 5 % up to half the tank.
   _csZone() {
     const own = this._config.storage_dhw_share;
     const share = this._stored().dhw === 'fresh_water' || typeof own !== 'number' ? HFC_DHW_SHARE.def : Math.min(Math.max(own, HFC_DHW_SHARE.min), HFC_DHW_SHARE.max);
-    const z = Math.round(40 + 4.8 * share);
-    const f = z < 280 ? (z - 130) / 150 : 1;
-    return { z, y: (v) => (f === 1 || v <= 112 ? v : Math.round(112 + (v - 112) * f)) };
+    const zone = (s) => {
+      const z = Math.round(40 + 4.8 * s);
+      const f = z < 280 ? (z - 130) / 150 : 1;
+      return { z, share: s, y: (v) => (f === 1 || v <= 112 ? v : Math.round(112 + (v - 112) * f)) };
+    };
+    const P = { solar: !!this._parts?.solar, dhwType: this._stored().dhw };
+    for (let s = share; s < HFC_DHW_SHARE.def; s += HFC_DHW_SHARE.step) if (this._dhwRods(P, zone(s)).fits) return zone(s);
+    return zone(Math.max(share, HFC_DHW_SHARE.def));
   }
 
   // A fresh-water station next to separate storages needs a parallel buffer; without one the tank with its coil is drawn.
@@ -9019,17 +9026,42 @@ class HeatpumpFlowCard extends HTMLElement {
   // station, buffer return).
   _tankHeaters(tank, P = {}) {
     const dhw = tank === 'dhw';
-    // A smaller hot-water zone of a combined storage moves its rods up with its values (#316); pipe ports keep their heights.
-    const cy = P.combined ? this._csZone().y : (v) => v;
-    const y = dhw
-      ? { '': cy(186), top: cy(74), middle: P.solar ? HFC_SOLAR_PORTS.return + 18 : cy(162),
-          bottom: P.dhwType === 'fresh_water' ? HFC_STATION_PORTS.return + 18 : cy(218) }
-      : { '': 455, top: 340, middle: 442, bottom: 476 };
+    const y = dhw ? this._dhwRods(P, P.combined ? this._csZone() : null).y : { '': 455, top: 340, middle: 442, bottom: 476 };
     // Named heights and pipe ports take priority on the wall. Leave enough room
     // for the 18-unit flange and the heat waves above an active neighbouring rod.
-    const occupied = ['top', 'middle', 'bottom'].filter((pos) => this._has(`${tank}_heater_${pos}`));
-    if (occupied.some((pos) => Math.abs(y[pos] - y['']) < 34)) y[''] = dhw ? cy(128) : 410;
+    if (!dhw && ['top', 'middle', 'bottom'].some((pos) => this._has(`buffer_heater_${pos}`) && Math.abs(y[pos] - y['']) < 34)) y[''] = 410;
     return Object.entries(y).map(([pos, h]) => [`${tank}_heater${pos ? `_${pos}` : ''}`, `${dhw ? 'dhw' : 'buf'}${pos ? `-${pos}` : ''}`, h, pos ? 612 : dhw ? 604 : 578]);
+  }
+
+  // Heights of the hot-water rods: { y, fits }. Named heights and pipe ports take priority on the wall; every rod keeps 34 units
+  // from the next for the 18-unit flange and the heat waves above an active neighbour. In a smaller hot-water zone of a combined
+  // storage (#316) the rods move up with the values: a lower named rod then keeps its 34 units below the one above it, and the
+  // plain rod takes the free place nearest its fallback. `fits` says whether every configured rod has its room above the zone line.
+  _dhwRods(P, zone) {
+    const cy = zone ? zone.y : (v) => v;
+    const GAP = 34;
+    const y = { '': cy(186), top: cy(74), middle: P.solar ? HFC_SOLAR_PORTS.return + 18 : cy(162),
+      bottom: P.dhwType === 'fresh_water' ? HFC_STATION_PORTS.return + 18 : cy(218) };
+    // A pipe entering the right wall keeps the 18 units of the flange free, as the middle rod below the solar return does.
+    const ports = P.solar ? Object.values(HFC_SOLAR_PORTS) : P.dhwType === 'fresh_water' ? Object.values(HFC_STATION_PORTS) : [];
+    const clear = (h) => ports.every((p) => Math.abs(p - h) >= 18);
+    const occupied = ['top', 'middle', 'bottom'].filter((pos) => this._has(`dhw_heater_${pos}`));
+    occupied.reduce((above, pos) => {
+      let h = above && y[pos] - y[above] < GAP ? y[above] + GAP : y[pos];
+      while (!clear(h)) h++;
+      y[pos] = h;
+      return pos;
+    }, '');
+    const free = (h) => clear(h) && occupied.every((pos) => Math.abs(y[pos] - h) >= GAP);
+    const low = zone ? zone.z - 14 : 226;
+    if (!free(y[''])) {
+      const fallback = cy(128);
+      const spots = free(fallback) ? [] : Array.from({ length: Math.max(low - 74 + 1, 0) }, (_, k) => 74 + k).filter(free);
+      y[''] = spots.length ? spots.reduce((a, b) => (Math.abs(b - fallback) < Math.abs(a - fallback) ? b : a)) : fallback;
+    }
+    const used = [...occupied, ...(this._has('dhw_heater') ? [''] : [])].map((pos) => y[pos]);
+    const fits = used.every((h, n) => h <= low && clear(h) && used.every((o, m) => m === n || Math.abs(o - h) >= GAP));
+    return { y, fits };
   }
 
   // A tank value beside a heater rod at its height may move left on a narrow card, where wider fonts reach the rod (Firefox on Linux).
@@ -10336,7 +10368,7 @@ HeatpumpFlowCard.styles = `
   /* narrow schematic (phones, narrow columns): larger type, secondary labels hidden */
   .stage { container-type: inline-size; }
   @container (max-width: 640px) { #svg { --k: 1.2; --ku: 1.1; --kp: 1; --k2: 1; --ks: 1.2; --kt: 1.15; } }
-  @container (max-width: 500px) { #svg { --k: 1.4; --ku: 1.25; --kp: 1.4; --k2: 1.3; --ks: 1.4; --kt: 1.3; } .pre, #t-room-target .nf-tail, [data-prio="room"]:not(.room) { display: none; } [data-prio="room"].room:not(.rod-val) { font-size: calc(14px * var(--k2, 1)); } .narrow-values #t-buf-middle, .narrow-values #t-buf-bottom, .narrow-values #t-dhw-middle, .narrow-values #t-dhw-bottom, .narrow-values #t-dhw-mode, .narrow-values .vol-label { display: block; font-size: calc(13px * var(--k2, 1)); } }
+  @container (max-width: 500px) { #svg { --k: 1.4; --ku: 1.25; --kp: 1.4; --k2: 1.3; --ks: 1.4; --kt: 1.3; } .pre, #t-room-target .nf-tail, [data-prio="room"]:not(.room) { display: none; } [data-prio="room"].room:not(.rod-val) { font-size: calc(14px * var(--k2, 1)); } .narrow-values #t-buf-middle, .narrow-values #t-buf-bottom, .narrow-values #t-dhw-middle:not([data-tight]), .narrow-values #t-dhw-bottom, .narrow-values #t-dhw-mode, .narrow-values .vol-label { display: block; font-size: calc(13px * var(--k2, 1)); } }
   /* narrow_focus: below 500 px the key values grow to about the size of the tank temperature; the outdoor, air inlet and power
      source values move to one line under the schematic, and the secondary labels are hidden. Wins over narrow_values. */
   #t-hp-heat, .focus-line { display: none; }

@@ -481,11 +481,13 @@
   // on both walls independently of the snapshot rotation, including every combination
   // of solar and hot-water preparation that can occupy the same wall.
   if (!dump && !sweep) {
-    for (const [storage, dhw] of [['parallel', 'tank'], ['parallel', 'fws'], ['combined', 'tank'], ['combined', 'fws'], ['combined', 'tit']]) {
+    // A combined storage also with the smallest hot-water share (#316), where the rods have the least room.
+    for (const [storage, dhw, share] of [['parallel', 'tank'], ['parallel', 'fws'], ['combined', 'tank'], ['combined', 'fws'], ['combined', 'tit'], ['combined', 'tank', 30], ['combined', 'tit', 30]]) {
       const station = storage === 'parallel' && dhw === 'fws';
       for (const solar of station ? [false] : [false, true]) for (let mask = 0; mask < 16; mask++) {
         const c = { storage, dhw, hcs: mask % 2 ? 6 : 1, primary: true, boiler: true };
         const config = installation(c, mask);
+        if (share) config.storage_dhw_share = share;
         config.language = mask % 2 ? 'de' : 'en';
         config.narrow_values = true;
         config.hc_return_label = true;
@@ -500,7 +502,7 @@
           delete ent[`${tank}_heater`];
           for (const suffix of present) ent[`${tank}_heater${suffix}`] = 'binary_sensor.t_rod';
         }
-        const name = `wall ${storage} ${dhw} solar=${solar} rods=${mask} ${config.language} ${config.layout} hc${c.hcs}`;
+        const name = `wall ${storage} ${dhw}${share ? ` share=${share}` : ''} solar=${solar} rods=${mask} ${config.language} ${config.layout} hc${c.hcs}`;
         let card;
         // In "cool" the rods report their power, which stands at each rod where there is room (#449).
         for (const mode of ['heat', 'cool'].filter((m) => want(`${name} ${m}`))) {
