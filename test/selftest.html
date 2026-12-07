@@ -8790,6 +8790,104 @@
     check(refuse({ run_target_tank: null }) === '' && refuse({ run_target_tank: 'dhw_middle' }) === '', 'null and a tank sensor are accepted');
   }
 
+  // 37. #27: the lowest brine temperature of the heating season, from the daily minimum of source_in in the long-term statistics,
+  // as the tile brine_min and as rows of the details with the season before. The season here starts 30 days ago, so the test does
+  // not depend on the date it runs at.
+  {
+    const DAY = 86400000; const now = new Date();
+    const midnight = (daysAgo) => { const d = new Date(now.getTime() - daysAgo * DAY); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+    const startDay = new Date(midnight(30));
+    const season = `${String(startDay.getMonth() + 1).padStart(2, '0')}-${String(startDay.getDate()).padStart(2, '0')}`;
+    // Days 10 and 20 ago in this season, 100 and 200 days ago in the one before, 500 days ago before both.
+    const rows = [[10, -1.2], [20, 0.5], [100, -3.1], [200, 2.0], [500, -9]].map(([ago, min]) => ({ start: midnight(ago), end: midnight(ago) + DAY, min }));
+    const queries = [];
+    const brineHass = (data) => ({ ...hassOf(toStates({ 'sensor.bi': ['4.2', '°C'], 'sensor.bo': ['1.1', '°C'] })),
+      callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated')); } });
+    const base = { source_type: 'brine', brine_season_start: season, entities: { source_in: 'sensor.bi', source_out: 'sensor.bo' }, tiles: ['brine_min'] };
+    const dayText = (t) => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(t);
+    let card = mount(base, brineHass({ 'sensor.bi': rows })); await wait(30);
+    const tile = () => [...card.shadowRoot.querySelectorAll('#stats .stat')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
+    check(tile().includes(`Lowest brine this season`) && tile().includes(`-1.2 °C · ${dayText(rows[0].start)}`),
+      `#27: the tile shows the lowest daily minimum of this season and its day (${tile()})`);
+    const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
+    check(q && q.period === 'day' && q.types.join() === 'min' && q.statistic_ids.join() === 'sensor.bi' && Date.parse(q.start_time) === new Date(startDay.getFullYear() - 1, startDay.getMonth(), startDay.getDate()).getTime(),
+      `#27: one query of daily minima from the start of the season before (${q && q.start_time})`);
+    const drawer = card._drawerRows().flatMap(([, r]) => r).filter((r) => r[0].startsWith('brine_min')).map((r) => `${r[1]}: ${r[3]()}`);
+    check(drawer.join(' | ') === `Lowest brine this season: -1.2 °C · ${dayText(rows[0].start)} | Lowest brine last season: -3.1 °C · ${dayText(rows[2].start)}`,
+      `#27: the details show this season and the season before; a day before both seasons does not count (${drawer.join(' | ')})`);
+    // The rows reach the rendered drawer when the statistics arrive, without another state change (Codex on #576).
+    check(['d-brine_min', 'd-brine_min_prev'].every((id) => card.shadowRoot.getElementById(id)?.textContent.includes('°C')),
+      `#27: the drawer shows both rows as soon as the statistics are loaded (${['d-brine_min', 'd-brine_min_prev'].map((id) => card.shadowRoot.getElementById(id)?.textContent).join(' | ')})`);
+    const n = queries.length; card.hass = brineHass({ 'sensor.bi': rows }); await wait(10);
+    check(queries.length === n, '#27: the statistics are cached, not queried on every update');
+    card.remove();
+    // Without statistics: "–" in the tile and no rows in the details.
+    card = mount(base, brineHass({})); await wait(30);
+    check(tile().includes('Lowest brine this season') && tile().includes('–') && !card._drawerRows().flatMap(([, r]) => r).some((r) => r[0].startsWith('brine_min')),
+      `#27: without statistics the tile shows "–" and the details have no row (${tile()})`);
+    card.remove();
+    // Only a ground source offers the tile; the option is checked.
+    const opts = (c) => C._tileOptions(c, C._resolve(c, brineHass({})), brineHass({})).options.map((x) => x.value);
+    const plain = { ...base, tiles: undefined };
+    check(opts(plain).includes('brine_min') && !opts({ ...plain, source_type: 'air' }).includes('brine_min'), '#27: the tile is offered for a ground source only');
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    check(/brine_season_start must be/.test(refuse({ brine_season_start: '13-01' })) && /brine_season_start must be/.test(refuse({ brine_season_start: '10-1' }))
+      && /brine_season_start must be/.test(refuse({ brine_season_start: '02-30' })) && refuse({ brine_season_start: '09-15' }) === '',
+      '#27: brine_season_start takes a day as MM-DD');
+    let tsRefused = ''; try { new C().setConfig({ tile_sources: { brine_min: 'sensor.x' } }); } catch (err) { tsRefused = err.message; }
+    check(/cannot take an entity/.test(tsRefused), '#27: the lowest brine temperature takes no tile source');
+  }
+
+  // 38. #480: COP per month in the details, from the monthly change of the total counters of heat (else environmental energy) and
+  // electricity in the long-term statistics; this month and the twelve before, newest first, asked only while the details are open.
+  {
+    const now = new Date();
+    const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1).getTime();
+    const counter = (v) => ({ state: v, attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+    const queries = [];
+    const monthHass = (data) => ({ ...hassOf(toStates({ 'sensor.el': counter('5120'), 'sensor.ht': counter('20400'), 'sensor.env': counter('15200') })),
+      callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated')); } });
+    const data = {
+      'sensor.el': [{ start: monthStart(0), change: 120 }, { start: monthStart(1), change: 380 }, { start: monthStart(2), change: 0 }, { start: monthStart(3), change: 410 }],
+      'sensor.ht': [{ start: monthStart(0), change: 480 }, { start: monthStart(1), change: 1450 }, { start: monthStart(2), change: 0 }],
+      'sensor.env': [{ start: monthStart(0), change: 360 }, { start: monthStart(1), change: 1070 }],
+    };
+    const table = (card) => [...card.shadowRoot.querySelectorAll('#d-months tr')].map((tr) => [...tr.cells].map((c) => c.textContent).join(' '));
+    const month = (t) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(t);
+    let card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' } }, monthHass(data)); await wait(30);
+    check(!!card.shadowRoot.getElementById('d-months') && !queries.some((m) => m.type === 'recorder/statistics_during_period'),
+      '#480: the details have a monthly section, and the statistics are not asked while the details are closed');
+    card.shadowRoot.getElementById('drawer-toggle').click(); await wait(40);
+    const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
+    check(q && q.period === 'month' && q.types.join() === 'change' && q.statistic_ids.join() === 'sensor.ht,sensor.el' && q.units?.energy === 'kWh'
+      && Date.parse(q.start_time) === monthStart(12), `#480: opening the details asks the monthly changes of this month and the twelve before (${q && q.start_time})`);
+    const rows = table(card);
+    check(rows[0] === 'Month Heat (kWh) Electricity (kWh) COP' && rows[1] === `${month(monthStart(0))} 480 120 4.00` && rows[2] === `${month(monthStart(1))} 1,450 380 3.82`
+      && rows[3] === `${month(monthStart(2))} 0.0 0.0 –` && rows.length === 4,
+      `#480: newest month first; a month without electricity has no COP; a month without heat is left out (${rows.join(' | ')})`);
+    card.remove();
+    // Without a heat counter, heat is environmental energy + electricity, marked as estimated.
+    card = mount({ entities: { energy_total: 'sensor.el', env_energy: 'sensor.env' }, details_open: true }, monthHass(data)); await wait(40);
+    const env = table(card);
+    check(env[1] === `${month(monthStart(0))} ≈480 120 ≈4.00` && env[2] === `${month(monthStart(1))} ≈1,450 380 ≈3.82`,
+      `#480: from environmental energy the heat and the COP are marked ≈ (${env.join(' | ')})`);
+    card.remove();
+    // Without statistics the section says so; without both counters it is not there.
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass({})); await wait(40);
+    check(/No monthly statistics yet/.test(card.shadowRoot.getElementById('d-months')?.textContent || ''), '#480: without statistics the section says so');
+    card.remove();
+    card = mount({ entities: { energy_total: 'sensor.el' }, details_open: true }, monthHass(data)); await wait(30);
+    check(!card.shadowRoot.getElementById('d-months'), '#480: without a heat or environmental counter there is no monthly section');
+    card.remove();
+    // A phone-sized card keeps the table inside the card.
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass(data));
+    card.style.display = 'block'; card.style.width = '320px'; await wait(40);
+    const box = card.shadowRoot.getElementById('d-months');
+    check(box.querySelector('table').getBoundingClientRect().width <= box.getBoundingClientRect().width + 1,
+      `#480: the table fits a 320 px card (${box.querySelector('table').getBoundingClientRect().width} / ${box.getBoundingClientRect().width})`);
+    card.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
