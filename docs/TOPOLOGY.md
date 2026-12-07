@@ -97,6 +97,8 @@ Not a big-bang rewrite, and not unguarded option A. The [coverage analysis](#cov
 - a fixed slot from step 1 or 3a needed geometry changes outside its own column, or the combination tests found an overlap that a fixed slot cannot avoid;
 - open contributor pull requests keep conflicting in the storage or generator drawing after 0b.
 
+**Decision for 0.22 (6 December 2026): fixed slots.** Two requests reached the decision point at the same time: the boiler in parallel through a hydraulic separator ([#493](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/493), second part) and a second outdoor unit at the buffer ([#173](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/173)). Together they meet the first criterion. Both are built as fixed slots all the same, because both reporters have diagnostic data and test on real installations, and neither needs geometry outside the generator column. The component refactor (0c/0d) stays open: it is decided again when a third generator variant is to be built, the wood stove ([#36](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/36)) being the next candidate, or when one of the two new slots runs into the second criterion.
+
 When the decision point favours the refactor, 0c (storage column) and 0d (generator and distribution columns) follow as described for option B, and the fixed slots from steps 1 and 3a become the first components. An earlier version of this plan ran 0c before phase 1; the coverage analysis moved the decision after phase 1, because the refactor buys little for the common building blocks.
 
 ## Effort
@@ -280,7 +282,7 @@ Shipped separately as the tile `dhw_loss` (cool-down in K/h from verified standb
 | 2 | 0b flow model, no visual change – **done** ([#111](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/111)) | minor, right after a release, short contributor freeze | step 1 |
 | 3 | Phase 1 combined storage and `dhw_type` as fixed slots – **done** ([#133](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/133), 0.14.0) | next minor | step 2 |
 | 4 | Phase 3a boiler in series as a fixed slot – **done for 0.17** | 0.17 after the guided setup | step 2; manual contract first |
-| 5 | Decision point: fixed slots or component refactor (0c/0d) for the tail | – | requests after steps 3–4 |
+| 5 | Decision point: fixed slots or component refactor (0c/0d) for the tail – **decided for 0.22: fixed slots** (#493 second part, #173), see above | – | requests after steps 3–4 |
 | 6 | Phase 2 wood stove, boiler in parallel | following minors | step 5 |
 
 Steps 3 and 4 are independent of each other; whichever has its input first goes first.

@@ -12,7 +12,7 @@ Correctness and supportability come ahead of new surface area. Effort is relativ
 
 [0.20.0](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.20.0) (22 November 2026) let the editor ask where the integration cannot tell how the installation is built ([#299](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/299): buffer, the shared ViCare pump, the first heating circuit). New presets: NIBE F series, Samsung EHS Sentinel, Aira and Stiebel Eltron LWZ / Tecalor THZ; Bosch/Buderus Home Comfort draws ground-source heat pumps. Each heating circuit's flow follows its own flow rate and the primary pump its own state ([#415](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/415), [#416](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/416)), defrosts and starts are counted from the history ([#407](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/407)), presets bring default tiles, labels move to a free place (first part of the layout step, [#395](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/395)), and Lithuanian is new. The rest of stage 3 of the drawing tests (type sizes, priorities on narrow cards) and the second unit's own target ([#173](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/173)) moved to 0.21.0.
 
-What each release contained is in the [changelog](../CHANGELOG.md). The 0.16 line was not published on its own: it is part of 0.17.0, and the `release/0.16` branch keeps its last state.
+What each release contained is in the [changelog](../CHANGELOG.md). The 0.16 line was not published on its own: it is part of 0.17.0.
 
 ## Milestones
 
