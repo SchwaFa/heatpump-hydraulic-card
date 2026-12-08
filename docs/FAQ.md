@@ -45,6 +45,19 @@ Colours (`--hfc-*`), layouts, names and which values are shown are configurable 
 
 Yes. Without `valve` the card takes the hot-water side from the operating mode (`dhw` in `mode_map`), and presets whose integration has no valve entity, such as Lambda, do that without any setting. Map `valve` only if your integration reports the valve itself; a valve that reports texts other than on/off needs `valve_map` (or the valve states in the editor under *Advanced*).
 
+## The editor lists disabled entities my installation does not need (hot water, brine)
+
+The notice "The preset would use these entities, but they are disabled in Home Assistant" helps when a part is missing because its sensors are switched off. If your installation has no such part, for example no hot water or no ground loop, set those fields to `null` in the card's YAML (*Show code editor*). The editor cannot do this for you: a disabled entity has no state in Home Assistant, so its field is already empty and there is nothing to clear. With `null` the preset no longer fills the field, the notice is gone, and the diagnostic report stays clean:
+
+```yaml
+entities:
+  valve: null
+  dhw_target: null
+  source_out: null
+```
+
+The card already leaves out the hot-water tank when no hot-water sensor exists, so there is no separate "without hot water" switch.
+
 ## The editor asks whether there is a buffer, or about the pump
 
 Some things the integration cannot tell, and the drawing depends on them. Then the editor asks above the fields, from the most common question to the rarer ones:
