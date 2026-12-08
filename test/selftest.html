@@ -9404,6 +9404,47 @@
     card.remove();
   }
 
+  // 46. COP per month without a heat total: a Nefit EnviLine on EMS-ESP has no usable "total energy supplied" (it reads the heater
+  // rod's energy, #349), so the table was missing or needed a template helper whose statistics began only when it was made. The
+  // heat counters of heating, hot water and cooling add up to the heat instead, with their whole history (the owner's figures).
+  {
+    const now = new Date();
+    const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1).getTime();
+    const counter = (v) => ({ state: String(v), attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+    const ids = { el: 'sensor.boiler_total_energy_consumption', heating: 'sensor.boiler_total_energy_supplied_heating',
+      dhw: 'sensor.boiler_dhw_total_energy_warm_supplied', cooling: 'sensor.boiler_total_energy_supplied_cooling' };
+    const enviline = (drop = []) => {
+      const states = toStates(Object.fromEntries(Object.entries({
+        'sensor.boiler_compressor_activity': 'heating', 'sensor.boiler_compressor_speed': ['40', '%'],
+        [ids.el]: counter(15874), 'sensor.boiler_total_energy_supplied': counter(1566), 'sensor.boiler_total_aux_elec_heater_energy_consumption': counter(1566),
+        [ids.heating]: counter(36410), [ids.dhw]: counter(19792), [ids.cooling]: counter(5768),
+      }).filter(([id]) => !drop.includes(id))));
+      return hassOf(states, Object.fromEntries(Object.keys(states).map((id) => [id, { platform: 'mqtt' }])));
+    };
+    const queries = [];
+    const withStats = (hass, data) => ({ ...hass, callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated')); } });
+    const data = {
+      [ids.el]: [{ start: monthStart(2), change: 138, sum: 4872 }, { start: monthStart(1), change: 395, sum: 5267 }, { start: monthStart(0), change: 87, sum: 5354 }],
+      [ids.heating]: [{ start: monthStart(2), change: 329, sum: 10449 }, { start: monthStart(1), change: 1346, sum: 11795 }, { start: monthStart(0), change: 336, sum: 12131 }],
+      [ids.dhw]: [{ start: monthStart(2), change: 185, sum: 5870 }, { start: monthStart(1), change: 237, sum: 6107 }, { start: monthStart(0), change: 65, sum: 6172 }],
+      [ids.cooling]: [{ start: monthStart(1), change: 0, sum: 5768 }, { start: monthStart(0), change: 0, sum: 5768 }],
+    };
+    const table = (card) => [...card.shadowRoot.querySelectorAll('#d-months tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent).join(' '));
+    const month = (t) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(t);
+    let card = mount({ preset: 'emsesp', details_open: true }, withStats(enviline(), data)); await wait(40);
+    const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
+    check(q && q.statistic_ids.join() === [ids.heating, ids.dhw, ids.cooling, ids.el].join(),
+      `COP per month: without a heat total the heat counters of heating, hot water and cooling are asked (${q && q.statistic_ids.join()})`);
+    const rows = table(card);
+    check(rows.length === 2 && rows[0] === `${month(monthStart(0))} 401 87.0 4.61` && rows[1] === `${month(monthStart(1))} 1,583 395 4.01`,
+      `COP per month: heat is the sum of the split counters, not marked ≈; a month without the cooling counter is left out (${rows.join(' | ')})`);
+    card.remove();
+    // One part alone is not all the heat: without the hot-water counter there is no monthly table.
+    card = mount({ preset: 'emsesp', details_open: true }, withStats(enviline([ids.dhw]), data)); await wait(30);
+    check(!card.shadowRoot.getElementById('d-months'), 'COP per month: the heating counter alone gives no monthly table');
+    card.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
