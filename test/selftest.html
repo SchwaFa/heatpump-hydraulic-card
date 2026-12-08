@@ -4572,11 +4572,23 @@
     card = await render({}, scheduleOnly); label = card.shadowRoot.getElementById('t-circ');
     check(label?.textContent === '↻ Circ. from 07:30' && label.closest('[data-entity]')?.dataset.entity === 'schedule.circ',
       'a schedule helper can show the program without a separate pump-state entity'); card.remove();
+    // #331: a calendar (myPyllant's circulation program) as the schedule: its current event ends at end_time, the next one begins at
+    // start_time; both are local date-times in Home Assistant's calendar attributes.
+    const calendarOnly = { dhw_top: 'sensor.dhw', circulation_schedule: 'calendar.circ' };
+    const cal = (state, start, end) => ({ 'calendar.circ': { state, attributes: { message: 'Circulation', all_day: false, start_time: start, end_time: end } } });
+    card = await render(cal('on', '2030-01-01 05:30:00', '2030-01-01 22:00:00'), calendarOnly); label = card.shadowRoot.getElementById('t-circ');
+    check(label?.textContent === '↻ Circ. until 22:00', `a calendar event that runs now shows when it ends (${label?.textContent})`); card.remove();
+    card = await render(cal('off', '2030-01-02 05:30:00', '2030-01-02 22:00:00'), calendarOnly); label = card.shadowRoot.getElementById('t-circ');
+    check(label?.textContent === '↻ Circ. from 05:30', `a calendar between events shows when the next one begins (${label?.textContent})`); card.remove();
+    card = await render(cal('off', null, null), calendarOnly); label = card.shadowRoot.getElementById('t-circ');
+    check(label?.textContent === '↻ Circ.', `a calendar without an event shows no time (${label?.textContent})`);
+    const calFindings = C._checks({ entities: calendarOnly }, card._hass, C._resolve({ entities: calendarOnly }, card._hass)).filter((f) => f.key === 'circulation_schedule');
+    check(!calFindings.length, `a calendar passes the check of circulation_schedule (${calFindings.map((f) => f.code).join(', ')})`); card.remove();
 
     const flat = C._formSchema({}).schema.flatMap(function keys(n) { return n.schema ? n.schema.flatMap(keys) : [n]; });
     const byName = (name) => flat.find((x) => x.name === name);
     check(['circulation_start', 'circulation_end', 'circulation_schedule'].every((key) => byName(key)), 'the visual editor offers all circulation-program entities');
-    check(byName('circulation_schedule').selector.entity.domain.join() === 'schedule'
+    check(byName('circulation_schedule').selector.entity.domain.join() === 'schedule,calendar'
       && byName('circulation_start').selector.entity.domain.includes('time'), 'editor pickers constrain schedule and time entities');
     const report = C._diagnosticReport({ entities }, hassOf(toStates(states)));
     check(/- circulation_start: time\.start\b/.test(report) && /- circulation_schedule: schedule\.circ\b/.test(report),
