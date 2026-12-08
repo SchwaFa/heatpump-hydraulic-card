@@ -5353,6 +5353,108 @@
       check(runsIn.length === 2 && k._tlRun === k._runId(target), `a tap selects the run at the tapped time, not the first run of the period (${runsIn.length} runs)`);
       k.remove();
     }
+    {
+      // #482: compare a heating run with up to two earlier complete heating runs. Demo "Heating runs compared": a long run with a
+      // defrost (21–15 h ago), then two short runs (10–9.5 h and 6–5.6 h ago).
+      const setup = setups.find((x) => x.name === 'Heating runs compared');
+      const k = mount(setup.config, hassOf(toStates(setup.states('idle')), {}, undefined, setup)); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const heatRuns = (k._tl?.runs || []).filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing);
+      check(heatRuns.length === 3, `#482 demo: three complete heating runs (${heatRuns.map((r) => k._timelineDuration(r.to - r.from)).join(', ')})`);
+      const last = heatRuns[heatRuns.length - 1];
+      k._selectRun(k._runId(last)); await wait(40);
+      check(!!q('#tl-run-cmp') && q('#tl-run-cmp').getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: the heating run panel has a closed Compare button');
+      q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(80);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const cells = (row) => [...(q('#tl-cmp tbody')?.rows[row]?.cells || [])].slice(1).map((x) => x.textContent);
+      const heads = [...k.shadowRoot.querySelectorAll('#tl-cmp thead th')].slice(1).map((x) => x.textContent);
+      // The header is the start time, with the weekday for a run that began on another day; derived here from the run, so the
+      // check does not depend on the time of day the test runs at.
+      let tz; try { tz = k._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
+      const dayOf = (t) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz }).format(t);
+      const headOf = (r) => `${dayOf(r.from) === dayOf(Date.now()) ? '' : `${new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: tz }).format(r.from)} `}${k._timelineTime(r.from)}`;
+      const cols = [last, heatRuns[1], heatRuns[0]];
+      check(q('#tl-run-cmp').getAttribute('aria-pressed') === 'true' && heads.length === 3 && heads.every((t, n) => t === headOf(cols[n]))
+        && q('#tl-cmp thead th.sel') === k.shadowRoot.querySelectorAll('#tl-cmp thead th')[1],
+        `#482: two taps open the comparison, the selected run first (${heads.join(' | ')} / expected ${cols.map(headOf).join(' | ')})`);
+      check(/^\w{3} \d\d:\d\d$/.test(headOf({ from: Date.now() - 36 * 3600000 })) && /^\d\d:\d\d$/.test(headOf({ from: Date.now() })),
+        '#482: a run of an earlier day is headed with its weekday');
+      const dur = cells(0); const pause = cells(1); const out = cells(2); const flow = cells(3); const thaw = cells(4);
+      check(dur[0] === '24 min' && dur[1] === '30 min' && /^6 h/.test(dur[2]), `#482: durations of the three runs (${dur.join(' | ')})`);
+      check(/^3 h 30/.test(pause[0]) && /^5 h/.test(pause[1]) && pause[2] === '–', `#482: pauses before; the first run of the window has an unknown pause (${pause.join(' | ')})`);
+      check(/0\.5 °C/.test(out[0]) && /°C/.test(flow[2]) && thaw[2] === '1' && thaw[0] === '0', `#482: outdoor and flow means, defrosts per run (${out.join(' | ')} / ${thaw.join(' | ')})`);
+      // On a phone the comparison fits without horizontal scrolling.
+      k.style.display = 'block'; k.style.width = '375px'; await wait(20);
+      const box = q('#tl-cmp');
+      check(box.scrollWidth <= box.clientWidth + 1 && q('#tl-cmp table').getBoundingClientRect().width <= box.getBoundingClientRect().width + 1,
+        `#482: the comparison fits a 375 px card (${box.scrollWidth} / ${box.clientWidth})`);
+      // The comparison stays open from run to run; the first run of the window has no earlier one.
+      k._selectRun(k._runId(heatRuns[0])); await wait(40);
+      check(/No earlier complete heating run/.test(q('#tl-cmp')?.textContent || ''), `#482: without an earlier run the comparison says so (${q('#tl-cmp')?.textContent})`);
+      q('#tl-run-x').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      k._selectRun(k._runId(last)); await wait(20);
+      check(q('#tl-run-cmp')?.getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: closing the panel closes the comparison');
+      // Esc right after pressing Compare: the button keeps the focus, and Esc closes the panel and the comparison from there.
+      q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(40);
+      const focused = k.shadowRoot.activeElement?.id;
+      q('#tl-run-cmp').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true })); await wait(40);
+      check(focused === 'tl-run-cmp' && k._tlRun === null && k._tlCmp === false && !q('#tl-run') && !q('#tl-cmp'),
+        `#482: Esc on the focused Compare button closes the panel and the comparison (focus ${focused}, run ${k._tlRun})`);
+      k.remove();
+    }
+    {
+      // #482: a run cut by the window is no column, a run that still goes on has an open length, a heating period after a hot-water
+      // charge of the same compressor run has no pause of its own (a change of mode is no start), and a hot-water run has no comparison.
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(30, 'heating'), lu(20, 'idle'), lu(8, 'dhw'), lu(7, 'heating'), lu(6, 'idle'), lu(3, 'heating')],
+        'sensor.c': [lu(30, 'on'), lu(20, 'off'), lu(8, 'on'), lu(6, 'off'), lu(3, 'on')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'on' })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      const k = mount({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c' }, mode_map: { heating: 'heating', dhw: 'dhw', idle: 'idle' } }, h); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const runs = k._tl?.runs || [];
+      const ongoing = runs.find((r) => r.ongoing);
+      k._selectRun(k._runId(ongoing)); k._tlCmp = true; k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline(); await wait(60);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const row = (n) => [...(q('#tl-cmp tbody')?.rows[n]?.cells || [])].slice(1).map((x) => x.textContent);
+      const notes = [...k.shadowRoot.querySelectorAll('#tl-cmp .tl-cmp-note')].map((x) => x.textContent);
+      check(row(0).length === 2 && /^≥ /.test(row(0)[0]) && notes.includes('≥ still running'),
+        `#482: the running run has an open length, the run cut by the window is no column (${row(0).join(' | ')} / ${notes.join(', ')})`);
+      check(row(1)[1] === 'after Hot water' && row(1)[0] !== '–', `#482: the heating period after a charge shows no pause of its own (${row(1).join(' | ')})`);
+      const charge = runs.find((r) => r.kind === 'dhw');
+      k._selectRun(k._runId(charge)); await wait(20);
+      check(!!q('#tl-run') && !q('#tl-run-cmp') && !q('#tl-cmp'), '#482: a hot-water run has no comparison');
+      // A cascade compares the runs of the whole installation, and says so.
+      k._units = () => [{}, {}];
+      check(/Runs of the whole cascade/.test(k._runCompare(ongoing, runs)), '#482: a cascade notes that the runs are those of the whole installation');
+      k.remove();
+    }
+    {
+      // #482: an earlier run that ends where the compressor becomes unavailable has an unknown length and is no column, as for the
+      // last heating run. Runs: 12–10 h ago (then no data for 2 h), 6–5 h ago, and one that runs since 2 h.
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(30, 'idle'), lu(12, 'heating'), lu(8, 'idle'), lu(6, 'heating'), lu(5, 'idle'), lu(2, 'heating')],
+        'sensor.c': [lu(30, 'off'), lu(12, 'on'), lu(10, 'unavailable'), lu(8, 'off'), lu(6, 'on'), lu(5, 'off'), lu(2, 'on')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'on' })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      const k = mount({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c' }, mode_map: { heating: 'heating', idle: 'idle' } }, h); await wait(80);
+      const q = (sel) => k.shadowRoot.querySelector(sel);
+      const runs = k._tl?.runs || [];
+      const ongoing = runs.find((r) => r.ongoing);
+      const cut = runs.find((r) => r.kind === 'heat' && Math.abs(r.to - (now - 10 * H)) < 60000);
+      k._selectRun(k._runId(ongoing)); k._tlCmp = true; k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline(); await wait(60);
+      k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+      const dur = [...(q('#tl-cmp tbody')?.rows[0]?.cells || [])].slice(1).map((x) => x.textContent);
+      check(!!cut && !cut.partial && dur.length === 2 && dur[1] === '1 h 00 min',
+        `#482: a run that ends at missing data is no column (${dur.join(' | ')}; cut run found: ${!!cut})`);
+      k.remove();
+    }
     // The wall display, which nobody taps, keeps the one-line detail; the arrow keys step through runs there as well.
     c = await tl(s, { layout: 'wall' });
     c.shadowRoot.querySelector('#timeline .seg.k-heat').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
@@ -8888,7 +8990,258 @@
     card.remove();
   }
 
-  // 39. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
+  // 39. Discussion #423: the condensate tray heater of an air outdoor unit (EMS-ESP EA0) is a line along the bottom edge of the heat
+  // pump block that glows while the heater is on; the tray temperature (TA4) stands in the details. A brine or exhaust-air unit has no tray to draw.
+  {
+    const ems = setups.find((s) => s.name === 'Buderus / Bosch'); const ground = setups.find((s) => s.name === 'Ground source heat pump');
+    const draw = async (setup, scenario, extra = {}, width = '') => {
+      const card = mount({ ...setup.config, ...extra }, hassOf(toStates(setup.states(scenario)), setup.registry)); if (width) { card.style.display = 'block'; card.style.width = width; }
+      await wait(40); return card;
+    };
+    let card = await draw(ems, 'heat');
+    const tray = () => card.shadowRoot.getElementById('heater-tray');
+    check(card._e.tray_heater === 'binary_sensor.ems_esp_boiler_hpea0' && card._e.tray_temp === 'sensor.ems_esp_boiler_hpta4',
+      `the EMS-ESP preset maps EA0 and TA4 (${card._e.tray_heater}, ${card._e.tray_temp})`);
+    check(!!tray() && !tray().classList.contains('on') && tray().dataset.entity === 'binary_sensor.ems_esp_boiler_hpea0', 'heating: the tray is drawn, its heater off');
+    const op = card._drawerRows().find(([title]) => title === 'Operation')?.[1] || [];
+    const row = op.find(([id]) => id === 'tray_temp');
+    check(row?.[1] === 'Condensate tray temperature' && row[3]() === '1.8 °C' && op[op.length - 1] === row, `the tray temperature closes the operation values (${row?.[1]}: ${row?.[3]()})`);
+    card.remove();
+    card = await draw(ems, 'defrost');
+    // A filter region taken from the bounding box of a straight line has no height and hid the glowing line: no filter on the tray.
+    const el = tray()?.querySelector('.heater-el');
+    check(tray()?.classList.contains('on') && getComputedStyle(el).filter === 'none' && parseFloat(getComputedStyle(el).strokeWidth) > 3.5,
+      `defrost: the tray heater glows by its width, without a filter (${el && getComputedStyle(el).filter}, ${el && getComputedStyle(el).strokeWidth})`);
+    card.remove();
+    // On the bottom edge of the block, clear of the air inlet line, also with the larger type of a narrow card.
+    for (const width of ['', '375px']) {
+      card = await draw(ems, 'heat', {}, width);
+      const box = card.shadowRoot.getElementById('hp-box').getBBox(); const pan = tray().getBBox(); const inlet = card.shadowRoot.getElementById('t-src-in').getBBox();
+      check(Math.abs(pan.y - (box.y + box.height)) < 0.5 && pan.y + 2 < inlet.y && pan.x > box.x + 20 && pan.x + pan.width < box.x + box.width - 20,
+        `${width || 'default width'}: the tray heater runs along the bottom edge of the block, clear of its corners and the air inlet (tray ${pan.y.toFixed(1)}–${(pan.y + pan.height).toFixed(1)}, block ends ${box.y + box.height}, inlet from ${inlet.y.toFixed(1)})`);
+      card.remove();
+    }
+    // A unit without air as the source has no tray, even with the key set; without the key nothing is drawn either.
+    card = await draw(ground, 'heat', { entities: { tray_heater: 'binary_sensor.boiler_auxheaterstatus' } });
+    check(card._sourceType === 'brine' && !tray(), 'brine: no tray');
+    card.remove();
+    card = await draw(ems, 'heat', { entities: { tray_heater: null } });
+    check(!tray(), 'tray_heater: null removes the tray');
+    card.remove();
+    // Long names (EMS-ESP "long names" entity format), from locale_translations.h.
+    const long = toStates({ 'sensor.boiler_compressor_activity': 'heating', 'binary_sensor.boiler_condensate_reservoir_heating_ea0': 'on',
+      'sensor.boiler_drain_pan_temp_ta4': ['3.0', '°C'], 'sensor.boiler_heat_carrier_forward_tc1': ['35', '°C'] });
+    card = mount({ preset: 'emsesp' }, hassOf(long, Object.fromEntries(Object.keys(long).map((id) => [id, { platform: 'mqtt' }])))); await wait(40);
+    check(card._e.tray_heater === 'binary_sensor.boiler_condensate_reservoir_heating_ea0' && card._e.tray_temp === 'sensor.boiler_drain_pan_temp_ta4' && tray()?.classList.contains('on'),
+      `long names: EA0 and TA4 are found (${card._e.tray_heater}, ${card._e.tray_temp})`);
+    card.remove();
+  }
+
+  // 40. #316: storage_dhw_share sets the hot-water share of a combined storage, 30 to 55 % of the tank. 50 % (the default) draws
+  // the tank as before; a smaller zone moves the zone line and the hot-water values and rods up, a larger one only lowers the line.
+  // The heating ports keep their heights, and a fresh-water station keeps half the tank because its ports are fixed.
+  {
+    const setupOf = (name) => setups.find((s) => s.name === name);
+    const base = setupOf('Combined storage'); const small = setupOf('Combined storage, 30 % hot water'); const big = setupOf('Combined storage, 55 % hot water, rods');
+    const drawn = async (config, setup = base) => {
+      const card = mount(config, hassOf(toStates(setup.states('heat')))); await wait(20);
+      const root = card.shadowRoot; const y = (id) => { const el = root.getElementById(id); return el ? +el.getAttribute('y') : null; };
+      const line = root.querySelector('.zone-line'); const rod = root.getElementById('heater-dhw-top') || root.querySelector('[id^="heater-dhw"]');
+      const out = { zone: line ? line.getAttribute('d') : null, top: y('t-dhw-top'), bottom: y('t-dhw-bottom'), bufTop: y('t-buf-top'),
+        coil: root.getElementById('coil')?.getAttribute('d') || null, inner: root.getElementById('inner-tank')?.getAttribute('height') || null,
+        rlBuf: root.getElementById('p-rl-buf')?.getAttribute('d') || null, sensors: card._combinedSensors().map(([k, h]) => `${k}:${h}`).join(' '), rod: !!rod };
+      card.remove(); return out;
+    };
+    check(small && big, 'the demos "Combined storage, 30 % hot water" and "Combined storage, 55 % hot water, rods" exist');
+    const plain = await drawn(base.config); const half = await drawn({ ...base.config, storage_dhw_share: 50 });
+    check(plain.zone === 'M528 280 H632' && JSON.stringify(half) === JSON.stringify(plain) && plain.top === 112 && plain.bottom === 222,
+      `50 % draws the combined storage as without the option (${plain.zone}, top ${plain.top}, bottom ${plain.bottom})`);
+    const s30 = await drawn(small.config, small);
+    check(s30.zone === 'M528 184 H632' && s30.top === plain.top && s30.bottom > s30.top && s30.bottom < 184 && s30.bufTop === plain.bufTop && s30.rlBuf === plain.rlBuf,
+      `30 %: the zone line at y 184, the top value keeps its place under the title, the lower values move up above the line, the heating zone and its ports unchanged (top ${s30.top}, bottom ${s30.bottom}, buffer ${s30.bufTop})`);
+    check(/dhw_top:\d+ .*dhw_bottom:(\d+)/.test(s30.sensors) && +s30.sensors.match(/dhw_bottom:(\d+)/)[1] === s30.bottom,
+      `30 %: the sensor heights of the colour gradient follow the values (${s30.sensors})`);
+    const coil30 = await drawn({ ...small.config, dhw_type: 'coil' }, small);
+    const coilEnd = +coil30.coil.match(/L540 ([\d.]+) H520$/)[1];
+    check(coilEnd < 184 && coil30.coil.startsWith('M520 80 H600'), `30 %: the coil ends above the zone line (y ${coilEnd})`);
+    const tt30 = await drawn({ ...small.config, dhw_type: 'tank_in_tank' }, small);
+    check(72 + +tt30.inner < 184, `30 %: the inner tank ends above the zone line (height ${tt30.inner})`);
+    const s55 = await drawn(big.config, big);
+    check(s55.zone === 'M528 304 H632' && s55.top === plain.top && s55.bottom === plain.bottom && s55.rlBuf === plain.rlBuf && s55.rod,
+      `55 %: only the zone line moves down (y 304), the values, the ports and the rods stay (${s55.zone})`);
+    // Rods keep 34 units between them (Codex on #578): a plain and a middle rod fit a 30 % zone; four rods, or the solar port that
+    // fixes the middle rod, make the zone grow until they fit.
+    const rods = async (heaters, extra = {}) => {
+      const ent = { ...small.config.entities, ...extra, ...Object.fromEntries(heaters.map((k) => [k, 'binary_sensor.cs_rod_top'])) };
+      const card = mount({ ...small.config, entities: ent }, hassOf(toStates({ ...small.states('heat'), 'binary_sensor.cs_rod_top': 'on' }))); await wait(20);
+      const ys = [...card.shadowRoot.querySelectorAll('[id^="heater-dhw"] .heater-flange')].map((r) => +r.getAttribute('y') + 9).sort((a, b) => a - b);
+      const zone = +card.shadowRoot.querySelector('.zone-line').getAttribute('d').split(' ')[1]; card.remove();
+      return { ys, zone, apart: ys.every((h, n) => !n || h - ys[n - 1] >= 34), above: ys.every((h) => h <= zone - 14) };
+    };
+    const two = await rods(['dhw_heater', 'dhw_heater_middle'], { solar_collector: null, solar_pump: null });
+    check(two.zone === 184 && two.ys.length === 2 && two.apart && two.above, `30 %, plain and middle rod: 34 units apart above the line (${two.ys} / line ${two.zone})`);
+    const four = await rods(['dhw_heater', 'dhw_heater_top', 'dhw_heater_middle', 'dhw_heater_bottom']);
+    check(four.zone > 184 && four.ys.length === 4 && four.apart && four.above, `30 %, four rods: the zone grows until they fit (${four.ys} / line ${four.zone})`);
+    const solarMiddle = await rods(['dhw_heater_middle']);
+    check(solarMiddle.zone > 184 && solarMiddle.above, `30 % with solar thermal: the middle rod under the solar port keeps its room above the line (${solarMiddle.ys} / line ${solarMiddle.zone})`);
+    const solarPlain = await rods(['dhw_heater', 'dhw_heater_bottom']);
+    check(solarPlain.ys.every((h) => [150, 166].every((p) => Math.abs(p - h) >= 18)) && solarPlain.apart && solarPlain.above,
+      `30 % with solar thermal: the plain and the bottom rod stay 18 units clear of the solar ports (${solarPlain.ys} / line ${solarPlain.zone})`);
+    // On a narrow card the large top value reaches the middle value of a 30 % zone: narrow_values then keeps it only where it has room.
+    {
+      const card = mount({ ...small.config, narrow_values: true }, hassOf(toStates(small.states('heat'))));
+      card.style.display = 'block'; card.style.width = '400px'; await wait(40);
+      const root = card.shadowRoot; const box = (id) => { const el = root.getElementById(id); return el && el.getClientRects().length ? el.getBoundingClientRect() : null; };
+      const top = box('t-dhw-top'); const mid = box('t-dhw-middle'); const bottom = box('t-dhw-bottom');
+      check(root.getElementById('t-dhw-middle').hasAttribute('data-tight') && top && bottom && (!mid || mid.top >= top.bottom),
+        `30 % on a narrow card with narrow_values: the middle value does not overlap the top value (${mid ? `${Math.round(mid.top)} / ${Math.round(top.bottom)}` : 'left out'})`);
+      card.remove();
+      const half = mount({ ...base.config, narrow_values: true }, hassOf(toStates(base.states('heat')))); await wait(20);
+      check(!half.shadowRoot.getElementById('t-dhw-middle').hasAttribute('data-tight'), 'at 50 % narrow_values keeps the middle value as before');
+      half.remove();
+      // buffer_values: equal draws every reading of the tank large (#393): the middle value of a 30 % zone is then left out on any card.
+      const equal = mount({ ...small.config, buffer_values: 'equal' }, hassOf(toStates(small.states('heat'))));
+      equal.style.display = 'block'; equal.style.width = '700px'; await wait(40);
+      const eBox = (id) => { const el = equal.shadowRoot.getElementById(id); return el && el.getClientRects().length ? el.getBoundingClientRect() : null; };
+      const eTop = eBox('t-dhw-top'); const eBottom = eBox('t-dhw-bottom');
+      check(!eBox('t-dhw-middle') && eTop && eBottom && eBottom.top >= eTop.bottom,
+        `30 % with buffer_values: equal: the middle value is left out and top and bottom stay apart (${eTop && eBottom ? `${Math.round(eBottom.top)} / ${Math.round(eTop.bottom)}` : 'missing'})`);
+      equal.remove();
+      const equalHalf = mount({ ...base.config, buffer_values: 'equal' }, hassOf(toStates(base.states('heat'))));
+      equalHalf.style.display = 'block'; equalHalf.style.width = '700px'; await wait(40);
+      check(equalHalf.shadowRoot.getElementById('t-dhw-middle').getClientRects().length > 0, 'at 50 % buffer_values: equal keeps the middle value');
+      equalHalf.remove();
+    }
+    const fws = await drawn({ ...base.config, dhw_type: 'fresh_water', storage_dhw_share: 30 });
+    check(fws.zone === 'M528 280 H632', `a fresh-water station keeps half the tank, its ports are fixed (${fws.zone})`);
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const bad = [25, 60, '40', true].map((v) => refuse({ storage: 'combined', storage_dhw_share: v }));
+    check(bad.every((m) => /storage_dhw_share must be a number from 30 to 55/.test(m)), `a share outside 30 to 55 or not a number is rejected (${bad.join(' | ')})`);
+    check(refuse({ storage: 'combined', storage_dhw_share: 35 }) === '' && refuse({ storage_dhw_share: null }) === '', 'null and a share in range are accepted');
+    const fields = (cfg) => C._formSchema(cfg).schema.flatMap(function k(n) { return n.schema ? n.schema.flatMap(k) : [n.name]; });
+    check(fields({ storage: 'combined' }).includes('storage_dhw_share') && !fields({ storage: 'separate' }).includes('storage_dhw_share'),
+      'the editor offers the share only for a combined storage');
+    check(['en', 'de'].every((l) => HFC_EDITOR[l].storage_dhw_share), 'the editor field is labelled in English and German');
+  }
+
+  // 41. #173: a unit of a cascade with target: buffer feeds the parallel buffer directly (aroTHERM cascade of the report: unit 2
+  // without a hydraulic station). It is drawn as a second outdoor unit under the heat pump with its own pipes into the buffer;
+  // the diverter valve, the hot-water charge and the heat pump box follow the other units only.
+  {
+    const demo = setups.find((s) => s.name === 'Cascade, second unit at the buffer');
+    check(!!demo, 'the demo "Cascade, second unit at the buffer" exists');
+    const view = async (scenario, patch = {}, cfg = demo.config) => {
+      const card = mount(cfg, hassOf(toStates({ ...demo.states(scenario), ...patch }))); await wait(20);
+      const root = card.shadowRoot; const txt = (id) => root.getElementById(id)?.textContent || '';
+      const on = (id) => !!root.getElementById(id)?.classList.contains('on');
+      const m = card._flowModel();
+      const out = { m, slot: !!root.getElementById('unit-buf'), box: on('ub-box'), fan: on('fan-ub'), ubVl: on('p-ub-vl'), ubRl: on('p-ub-rl'),
+        vl: on('p-vl'), vlDhw: on('p-vl-dhw'), vlBuf: on('p-vl-buf'), hc: on('p-hc-vl'), hpBox: on('hp-box'),
+        hp: txt('t-hp-power'), cop: txt('t-hp-cop'), ub: txt('t-ub-power'), ubCop: txt('t-ub-cop'), name: txt('t-ub-name'), chip: txt('chip-mode'),
+        height: root.getElementById('svg')?.getAttribute('viewBox') };
+      card.remove(); return out;
+    };
+    const heat = await view('heat');
+    check(heat.slot && heat.height === '0 0 1000 650' && heat.name === 'Unit 2', `the unit at the buffer is drawn under the heat pump, the drawing 650 units high (${heat.height}, ${heat.name})`);
+    check(heat.box && heat.fan && heat.ubVl && heat.ubRl && heat.vl && heat.vlBuf, 'both units heat: the unit at the buffer and its pipes run, the heat pump heats the buffer through the valve');
+    check(/^2,150 W → 7\.4 kW$/.test(heat.hp) && heat.cop === 'COP 3.4', `the heat pump box shows the unit at the valve, without the meter of the unit at the buffer (${heat.hp} · ${heat.cop})`);
+    // A two-line status pushes the COP down to y 420, where the pipes of a ground loop leave the box: in the larger type of a narrow
+    // card it then ends right of them. Measured in Roboto, the font of Home Assistant, as in the drawing tests: the wider fallback
+    // font of a Linux browser would reach the pipe at x 204.
+    {
+      const roboto = new FontFace('HFC Test Roboto', 'url(fonts/roboto.woff2)', { weight: '400 800' });
+      document.fonts.add(roboto); await roboto.load().catch(() => {});
+      const card = mount({ ...demo.config, source_type: 'brine', texts: { en: { units_running: '{n} of {m} heat pump units are running' } } }, hassOf(toStates(demo.states('heat'))));
+      card.style.display = 'block'; card.style.width = '450px'; card.style.fontFamily = '"HFC Test Roboto", sans-serif'; await wait(40);
+      const root = card.shadowRoot; const cop = root.getElementById('t-hp-cop'); const b = cop.getBBox();
+      const wrapped = root.querySelectorAll('#t-hp-status tspan').length === 2;
+      check(roboto.status === 'loaded', `the test font is loaded (${roboto.status})`);      check(wrapped && cop.getAttribute('y') === '420' && cop.getAttribute('x') === '284' && b.x > 203 && b.x + b.width <= 290,
+        `ground loop, two-line status: the COP ends at x 284, clear of the source pipes and inside the box (x ${cop.getAttribute("x")}, ${Math.round(b.x)}–${Math.round(b.x + b.width)}, y ${cop.getAttribute("y")}, wrapped ${wrapped}, ${getComputedStyle(cop).fontSize}, placed ${cop.dataset.placed})`);
+      card.remove();
+      const air = mount(demo.config, hassOf(toStates(demo.states('heat')))); await wait(20);
+      check(air.shadowRoot.getElementById('t-hp-cop').getAttribute('x') === '170' && !air.shadowRoot.getElementById('t-hp-cop').hasAttribute('data-alt'),
+        'air source: the COP keeps its place in the middle of the box');
+      air.remove();
+    }
+    check(heat.ub === '1,370 W → 4.6 kW' && heat.ubCop === 'COP 3.4', `the unit at the buffer shows its own power, heat and COP (${heat.ub} · ${heat.ubCop})`);
+    const dhw = await view('dhw');
+    check(dhw.vlDhw && !dhw.vlBuf && dhw.ubVl && dhw.hc && dhw.m.toDhw, 'unit 1 charges the tank, unit 2 keeps heating the buffer and the circuit runs on');
+    const alone = await view('idle', { 'sensor.cc_unit2_power': ['1390', 'W'], 'sensor.cc_unit2_heat': ['4.5', 'kW'], 'binary_sensor.cc_hc_pump': 'on' });
+    check(!alone.m.running && alone.m.bufferUnit && !alone.vl && !alone.vlBuf && !alone.hpBox && alone.ubVl && alone.hc,
+      'only the unit at the buffer runs: the valve and the heat pump stand still, the buffer is heated on the unit\'s own pipes');
+    check(alone.chip === 'Heating · running' && alone.hp === HFC_I18N.en.compressor_off, `the header says heating, the heat pump box says off (${alone.chip} / ${alone.hp})`);
+    // Without run_signal the mode can still say hot water while only unit 2 runs (Codex on #582): the valve side stands still.
+    const auto = { ...demo.config, run_signal: undefined };
+    const autoDhw = await view('dhw', { 'sensor.cc_unit1_power': ['0', 'W'], 'sensor.cc_unit1_heat': ['0', 'kW'], 'sensor.cc_volume': ['0', 'l/h'] }, auto);
+    check(!autoDhw.m.running && !autoDhw.m.toDhw && !autoDhw.m.toHeat && !autoDhw.vl && !autoDhw.vlDhw && autoDhw.ubVl && autoDhw.chip === 'Hot water · running',
+      `automatic run detection: unit 1 stopped while the mode says hot water, the valve side stands, unit 2 heats the buffer (${autoDhw.m.hp} / ${autoDhw.chip})`);
+    const autoHeat = await view('heat', {}, auto);
+    check(autoHeat.m.running && autoHeat.vl && autoHeat.vlBuf, 'automatic run detection: with unit 1 running the valve side flows as before');
+    // The statistics tiles keep the values of the whole cascade (Codex on #582); only the heat pump box leaves unit 2 out.
+    const tileCard = mount({ ...demo.config, tiles: ['power', 'cop_live'] }, hassOf(toStates(demo.states('heat')))); await wait(20);
+    const tileText = [...tileCard.shadowRoot.querySelectorAll('#stats .stat .sv')].map((x) => x.textContent.trim()).join(' | ');
+    const boxText = tileCard.shadowRoot.getElementById('t-hp-power').textContent; tileCard.remove();
+    check(tileText === '3,520 W | 3.4' && boxText.startsWith('2,150 W'), `the tiles show the cascade (3,520 W, COP 12.0 / 3.52), the box unit 1 (${tileText} / ${boxText})`);
+    const aloneTiles = mount({ ...demo.config, tiles: ['power', 'cop_live'] }, hassOf(toStates({ ...demo.states('idle'), 'sensor.cc_unit2_power': ['1390', 'W'], 'sensor.cc_unit2_heat': ['4.5', 'kW'] }))); await wait(20);
+    const aloneText = [...aloneTiles.shadowRoot.querySelectorAll('#stats .stat .sv')].map((x) => x.textContent.trim()).join(' | '); aloneTiles.remove();
+    check(aloneText === '1,390 W | 3.2', `only unit 2 runs: the tiles show its power and COP, not 0 W (${aloneText})`);
+    const noPump = await view('idle', { 'sensor.cc_unit2_power': ['1390', 'W'] }, { ...demo.config, entities: { ...demo.config.entities, hc_pump: null } });
+    check(noPump.hc, 'a circuit without a pump of its own runs while the unit at the buffer heats');
+    const unknown = await view('heat', { 'sensor.cc_unit2_power': 'unavailable' });
+    check(unknown.ub === '–' && !unknown.box && unknown.hp.startsWith('2,150 W'), `an unavailable unit at the buffer shows a dash, not 0 W, and the heat pump box keeps its value (${unknown.ub} / ${unknown.hp})`);
+    const noBuffer = { ...demo.config, entities: { ...demo.config.entities, buffer_top: null, buffer_bottom: null } };
+    const plain = await view('idle', { 'sensor.cc_unit2_power': ['1390', 'W'] }, noBuffer);
+    check(!plain.slot && plain.m.running && plain.height === '0 0 1000 560', 'without a buffer the unit is not drawn and counts like any unit at the valve');
+    const refuse = (cfg) => { try { new C().setConfig(cfg); return ''; } catch (err) { return err.message; } };
+    const u = (target) => ({ power: 'sensor.p', heat: 'sensor.h', target });
+    check(/units: target must be one of: valve, buffer/.test(refuse({ units: [u('valve'), u('tank')] })), 'an unknown target is rejected');
+    check(/only one unit can have target: buffer/.test(refuse({ units: [u('valve'), u('buffer'), u('buffer')] })), 'a second unit at the buffer is rejected');
+    check(/needs another unit at the diverter valve/.test(refuse({ units: [u('buffer')] })), 'a cascade of only a unit at the buffer is rejected');
+    check(refuse({ units: [u(), u('buffer')] }) === '' && refuse({ units: [u('valve'), u(null)] }) === '', 'valve, buffer and no target are accepted');
+  }
+
+  // 42. Discussion #423 with #173: the condensate tray heater is a line on the bottom edge of the heat pump box (y 425). A two-line
+  // status pushed the COP down to y 420, where it reached the line; with the tray the block now moves 4 units up. In the focus view
+  // of a narrow card the status is hidden, so the COP keeps its place there instead of dropping below the box.
+  {
+    const demo = setups.find((s) => s.name === 'Cascade, second unit at the buffer');
+    const texts = { en: { units_running: '{n} of {m} heat pump units are running' } };
+    const draw = async (extra, width, tray = true) => {
+      const states = toStates(demo.states('heat'));
+      states['binary_sensor.tray_x'] = { entity_id: 'binary_sensor.tray_x', state: 'on', attributes: {} };
+      const entities = { ...demo.config.entities, ...(tray ? { tray_heater: 'binary_sensor.tray_x' } : {}) };
+      const card = mount({ ...demo.config, ...extra, entities, texts }, hassOf(states));
+      // The status block follows the width of the card with the next update, as with a new state in Home Assistant.
+      card.style.display = 'block'; card.style.width = width; await wait(40);
+      card.hass = hassOf(states); await wait(40);
+      const root = card.shadowRoot;
+      // Text height from the font size, as in the drawing tests.
+      const box = (id) => {
+        const el = root.getElementById(id); if (!el || !el.getClientRects().length) return null;
+        const size = Math.max(...[el, ...el.querySelectorAll('tspan')].map((n) => parseFloat(getComputedStyle(n).fontSize)));
+        let t = Infinity; let b = -Infinity;
+        for (let n = 0; n < el.getNumberOfChars(); n++) { const { y } = el.getStartPositionOfChar(n); t = Math.min(t, y - 0.72 * size); b = Math.max(b, y + 0.22 * size); }
+        return { t, b };
+      };
+      const line = root.querySelector('#heater-tray .heater-el');
+      const out = { wrapped: root.querySelectorAll('#t-hp-status tspan').length === 2, cop: box('t-hp-cop'), power: box('t-hp-power'), status: box('t-hp-status'),
+        copY: root.getElementById('t-hp-cop').getAttribute('y'), trayTop: line ? 425 - parseFloat(getComputedStyle(line).strokeWidth) / 2 : null };
+      card.remove(); return out;
+    };
+    for (const [name, extra, width] of [['wide', { layout: 'wide' }, '900px'], ['narrow', {}, '400px']]) {
+      const o = await draw(extra, width);
+      check(o.wrapped && o.trayTop && o.cop.b + 2 <= o.trayTop && o.power.b + 2 <= o.cop.t && o.status.b <= o.power.t && o.status.t > 340,
+        `${name} card, two status lines and the tray heater: the COP keeps 2 units above the tray line, power and status stay stacked above it (COP ${o.cop.t.toFixed(1)}–${o.cop.b.toFixed(1)}, line from ${o.trayTop}, status from ${o.status.t.toFixed(1)})`);
+    }
+    const plain = await draw({}, '400px', false);
+    check(plain.wrapped && plain.copY === '420' && plain.trayTop === null, `without the tray heater the COP stays at y 420 (${plain.copY})`);
+    const focus = await draw({ narrow_focus: true }, '400px', false);
+    check(focus.copY === '412' && !focus.status && focus.cop.b <= 425, `narrow focus: the status is hidden, the COP keeps y 412 inside the box (y ${focus.copY}, bottom ${focus.cop?.b.toFixed(1)})`);
+    const focusTray = await draw({ narrow_focus: true }, '400px');
+    check(focusTray.copY === '412' && focusTray.cop.b + 2 <= focusTray.trayTop, `narrow focus with the tray heater: the COP keeps 2 units above the line (bottom ${focusTray.cop?.b.toFixed(1)}, line from ${focusTray.trayTop})`);
+  }
+
+  // 43. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
   // turns with its state, else while the tank charges; the circulation loop and its pump come with the circulation keys and turn
   // with `circulation` and end in the house, so they need a room value; a pump name stands under its pump only when it is
   // configured.

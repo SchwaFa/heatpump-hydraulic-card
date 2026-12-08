@@ -120,6 +120,9 @@ const emsStates = (s) => ({
   'sensor.ems_esp_boiler_outdoortemp': ['2.8', '°C'], 'sensor.ems_esp_boiler_dhw_curtemp': ['47.5', '°C'], 'sensor.ems_esp_boiler_dhw_seltemp': ['52', '°C'],
   'sensor.ems_esp_thermostat_hc1_currtemp': ['21.4', '°C'], 'sensor.ems_esp_thermostat_hc1_seltemp': ['21.5', '°C'],
   'sensor.ems_esp_mixer_hc1_flowtemphc': ['34.0', '°C'],
+  // Condensate tray heater (EA0) while defrosting, drain pan temperature (TA4).
+  'binary_sensor.ems_esp_boiler_hpea0': s === 'defrost' ? 'on' : 'off',
+  'sensor.ems_esp_boiler_hpta4': [{ heat: '1.8', dhw: '1.6', defrost: '4.5', idle: '2.1' }[s], '°C'],
   // Totals only; today and month come from the simulated long-term statistics (emsStatistics).
   'sensor.ems_esp_boiler_nrgconscompheating': { state: '4210.5', attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } },
   'sensor.ems_esp_boiler_nrgsuppheating': { state: '17890.2', attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } },
@@ -1183,6 +1186,81 @@ setups.push({
   registry: Object.fromEntries(Object.keys(nibeStates('heat')).map((id) => [id, { platform: 'nibe_heatpump', device_id: 'device-demo-nibe' }])),
   devices: { 'device-demo-nibe': { manufacturer: 'NIBE Energy Systems', model: 'F470 R 3x400V', name: 'F470' } },
   config: { preset: 'nibe', title: 'NIBE F470', hc_type: 'underfloor', power_sources: 'manual' },
+});
+// #316: a combined storage whose hot-water zone takes 30 % of the tank (the installation of #302), and the largest share, 55 %.
+setups.push({
+  name: 'Combined storage, 30 % hot water', sub: 'no preset: layered tank with a small hot-water zone (storage_dhw_share: 30), solar thermal',
+  states: combinedStates, config: { ...combinedSetup.config, storage_dhw_share: 30 },
+});
+setups.push({
+  name: 'Combined storage, 55 % hot water, rods', sub: 'no preset: layered tank with a large hot-water zone (storage_dhw_share: 55) and heater rods',
+  states: (s) => ({ ...combinedStates(s), 'binary_sensor.cs_rod_top': s === 'dhw' ? 'on' : 'off', 'binary_sensor.cs_rod': 'off' }),
+  config: { ...combinedSetup.config, storage_dhw_share: 55, entities: { ...combinedSetup.config.entities, dhw_heater_top: 'binary_sensor.cs_rod_top', buffer_heater: 'binary_sensor.cs_rod' } },
+});
+
+// Comparison of heating runs (#482): a long run in the night with one defrost, then two short runs in the morning. Tap a run in the
+// timeline, then "Compare". The history is the setup's own; the drawing follows the scenarios as in the other demos.
+const runCompareStates = (s) => ({
+  'sensor.rc_mode': { heat: 'Heating', dhw: 'Hot water', defrost: 'Defrost', idle: 'Standby' }[s],
+  'binary_sensor.rc_compressor': s === 'idle' ? 'off' : 'on', 'binary_sensor.rc_defrost': s === 'defrost' ? 'on' : 'off',
+  'sensor.rc_flow': [{ heat: '35.5', dhw: '50', defrost: '24', idle: '29' }[s], '°C'],
+  'sensor.rc_return': [{ heat: '31', dhw: '45', defrost: '27', idle: '28.5' }[s], '°C'],
+  'sensor.rc_power': [{ heat: '1450', dhw: '2000', defrost: '900', idle: '0' }[s], 'W'],
+  'sensor.rc_outdoor': ['3.5', '°C'], 'sensor.rc_dhw': ['48', '°C'],
+});
+setups.push({
+  name: 'Heating runs compared', sub: 'manual mapping: a long run and two short runs in the timeline; select a run and compare it (#482)',
+  states: runCompareStates,
+  history: {
+    'sensor.rc_mode': [[24, 'Standby'], [21, 'Heating'], [17, 'Defrost'], [16.9, 'Heating'], [15, 'Standby'], [10, 'Heating'], [9.5, 'Standby'], [6, 'Heating'], [5.6, 'Standby']],
+    'binary_sensor.rc_compressor': [[24, 'off'], [21, 'on'], [15, 'off'], [10, 'on'], [9.5, 'off'], [6, 'on'], [5.6, 'off']],
+    'binary_sensor.rc_defrost': [[24, 'off'], [17, 'on'], [16.9, 'off']],
+    'sensor.rc_flow': [[24, '29'], [21, '34.5'], [17, '24'], [16.9, '34.5'], [15, '30'], [10, '38'], [9.5, '30'], [6, '39.5'], [5.6, '30']],
+    'sensor.rc_return': [[24, '28.5'], [21, '30.5'], [17, '27'], [16.9, '30.5'], [15, '29'], [10, '33'], [9.5, '29.5'], [6, '34'], [5.6, '29.5']],
+    'sensor.rc_power': [[24, '0'], [21, '1250'], [17, '900'], [16.9, '1250'], [15, '0'], [10, '1900'], [9.5, '0'], [6, '2150'], [5.6, '0']],
+    'sensor.rc_outdoor': [[24, '6'], [21, '4.5'], [18, '3'], [15, '5'], [10, '1.5'], [8, '0.5'], [6, '-0.5']],
+  },
+  config: {
+    title: 'Heating runs', timeline: true,
+    entities: {
+      mode: 'sensor.rc_mode', compressor: 'binary_sensor.rc_compressor', defrost: 'binary_sensor.rc_defrost', flow: 'sensor.rc_flow',
+      return: 'sensor.rc_return', power: 'sensor.rc_power', outdoor: 'sensor.rc_outdoor', dhw_top: 'sensor.rc_dhw',
+    },
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Defrost: 'defrost', Standby: 'idle' },
+  },
+});
+
+// #173: a cascade of two outdoor units, the second one feeding the parallel buffer directly (units[].target: buffer), as on the
+// aroTHERM cascade of the report: unit 1 charges the tank through the diverter valve, unit 2 only heats the buffer. Synthetic values.
+const cascadeStates = (s) => {
+  const v = (heat, dhw, defrost, idle) => ({ heat, dhw, defrost, idle }[s]);
+  return {
+    'sensor.cc_mode': v('Heating', 'Hot water', 'Defrost', 'Standby'),
+    'sensor.cc_unit1_power': [v('2150', '2650', '180', '0'), 'W'], 'sensor.cc_unit1_heat': [v('7.4', '6.3', '0', '0'), 'kW'],
+    'sensor.cc_unit2_power': [v('1370', '1420', '1390', '0'), 'W'], 'sensor.cc_unit2_heat': [v('4.6', '4.7', '4.6', '0'), 'kW'],
+    'sensor.cc_flow': [v('37.2', '52.4', '24.1', '28.0'), '°C'], 'sensor.cc_return': [v('31.6', '46.3', '29.4', '27.5'), '°C'],
+    'sensor.cc_volume': [v('1180', '1150', '1100', '0'), 'l/h'], 'binary_sensor.cc_valve': s === 'dhw' ? 'on' : 'off',
+    'sensor.cc_dhw': [v('48.0', '45.5', '48.0', '48.5'), '°C'], 'sensor.cc_buf_top': [v('38.4', '37.9', '37.1', '33.0'), '°C'],
+    'sensor.cc_buf_bottom': [v('31.0', '31.4', '30.8', '29.6'), '°C'], 'sensor.cc_hc_flow': [v('35.8', '35.4', '35.1', '30.2'), '°C'],
+    'binary_sensor.cc_hc_pump': s === 'idle' ? 'off' : 'on', 'sensor.cc_outdoor': ['-2.4', '°C'], 'binary_sensor.cc_defrost': s === 'defrost' ? 'on' : 'off',
+  };
+};
+setups.push({
+  name: 'Cascade, second unit at the buffer', sub: 'manual mapping: two outdoor units, unit 1 behind the diverter valve, unit 2 straight into the parallel buffer (units[].target: buffer)',
+  states: cascadeStates,
+  config: {
+    title: 'Cascade', hc_type: 'underfloor', run_signal: 'units',
+    entities: {
+      mode: 'sensor.cc_mode', flow: 'sensor.cc_flow', return: 'sensor.cc_return', volume: 'sensor.cc_volume', valve: 'binary_sensor.cc_valve',
+      dhw_top: 'sensor.cc_dhw', buffer_top: 'sensor.cc_buf_top', buffer_bottom: 'sensor.cc_buf_bottom', hc_flow: 'sensor.cc_hc_flow',
+      hc_pump: 'binary_sensor.cc_hc_pump', outdoor: 'sensor.cc_outdoor', defrost: 'binary_sensor.cc_defrost', power: ['sensor.cc_unit1_power', 'sensor.cc_unit2_power'],
+    },
+    units: [
+      { name: 'Unit 1', power: 'sensor.cc_unit1_power', heat: 'sensor.cc_unit1_heat', heat_max_age: 0 },
+      { name: 'Unit 2', power: 'sensor.cc_unit2_power', heat: 'sensor.cc_unit2_heat', heat_max_age: 0, target: 'buffer' },
+    ],
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Defrost: 'defrost', Standby: 'idle' },
+  },
 });
 
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];

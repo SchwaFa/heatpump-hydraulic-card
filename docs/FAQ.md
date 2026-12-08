@@ -47,7 +47,7 @@ Yes. Without `valve` the card takes the hot-water side from the operating mode (
 
 ## The editor lists disabled entities my installation does not need (hot water, brine)
 
-The notice "The preset would use these entities, but they are disabled in Home Assistant" helps when a part is missing because its sensors are switched off. If your installation has no such part, for example no hot water or no ground loop, clear those fields in the editor. A cleared field is saved as `null`: the preset no longer fills it, the notice is gone, and the diagnostic report stays clean. In YAML:
+The notice "The preset would use these entities, but they are disabled in Home Assistant" helps when a part is missing because its sensors are switched off. If your installation has no such part, for example no hot water or no ground loop, set those fields to `null` in the card's YAML (*Show code editor*). The editor cannot do this for you: a disabled entity has no state in Home Assistant, so its field is already empty and there is nothing to clear. With `null` the preset no longer fills the field, the notice is gone, and the diagnostic report stays clean:
 
 ```yaml
 entities:

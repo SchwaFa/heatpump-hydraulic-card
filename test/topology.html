@@ -484,11 +484,13 @@
   // on both walls independently of the snapshot rotation, including every combination
   // of solar and hot-water preparation that can occupy the same wall.
   if (!dump && !sweep) {
-    for (const [storage, dhw] of [['parallel', 'tank'], ['parallel', 'fws'], ['combined', 'tank'], ['combined', 'fws'], ['combined', 'tit']]) {
+    // A combined storage also with the smallest hot-water share (#316), where the rods have the least room.
+    for (const [storage, dhw, share] of [['parallel', 'tank'], ['parallel', 'fws'], ['combined', 'tank'], ['combined', 'fws'], ['combined', 'tit'], ['combined', 'tank', 30], ['combined', 'tit', 30]]) {
       const station = storage === 'parallel' && dhw === 'fws';
       for (const solar of station ? [false] : [false, true]) for (let mask = 0; mask < 16; mask++) {
         const c = { storage, dhw, hcs: mask % 2 ? 6 : 1, primary: true, boiler: true };
         const config = installation(c, mask);
+        if (share) config.storage_dhw_share = share;
         config.language = mask % 2 ? 'de' : 'en';
         config.narrow_values = true;
         config.hc_return_label = true;
@@ -503,7 +505,7 @@
           delete ent[`${tank}_heater`];
           for (const suffix of present) ent[`${tank}_heater${suffix}`] = 'binary_sensor.t_rod';
         }
-        const name = `wall ${storage} ${dhw} solar=${solar} rods=${mask} ${config.language} ${config.layout} hc${c.hcs}`;
+        const name = `wall ${storage} ${dhw}${share ? ` share=${share}` : ''} solar=${solar} rods=${mask} ${config.language} ${config.layout} hc${c.hcs}`;
         let card;
         // In "cool" the rods report their power, which stands at each rod where there is room (#449).
         for (const mode of ['heat', 'cool'].filter((m) => want(`${name} ${m}`))) {
@@ -615,12 +617,15 @@
         await probe(`${LONG}: ${name}`, named(config), { ...widen({ ...statesOf(c, idx % 2 ? 'cool' : 'heat'), ...extra }), 'sensor.t_system': [low ? '0.4' : '10.2', 'bar'] }, { narrow });
         idx++;
       }
-    // Heat source: source type × unit drawing (air only; brine and water draw the loop) × brine pressure × spread (off, K, °C) × source flow.
+    // Heat source: source type × unit drawing (air only; brine and water draw the loop) × brine pressure × spread (off, K, °C) × source flow
+    // × a second unit of a cascade at the buffer (#173, units[].target: buffer), whose slot stands under the heat pump
+    // × the condensate tray heater of an air unit (#423), a line on the bottom edge of the box under the COP. An air unit draws no
+    // brine pressure and no source flow, so the tray runs only without them: the doubled air cases had pushed the run to its time limit.
     const UNITS = [...HFC_UNIT_STYLES.filter((u) => u !== 'auto').flatMap((u) => (u === 'vaillant' ? HFC_UNIT_SIZES.map((size) => [u, size])
       : ['panasonic', 'bosch', 'buderus', 'bosch_compact', 'buderus_compact'].includes(u) ? [[u, 'medium'], [u, 'large']] : [[u]]))];
     idx = 0;
     for (const source of [...SOURCES, 'exhaust']) for (const [unit, size] of source === 'air' ? UNITS : [['generic']]) for (const pressure of [false, true])
-      for (const spread of [true, false]) for (const volume of [false, true]) {
+      for (const spread of [true, false]) for (const volume of [false, true]) for (const atBuffer of [false, true]) for (const tray of source === 'air' && !pressure && !volume ? [false, true] : [false]) {
         const c = { storage: 'parallel', dhw: 'tank', primary: true, hcs: 1 };
         const config = installation(c, 0);
         const narrow = placed(config, idx);
@@ -629,8 +634,13 @@
         Object.assign(config.entities, { source_in: 'sensor.t_src_in', source_out: 'sensor.t_src_out' });
         if (pressure) config.entities.brine_pressure = 'sensor.t_brine_pressure';
         if (volume) config.entities.source_volume = 'sensor.t_src_volume';
-        const extra = { 'sensor.t_src_in': ['4.2', '°C'], 'sensor.t_src_out': ['1.1', '°C'], 'sensor.t_brine_pressure': ['1.6', 'bar'], 'sensor.t_src_volume': ['1650', 'L/h'] };
-        const name = `zone source ${source} ${unit}${size ? `-${size}` : ''}${pressure ? ' pressure' : ''}${spread ? '' : ' nospread'}${volume ? ' volume' : ''} ${narrow ? 'narrow' : config.layout}`;
+        if (tray) Object.assign(config.entities, { tray_heater: 'binary_sensor.t_tray', tray_temp: 'sensor.t_tray_temp' });
+        if (atBuffer) config.units = [{ power: 'sensor.t_unit1', heat: 'sensor.t_unit1_heat', heat_max_age: 0 },
+          { name: 'Unit 2', power: 'sensor.t_unit2', heat: 'sensor.t_unit2_heat', heat_max_age: 0, target: 'buffer' }];
+        const extra = { 'sensor.t_src_in': ['4.2', '°C'], 'sensor.t_src_out': ['1.1', '°C'], 'sensor.t_brine_pressure': ['1.6', 'bar'], 'sensor.t_src_volume': ['1650', 'L/h'],
+          'binary_sensor.t_tray': 'on', 'sensor.t_tray_temp': ['1.8', '°C'],
+          ...(atBuffer ? { 'sensor.t_unit1': ['2150', 'W'], 'sensor.t_unit1_heat': ['7.4', 'kW'], 'sensor.t_unit2': ['3250', 'W'], 'sensor.t_unit2_heat': ['11.8', 'kW'] } : {}) };
+        const name = `zone source ${source} ${unit}${size ? `-${size}` : ''}${pressure ? ' pressure' : ''}${spread ? '' : ' nospread'}${volume ? ' volume' : ''}${atBuffer ? ' unitbuf' : ''}${tray ? ' tray' : ''} ${narrow ? 'narrow' : config.layout}`;
         if (!sweep) await probe(name, config, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
         await probe(`${LONG}: ${name}`, named(config), widen({ ...statesOf(c, idx % 2 ? 'defrost' : 'heat'), ...extra }), { narrow });
         // spread_unit °C makes the ΔT label wider: the same case in °C, at the same place, so the K cases keep their layout.
@@ -639,7 +649,9 @@
           if (!sweep) await probe(`${name} degC`, deg, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
           await probe(`${LONG}: ${name} degC`, named(deg), widen({ ...statesOf(c, idx % 2 ? 'defrost' : 'heat'), ...extra }), { narrow });
         }
-        idx++;
+        // The cases with the unit at the buffer and with the tray heater share the place and state of their case without them,
+        // so those keep their layout.
+        if (atBuffer && (tray || source !== 'air' || pressure || volume)) idx++;
       }
   }
 
