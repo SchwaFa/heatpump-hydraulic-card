@@ -10697,7 +10697,8 @@ HeatpumpFlowCard.styles = `
   .chip .ico { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 4px; fill: none; stroke: currentColor; stroke-width: 2.2; }
   svg { width: 100%; height: auto; display: block; }
   text { fill: var(--primary-text-color); font-family: var(--ha-font-family-body, inherit); }
-  .tap { cursor: pointer; }
+  /* Only a part with an entity reacts to a tap; without one (an unmapped key) the pointer would promise an action. */
+  .tap[data-entity] { cursor: pointer; }
   .small { font-size: calc(15px * var(--k2, 1)); fill: var(--hfc-muted); }
   .series-title { font-size: 14px; fill: var(--primary-text-color); }
   .room-temp { font-weight: 600; fill: var(--primary-text-color); }
