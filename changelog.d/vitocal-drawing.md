@@ -1,0 +1,1 @@
+- The Viessmann Vitocal drawing now looks like the Vitocal 250-A / 252-A outdoor unit: a black front of fine vertical ribs with the fan on the left, a small badge plate at the top centre, on a grey design floor console, instead of a tall box with horizontal louvres. `unit_size: large` draws the tall unit with two fans one above the other on the left; the demo offers both.

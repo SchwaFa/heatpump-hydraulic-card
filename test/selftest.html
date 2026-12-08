@@ -2762,6 +2762,9 @@
     const sizes = (c) => C._formSchema(c).schema.flatMap(keysOf).find((x) => x.name === 'unit_size')?.selector.select.options.map((x) => x.label).join();
     check(sizes({ unit_style: 'buderus_compact' }) === '1 fan,2 fans' && sizes({ unit_style: 'bosch' }) === '4 to 7 kW,10 and 12 kW' && !sizes({ unit_style: 'buderus_tall' }),
       'the editor offers the sizes of the casings that have two');
+    const vies = '1 fan (4 to 8 kW),2 fans (10 to 19 kW)';
+    check(sizes({ unit_style: 'viessmann' }) === vies && sizes({ preset: 'vicare' }) === vies && sizes({ preset: 'open3e', unit_style: 'auto' }) === vies
+      && !sizes({ preset: 'vicare', unit_style: 'lambda' }), 'the editor offers the two Vitocal sizes for the Viessmann drawing and the ViCare and Open3E presets');
 
     // The operation modes are settings, not states: not mapped until the card reads auto and manual as settings.
     const r = C._resolve(cfg, hassOf(toStates(both.states('heat')), both.registry));
@@ -4912,6 +4915,13 @@
     check(o.wolf === 1 && o.snows === 1, 'CHA unit gets one snowflake while defrosting');
     o = await draw(setups[2], 'heat');
     check(o.vies === 1 && o.ring === 0 && o.fans === 1, `ViCare preset draws the Viessmann Vitocal unit (${JSON.stringify(o)})`);
+    // Vitocal 250-A: one fan by default, the tall casing with two fans with unit_size large; neither ViCare nor Open3E reports the size.
+    o = await draw(setups[2], 'heat', { unit_size: 'large' });
+    check(o.vies === 1 && o.fans === 2 && o.fan2on === true && o.ok, `Vitocal large has two fans and both spin (${JSON.stringify(o)})`);
+    o = await draw(setups[2], 'defrost', { unit_size: 'large' });
+    check(o.vies === 1 && o.snows === 2, 'two snowflakes on the two-fan Vitocal');
+    o = await draw(setups[2], 'heat', { unit_size: 'small' });
+    check(o.vies === 1 && o.fans === 1, 'a Vitocal without a large size keeps one fan');
     o = await draw(setups[4], 'heat');
     check(o.bosch === 1 && o.ring === 0 && o.fans === 1, `EMS-ESP preset draws the Bosch/Buderus unit (${JSON.stringify(o)})`);
     o = await draw(setups[3], 'heat');
