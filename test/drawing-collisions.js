@@ -5,6 +5,21 @@ function schematicMatrix(el, svg) {
   return svg.getScreenCTM().inverse().multiply(el.getScreenCTM());
 }
 
+// Sample points every 4 units along a pipe, in the pipe's own coordinates. They depend only on its path, and the topology test
+// draws the same pipes thousands of times, so each path asks the browser once: getPointAtLength was about a third of that run.
+const PIPE_SAMPLES = new Map();
+function pipeSamples(pipe) {
+  const key = pipe.getAttribute('d');
+  let points = PIPE_SAMPLES.get(key);
+  if (!points) {
+    const len = pipe.getTotalLength();
+    points = [];
+    for (let at = 0; at <= len; at += 4) points.push(pipe.getPointAtLength(at));
+    PIPE_SAMPLES.set(key, points);
+  }
+  return points;
+}
+
 // Text gets its height from the font size: from cap height above to descender depth below the baseline of every character.
 // getBBox uses the line metrics of whatever font the browser picked, and Firefox on Linux reports a line about a third taller
 // than Chromium, so stacked labels 22 units apart (power over COP) touched there only. The width stays measured.
@@ -94,10 +109,10 @@ function drawingCollisions(svg) {
     if (!visible(pipe)) continue;
     const m = schematicMatrix(pipe, svg);
     const r = parseFloat(getComputedStyle(pipe).strokeWidth) / 2 || 2;
-    let len = 0; try { len = pipe.getTotalLength(); } catch (err) { continue; }
+    let samples; try { samples = pipeSamples(pipe); } catch (err) { continue; }
     const hitBy = new Set();
-    for (let at = 0; at <= len; at += 4) {
-      const { x, y } = pipe.getPointAtLength(at).matrixTransform(m);
+    for (const point of samples) {
+      const { x, y } = point.matrixTransform(m);
       if (covered(x, y)) continue;
       const dot = { l: x - r, r: x + r, t: y - r, b: y + r };
       for (const label of labels) if (!hitBy.has(label) && boxesOverlap(label.b, dot)) hitBy.add(label);
