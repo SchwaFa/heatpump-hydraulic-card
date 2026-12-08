@@ -9362,6 +9362,103 @@
     bare.remove();
   }
 
+  // 45. #493 part 2: the boiler in parallel through a hydraulic separator, as a fixed slot of the generator column. The parallel
+  // boiler has its own block below the heat pump with its own flow and return and a check valve on each generator's flow; the
+  // separator stands between the generators and the valve, and the consumers draw from it like from a parallel buffer. Standing
+  // boilers show their switch points (bivalence), the heat pump block the alternative point. Without the options nothing changes.
+  {
+    const ids = { mode: 'sensor.mode', power: 'sensor.hp_power', valve: 'sensor.valve', outdoor: 'sensor.outdoor',
+      boiler_state: 'binary_sensor.boiler', dhw_top: 'sensor.dhw', hc_flow: 'sensor.hc_flow' };
+    const state = (hp, boiler, extra = {}) => toStates({
+      'sensor.mode': hp === 'dhw' ? 'DHW' : hp ? 'Heating' : 'Standby', 'sensor.hp_power': [hp ? '1500' : '0', 'W'],
+      'sensor.valve': hp === 'dhw' ? 'Tank' : 'Room', 'sensor.outdoor': ['4.5', '°C'], 'binary_sensor.boiler': boiler ? 'on' : 'off',
+      'sensor.dhw': ['48', '°C'], 'sensor.hc_flow': ['35', '°C'], ...extra,
+    });
+    const base = { mode_map: { Heating: 'heating', DHW: 'dhw', Standby: 'idle' }, valve_map: { Tank: 'dhw', Room: 'heating' }, primary_pump: false, entities: ids };
+    const on = (card, id) => !!card.shadowRoot.getElementById(id)?.classList.contains('on');
+    const has = (card, id) => !!card.shadowRoot.getElementById(id);
+    const text = (card, id) => card.shadowRoot.getElementById(id)?.textContent || '';
+    const throws = (cfg) => { try { document.createElement('heatpump-flow-card').setConfig(cfg); return false; } catch (err) { return true; } };
+
+    const par = mount({ ...base, boiler_parallel: true }, hassOf(state(true, false))); await wait(20);
+    check(par._parts.boilerParallel && !par._parts.separator && has(par, 'boiler') && par.shadowRoot.getElementById('boiler').classList.contains('parallel')
+      && !has(par, 'f-boiler') && has(par, 'p-boiler-vl') && has(par, 'p-boiler-rl') && has(par, 'p-vl-hp')
+      && par.shadowRoot.querySelectorAll('.check-valve').length === 2, 'parallel boiler: own block, own pipes, two check valves, no box on the flow pipe');
+    check(on(par, 'f-vl-hp') && on(par, 'f-rl') && on(par, 'f-rl-com') && !on(par, 'f-boiler-vl') && !on(par, 'f-boiler-rl')
+      && on(par, 'p-boiler-rl') && !on(par, 'p-boiler-vl'), 'parallel boiler, heat pump only: the boiler stands, its return still shows the water it holds');
+    par.hass = hassOf(state(false, true)); await wait(10);
+    check(par._flowModel().generatorMode === 'boiler_only' && on(par, 'f-boiler-vl') && on(par, 'f-boiler-vl-top') && on(par, 'f-boiler-rl')
+      && on(par, 'f-rl-com') && on(par, 'f-vl') && !on(par, 'f-vl-hp') && !on(par, 'f-rl'), 'parallel boiler alone: its loop and the common pipes flow, the heat pump stretch stands');
+    par.hass = hassOf(state(true, true)); await wait(10);
+    check(['f-vl-hp', 'f-rl', 'f-boiler-vl', 'f-boiler-rl', 'f-vl'].every((id) => on(par, id)), 'parallel boiler with the heat pump: both loops flow');
+    par.remove();
+    const brine = mount({ ...base, boiler_parallel: true, source_type: 'brine' }, hassOf(state(true, false))); await wait(10);
+    check(!brine._parts.boilerParallel && has(brine, 'f-boiler'), 'a ground loop takes the room below the heat pump: the boiler stays in series');
+    brine.remove();
+    check(throws({ boiler_parallel: 'yes' }) && throws({ hydraulic_separator: 1 }), 'boiler_parallel and hydraulic_separator must be true or false');
+
+    const sep = mount({ ...base, hydraulic_separator: true, entities: { ...ids, boiler_state: null, hc_pump: 'binary_sensor.hc_pump' } },
+      hassOf(state(true, false, { 'binary_sensor.hc_pump': 'on' }))); await wait(20);
+    check(sep._parts.separator && !sep._parts.boilerParallel && has(sep, 'separator') && !has(sep, 'boiler') && /^M366 250/.test(sep.shadowRoot.getElementById('p-vl').getAttribute('d'))
+      && on(sep, 'f-vl-hp') && on(sep, 'f-rl-sec'), 'separator alone: drawn between heat pump and valve, no boiler added');
+    sep.hass = hassOf(state(false, false, { 'binary_sensor.hc_pump': 'on' })); await wait(10);
+    check(!on(sep, 'f-vl-hp') && !on(sep, 'f-rl') && on(sep, 'f-hc-vl') && on(sep, 'f-vl') && on(sep, 'f-rl-sec'),
+      'separator: the circuit pump draws from the separator while the heat pump stands');
+    sep.hass = hassOf(state(false, false, { 'binary_sensor.hc_pump': 'off' })); await wait(10);
+    check(sep.shadowRoot.getElementById('g-sep-top').getAttribute('stop-color').startsWith('color-mix'), 'separator: water that does not move fades like an idle pipe');
+    sep.remove();
+    const sepBoiler = mount({ ...base, hydraulic_separator: true }, hassOf(state(false, true))); await wait(10);
+    check(sepBoiler._parts.boilerParallel && sepBoiler._parts.separator && on(sepBoiler, 'f-vl-com') && on(sepBoiler, 'f-rl-com') && on(sepBoiler, 'f-boiler-vl') && !on(sepBoiler, 'f-vl-hp'),
+      'separator with a boiler: the boiler gets its block and reaches the separator through the common stretch');
+    sepBoiler.remove();
+    const pumped = mount({ ...base, primary_pump: true, hydraulic_separator: true }, hassOf(state(true, false))); await wait(10);
+    const pump = pumped.shadowRoot.getElementById('impeller-primary')?.closest('g.tap')?.querySelector('circle.pump');
+    const sepBox = pumped.shadowRoot.querySelector('.sep-box');
+    check(pump && +pump.getAttribute('cx') + 16 < +pumped.shadowRoot.querySelector('#cv-hp .cv-body').getBBox().x + 1 && +sepBox.getAttribute('x') >= 340
+      && +sepBox.getAttribute('x') + +sepBox.getAttribute('width') <= 380, 'with a primary pump the tee and the separator move right, the separator stays left of the valve column');
+    pumped.remove();
+    // The flow temperature sits right of the heat pump box and below the separator title, with and without a primary pump.
+    for (const pp of [false, true]) {
+      const lab = mount({ ...base, entities: { ...ids, flow: 'sensor.flow' }, primary_pump: pp, hydraulic_separator: true }, hassOf(state(true, true, { 'sensor.flow': ['41.5', '°C'] }))); await wait(10);
+      const vl = lab.shadowRoot.getElementById('t-vl').getBBox(); const box = lab.shadowRoot.getElementById('hp-box').getBBox();
+      const title = lab.shadowRoot.querySelector('.sep-title').getBBox();
+      check(vl.width > 0 && vl.x >= box.x + box.width && (title.y + title.height <= vl.y || title.x >= vl.x + vl.width),
+        `separator${pp ? ' and primary pump' : ''}: the flow temperature stays clear of the heat pump box and the separator title (${JSON.stringify({ vl: [vl.x, vl.y, vl.width], title: [title.x, title.y + title.height] })})`);
+      lab.remove();
+    }
+    const brineSep = mount({ ...base, hydraulic_separator: true, source_type: 'brine' }, hassOf(state(true, false))); await wait(10);
+    check(!brineSep._parts.separator && !brineSep._parts.boilerParallel && has(brineSep, 'f-boiler'), 'a boiler in series (ground loop) takes the separator\'s stretch: no separator');
+    brineSep.remove();
+    check(throws({ hydraulic_separator: true, buffer: true }) && throws({ hydraulic_separator: true, series_buffer: true })
+      && throws({ hydraulic_separator: true, storage: 'combined' }), 'a separator excludes a buffer, a series buffer and a combined storage');
+
+    const bv = mount({ ...base, boiler_parallel: true, bivalence_heating: -5, bivalence_dhw: 'number.biv_dhw', alternative_point: -15 },
+      hassOf(state(true, false, { 'number.biv_dhw': ['0', '°C'] }))); await wait(10);
+    check(/< -5 °C$/.test(text(bv, 't-boiler-biv')) && /< 0 °C$/.test(text(bv, 't-boiler-biv2')), `bivalence points while the boiler stands, one line each (${text(bv, 't-boiler-biv')} | ${text(bv, 't-boiler-biv2')})`);
+    check(/off < -15 °C/.test(text(bv, 't-outdoor-hp')), `alternative point beside the outdoor temperature (${text(bv, 't-outdoor-hp')})`);
+    bv.hass = hassOf(state(false, true, { 'number.biv_dhw': ['0', '°C'] })); await wait(10);
+    check(text(bv, 't-boiler-biv') === '' && text(bv, 't-boiler-biv2') === '', 'a running boiler shows its values instead of the bivalence points');
+    bv.remove();
+    const plain = mount({ ...base, boiler_parallel: true }, hassOf(state(true, false))); await wait(10);
+    check(text(plain, 't-boiler-biv') === plain._i.boiler_off && text(plain, 't-boiler-biv2') === '' && !/off </.test(text(plain, 't-outdoor-hp')), 'without the points: "boiler off" and the plain outdoor temperature');
+    plain.remove();
+    check(throws({ bivalence_heating: 'cold' }) && throws({ alternative_point: true }) && !throws({ bivalence_dhw: 'number.x', alternative_point: -15 }), 'a switch point is a temperature or an entity id');
+
+    const fieldNames = (cfg) => { const out = []; const walk = (list) => (list || []).forEach((f) => { if (f.name) out.push(f.name); walk(f.schema); }); walk(C._formSchema(cfg).schema); return out; };
+    const plainFields = fieldNames({ entities: {} });
+    check(plainFields.includes('hydraulic_separator') && !plainFields.includes('boiler_parallel') && !plainFields.includes('bivalence_heating'), 'editor: the separator always, the boiler options wait for a boiler entity');
+    const boilerFields = fieldNames({ entities: { boiler_state: 'binary_sensor.boiler' }, bivalence_dhw: 'number.biv' });
+    check(['boiler_parallel', 'bivalence_heating', 'alternative_point'].every((n) => boilerFields.includes(n)) && !boilerFields.includes('bivalence_dhw'),
+      'editor: boiler options with a boiler entity; a switch point from an entity has no number field');
+    check(!fieldNames({ entities: {}, buffer: true }).includes('hydraulic_separator') && !fieldNames({ entities: {}, storage: 'combined' }).includes('hydraulic_separator'),
+      'editor: no separator switch beside a buffer or a combined storage');
+
+    const plainCard = mount(base, hassOf(state(true, false))); await wait(10);
+    check(!('boilerParallel' in plainCard._parts) && !('separator' in plainCard._parts) && has(plainCard, 'f-boiler') && !has(plainCard, 'separator')
+      && !plainCard.shadowRoot.querySelector('.check-valve'), 'without the new options the boiler stays in series and nothing else is added');
+    plainCard.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';

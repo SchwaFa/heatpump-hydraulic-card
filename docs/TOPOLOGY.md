@@ -187,7 +187,8 @@ Not every combination exists, and that is intended: a storage strategy is one ch
 | Solar thermal | into DHW tank | into DHW tank | into DHW tank | into the lower zone | target follows the storage |
 | Wood stove | – | yes | – | yes | needs thermal separation and volume; series buffers are too small |
 | Boiler in series (hybrid) | yes | yes | yes | yes | sits on the flow pipe before the valve |
-| Boiler in parallel (bivalent) | – | yes | – | yes | needs a store as hydraulic separation |
+| Boiler in parallel (bivalent, `boiler_parallel`) | yes | yes | yes | yes | fixed slot under the heat pump (x 60–280, y 490–552), its flow and return joined to the heat pump's by tees with a check valve on each flow; air source only, not with a second outdoor unit at the buffer, which uses the same room (#493) |
+| Hydraulic separator (`hydraulic_separator`) | yes | – | – | – | fixed slot on the flow and return between the heat pump and the diverter valve (x 330–380); the circuits run their own loop behind it; with or without a parallel boiler; left out where the boiler stays in series (#493) |
 | Second outdoor unit at the buffer (`units[].target: buffer`) | – | yes | – | – | fixed slot under the heat pump (x 50–290, y 548–626), its pipes into the buffer bottom at x 560 and 600; the drawing grows to 650 units (#173) |
 | Cooling | yes | yes, if the buffer is a cooling buffer | yes | bypasses the storage | a combined tank holds hot water and is never cooled |
 | Heating circuits 1–6 | yes | yes | yes | yes | |
@@ -284,7 +285,7 @@ Shipped separately as the tile `dhw_loss` (cool-down in K/h from verified standb
 | 3 | Phase 1 combined storage and `dhw_type` as fixed slots – **done** ([#133](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/133), 0.14.0) | next minor | step 2 |
 | 4 | Phase 3a boiler in series as a fixed slot – **done for 0.17** | 0.17 after the guided setup | step 2; manual contract first |
 | 5 | Decision point: fixed slots or component refactor (0c/0d) for the tail – **decided for 0.22: fixed slots** (#493 second part, #173), see above | – | requests after steps 3–4 |
-| 6 | Phase 2 wood stove, boiler in parallel | following minors | step 5 |
+| 6 | Phase 2 wood stove, boiler in parallel – **boiler in parallel and hydraulic separator built as fixed slots** (#493 second part); the wood stove remains | following minors | step 5 |
 
 Steps 3 and 4 are independent of each other; whichever has its input first goes first.
 
