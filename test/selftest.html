@@ -9344,6 +9344,24 @@
       && full.includes('dhw_pump_name') && full.includes('circulation_pump_name') && !bare.includes('circulation_pump_name'), 'the editor offers a pump name where its pump can be drawn');
   }
 
+  // 44. Forum 1029598/75: the pointer only where a tap does something. The heat pump opens `mode`; a ViCare card without it showed
+  // the pointer over the box, and a click did nothing. Parts without an entity keep the tap class but are no link.
+  {
+    const vit = setups.find((s) => s.name === 'Viessmann Vitocal');
+    const hass = hassOf(toStates(vit.states('heat')), vit.registry || {});
+    const hpTap = (card) => card.shadowRoot.getElementById('hp-box')?.closest('.tap');
+    const withMode = mount(vit.config, hass);
+    await wait(30);
+    const g1 = hpTap(withMode);
+    check(g1 && g1.dataset.entity === withMode._e.mode && getComputedStyle(g1).cursor === 'pointer', `the heat pump shows the pointer with a mode entity (${g1?.dataset.entity})`);
+    withMode.remove();
+    const bare = mount({ ...vit.config, entities: { ...(vit.config.entities || {}), mode: null } }, hass);
+    await wait(30);
+    const g2 = hpTap(bare);
+    check(g2 && !g2.dataset.entity && getComputedStyle(g2).cursor !== 'pointer', `the heat pump shows no pointer without a mode entity (${g2 && getComputedStyle(g2).cursor})`);
+    bare.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
