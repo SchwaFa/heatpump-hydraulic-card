@@ -1,10 +1,10 @@
 {
   "preset": "vicare",
   "reviewed": {
-    "date": "2026-12-02",
-    "at": "2026-12-02T11:33:48Z",
+    "date": "2026-12-08",
+    "at": "2026-12-08T10:37:19Z",
     "version": null,
-    "note": "core 47f6ca9, 44b9602, 3263178 add sensors only (internal pumps, DHW legionella protection, boiler target temperature); the keys of the preset are unchanged (#544). The internal pump sensors are candidates for the pumps in 0.22."
+    "note": "Core 3865084 uses the action field enums in climate.py and water_heater.py (service schemas); entity ids, translation keys and states unchanged (#596). The internal pump sensors of core 47f6ca9 (#544) remain candidates for the pumps."
   },
   "unmapped": {
     "hc_return": "ViCare has no return temperature per heating circuit; return_temperature belongs to the heat generator.",

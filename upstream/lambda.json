@@ -1,10 +1,10 @@
 {
   "preset": "lambda",
   "reviewed": {
-    "date": "2026-12-02",
-    "at": "2026-12-02T11:33:52Z",
-    "version": "V3.7.5",
-    "note": "V3.7.3 to V3.7.5: cockpit, PV surplus encoding, modbus_register attribute on register sensors, daily counter reset; the entities of the preset are unchanged (#540)."
+    "date": "2026-12-08",
+    "at": "2026-12-08T10:37:23Z",
+    "version": "V3.7.6",
+    "note": "Release V3.7.6 only; no commit to the watched files (#589)."
   },
   "unmapped": {
     "hc_pump": "The heating-circuit registers of the Lambda Modbus interface (5000 + 100n) have no pump state."

@@ -1428,6 +1428,11 @@ const HFC_PRESETS = {
         superheat: s('overheating_temperature'),
         high_pressure: s('high_pressure'),
         low_pressure: s('low_pressure'),
+        // Air inverters from release 2026.12.06 (BenPru/luxtronik c56b725, #910): the saturation temperatures at low and high
+        // pressure (C0232/C0233) and the liquid line TFL1 (C0249), in °C; diagnostic entities, so the details show them.
+        evap_temp: s('evaporation_temperature'),
+        cond_temp: s('condensation_temperature'),
+        liquid_temp: s('liquid_line_temperature_1'),
       };
     },
     // The kWh counters per use (P1136 to P1139 and the heat amounts) exist on newer firmware only; each tile appears where its counter does.

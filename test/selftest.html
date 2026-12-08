@@ -4091,6 +4091,13 @@
     check(e.hc_flow === `sensor.${px}_flow_in_circuit1_temperature` && e.hc_setpoint === `sensor.${px}_flow_in_circuit1_target_temperature` && e.hc_pump === `binary_sensor.${px}_circulation_pump_heating`, 'Luxtronik mixing circuit 1');
     check(e.source_in === `sensor.${px}_heat_source_input_temperature` && e.hot_gas === `sensor.${px}_hot_gas_temperature` && e.superheat === `sensor.${px}_overheating_temperature`
       && e.errors === undefined && e.circulation === undefined, 'Luxtronik source, refrigerant circuit; no error and circulation mapping');
+    // Saturation and liquid-line temperatures of air inverters (release 2026.12.06, upstream review #590); absent before.
+    check(e.evap_temp === undefined && e.cond_temp === undefined && e.liquid_temp === undefined, 'Luxtronik: no saturation or liquid-line temperature without the entities');
+    const refKeys = { evap_temp: 'evaporation_temperature', cond_temp: 'condensation_temperature', liquid_temp: 'liquid_line_temperature_1' };
+    const refReg = { ...reg, ...Object.fromEntries(Object.values(refKeys).map((tk) => [`sensor.${px}_${tk}`, { entity_id: `sensor.${px}_${tk}`, platform: 'luxtronik2', translation_key: tk }])) };
+    const refStates = toStates({ ...s.states('heat'), ...Object.fromEntries(Object.values(refKeys).map((tk, n) => [`sensor.${px}_${tk}`, [['-6.4', '38.2', '33.0'][n], '°C']])) });
+    const refE = C._resolve(s.config, hassOf(refStates, refReg)).entities;
+    check(Object.entries(refKeys).every(([k, tk]) => refE[k] === `sensor.${px}_${tk}`), `Luxtronik: evaporation, condensation and liquid-line temperature (${refE.evap_temp} / ${refE.cond_temp} / ${refE.liquid_temp})`);
     // Without the target number the controller's current target (calc 18, upstream review #242) is the fallback.
     const luxTarget = `sensor.${px}_dhw_target_temperature_controller`;
     const luxReg = { ...Object.fromEntries(Object.entries(reg).filter(([id]) => id !== `number.${px}_dhw_target_temperature`)),
