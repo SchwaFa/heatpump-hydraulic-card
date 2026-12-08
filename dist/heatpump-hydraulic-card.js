@@ -6002,7 +6002,10 @@ class HeatpumpFlowCard extends HTMLElement {
     const el = this._$('t-hp-status');
     if (!el) return;
     const ku = parseFloat(getComputedStyle(this._$('svg')).getPropertyValue('--ku')) || 1;
-    const key = `${text}|${ku}`;
+    // The focus view of a narrow card hides the status and the power: the COP then keeps its place whatever the status.
+    const shown = getComputedStyle(el).display !== 'none';
+    const tray = !!this._$('heater-tray');
+    const key = `${text}|${ku}|${shown}|${tray}`;
     if (el._k === key) return;
     el._k = key;
     const long = text.length * 7.4 * ku > 216;
@@ -6016,14 +6019,18 @@ class HeatpumpFlowCard extends HTMLElement {
       el.append(a, b);
     } else el.textContent = text;
     if (long && !wrapped) { el.setAttribute('textLength', 216); el.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } else { el.removeAttribute('textLength'); el.removeAttribute('lengthAdjust'); }
-    el.setAttribute('y', wrapped ? 362 : 366);
-    this._$('t-hp-power')?.setAttribute('y', wrapped ? 397 : 390);
     // Two status lines push power and COP down; the COP keeps 2 units below the power line (Lithuanian "Karštas vanduo · …", #461).
+    // The condensate tray heater (#423) is a line on the bottom edge of the box: with two lines the block then moves 4 units up,
+    // so the COP keeps 2 units above it.
+    const low = wrapped && shown;
+    const lift = low && tray ? 4 : 0;
+    el.setAttribute('y', (wrapped ? 362 : 366) - lift);
+    this._$('t-hp-power')?.setAttribute('y', (wrapped ? 397 : 390) - lift);
     const cop = this._$('t-hp-cop');
     if (!cop) return;
-    cop.setAttribute('y', wrapped ? 420 : 412);
+    cop.setAttribute('y', low ? 420 - lift : 412);
     // There the pipes of a ground loop, well or exhaust duct leave the box: the COP may then end right of them (layout step).
-    if (wrapped && this._sourceType !== 'air') { cop.dataset.avoid = 'p-src p-src-in p-src-out'; cop.dataset.alt = '284 end'; return; }
+    if (low && this._sourceType !== 'air') { cop.dataset.avoid = 'p-src p-src-in p-src-out'; cop.dataset.alt = '284 end'; return; }
     if (cop.dataset.alt) {
       delete cop.dataset.avoid; delete cop.dataset.alt; delete cop.dataset.placed;
       cop.setAttribute('x', 170); cop.setAttribute('text-anchor', 'middle');

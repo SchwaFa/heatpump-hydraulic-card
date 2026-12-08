@@ -9200,6 +9200,47 @@
     check(refuse({ units: [u(), u('buffer')] }) === '' && refuse({ units: [u('valve'), u(null)] }) === '', 'valve, buffer and no target are accepted');
   }
 
+  // 42. Discussion #423 with #173: the condensate tray heater is a line on the bottom edge of the heat pump box (y 425). A two-line
+  // status pushed the COP down to y 420, where it reached the line; with the tray the block now moves 4 units up. In the focus view
+  // of a narrow card the status is hidden, so the COP keeps its place there instead of dropping below the box.
+  {
+    const demo = setups.find((s) => s.name === 'Cascade, second unit at the buffer');
+    const texts = { en: { units_running: '{n} of {m} heat pump units are running' } };
+    const draw = async (extra, width, tray = true) => {
+      const states = toStates(demo.states('heat'));
+      states['binary_sensor.tray_x'] = { entity_id: 'binary_sensor.tray_x', state: 'on', attributes: {} };
+      const entities = { ...demo.config.entities, ...(tray ? { tray_heater: 'binary_sensor.tray_x' } : {}) };
+      const card = mount({ ...demo.config, ...extra, entities, texts }, hassOf(states));
+      // The status block follows the width of the card with the next update, as with a new state in Home Assistant.
+      card.style.display = 'block'; card.style.width = width; await wait(40);
+      card.hass = hassOf(states); await wait(40);
+      const root = card.shadowRoot;
+      // Text height from the font size, as in the drawing tests.
+      const box = (id) => {
+        const el = root.getElementById(id); if (!el || !el.getClientRects().length) return null;
+        const size = Math.max(...[el, ...el.querySelectorAll('tspan')].map((n) => parseFloat(getComputedStyle(n).fontSize)));
+        let t = Infinity; let b = -Infinity;
+        for (let n = 0; n < el.getNumberOfChars(); n++) { const { y } = el.getStartPositionOfChar(n); t = Math.min(t, y - 0.72 * size); b = Math.max(b, y + 0.22 * size); }
+        return { t, b };
+      };
+      const line = root.querySelector('#heater-tray .heater-el');
+      const out = { wrapped: root.querySelectorAll('#t-hp-status tspan').length === 2, cop: box('t-hp-cop'), power: box('t-hp-power'), status: box('t-hp-status'),
+        copY: root.getElementById('t-hp-cop').getAttribute('y'), trayTop: line ? 425 - parseFloat(getComputedStyle(line).strokeWidth) / 2 : null };
+      card.remove(); return out;
+    };
+    for (const [name, extra, width] of [['wide', { layout: 'wide' }, '900px'], ['narrow', {}, '400px']]) {
+      const o = await draw(extra, width);
+      check(o.wrapped && o.trayTop && o.cop.b + 2 <= o.trayTop && o.power.b + 2 <= o.cop.t && o.status.b <= o.power.t && o.status.t > 340,
+        `${name} card, two status lines and the tray heater: the COP keeps 2 units above the tray line, power and status stay stacked above it (COP ${o.cop.t.toFixed(1)}–${o.cop.b.toFixed(1)}, line from ${o.trayTop}, status from ${o.status.t.toFixed(1)})`);
+    }
+    const plain = await draw({}, '400px', false);
+    check(plain.wrapped && plain.copY === '420' && plain.trayTop === null, `without the tray heater the COP stays at y 420 (${plain.copY})`);
+    const focus = await draw({ narrow_focus: true }, '400px', false);
+    check(focus.copY === '412' && !focus.status && focus.cop.b <= 425, `narrow focus: the status is hidden, the COP keeps y 412 inside the box (y ${focus.copY}, bottom ${focus.cop?.b.toFixed(1)})`);
+    const focusTray = await draw({ narrow_focus: true }, '400px');
+    check(focusTray.copY === '412' && focusTray.cop.b + 2 <= focusTray.trayTop, `narrow focus with the tray heater: the COP keeps 2 units above the line (bottom ${focusTray.cop?.b.toFixed(1)}, line from ${focusTray.trayTop})`);
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
