@@ -8180,6 +8180,7 @@ class HeatpumpFlowCard extends HTMLElement {
   }
 
   // { below, fans: [[cx, cy, r, class]], above, snows: [[cx, cy, r]] } in card coordinates. Parts are drawn relative to the block (50, 190).
+  // Every drawing stays between y 35 and 156 of the block: the title above it is drawn first and would be covered (#612), the status follows below.
   _unitArt() {
     const key = this._unitKey();
     const T = (s) => (s ? `<g transform="translate(50 190)">${s}</g>` : '');
@@ -8212,7 +8213,7 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (key.startsWith('vaillant')) {
       // Sizes from the data sheets (width 1100 mm): 765 mm (3.5 / 5.5 kW), 965 mm (7.5 kW), about 1480 mm with two fans (10.5 / 12.5 kW).
-      const size = { 'vaillant-small': [60, 68, 120, 82, 1], 'vaillant-large': [77, 34, 86, 116, 2] }[key] || [60, 45, 120, 105, 1];
+      const size = { 'vaillant-small': [60, 68, 120, 82, 1], 'vaillant-large': [77, 36, 86, 114, 2] }[key] || [60, 45, 120, 105, 1];
       const [x, y, w, h, n] = size;
       const pw = Math.round(w * 0.6);
       const grilles = n === 1
@@ -8231,8 +8232,8 @@ class HeatpumpFlowCard extends HTMLElement {
       if (key === 'panasonic-large') {
         // T-CAP and the larger units (bi-bloc 1340 x 900 mm, monobloc 1410 mm high): a tall pale casing with two fans one above
         // the other on the left and the service panel on the right (#176).
-        const x = 66; const y = 32; const w = 112; const h = 118;
-        const grilles = [[107, y + 32, 25], [107, y + 86, 25]];
+        const x = 66; const y = 36; const w = 112; const h = 114;
+        const grilles = [[107, y + 31, 24], [107, y + 83, 24]];
         return {
           below: T(`<rect class="pana-foot" x="${x + 10}" y="${y + h}" width="15" height="6" rx="1.5"/><rect class="pana-foot" x="${x + w - 25}" y="${y + h}" width="15" height="6" rx="1.5"/><rect class="pana-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><path class="pana-top" d="M${x + 3} ${y + 5} H${x + w - 3}"/>${grilles.map(([cx, cy, r]) => ring(cx, cy, r)).join('')}`),
           fans: grilles.map(([cx, cy, r]) => [...abs(cx, cy), +(r * 0.82).toFixed(1), 'pana-fan']),
@@ -8254,8 +8255,8 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (key === 'viessmann') {
       // Vitocal 250-A: tall graphite body with a softly rounded, full-height horizontal-louvre front.
-      const x = 78; const y = 28; const w = 84; const h = 124; const cx = 120; const cy = 88; const r = 32;
-      const slats = Array.from({ length: 17 }, (_, n) => `<path class="vies-slat" d="M${x + 9} ${y + 12 + n * 6} H${x + w - 9}"/>`).join('');
+      const x = 78; const y = 36; const w = 84; const h = 115; const cx = 120; const cy = 92; const r = 32;
+      const slats = Array.from({ length: 16 }, (_, n) => `<path class="vies-slat" d="M${x + 9} ${y + 12 + n * 6} H${x + w - 9}"/>`).join('');
       return {
         below: T(`<rect class="vies-foot" x="${x + 9}" y="${y + h}" width="14" height="5" rx="1.5"/><rect class="vies-foot" x="${x + w - 23}" y="${y + h}" width="14" height="5" rx="1.5"/><rect class="vies-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/><circle class="vies-well" cx="${cx}" cy="${cy}" r="${r + 3}"/>`),
         fans: [[...abs(cx, cy), r, 'vies-fan']],
@@ -8358,7 +8359,7 @@ class HeatpumpFlowCard extends HTMLElement {
       // Logatherm WLW196i AR (about 0.68 : 1) in silver grey under an overhanging cap. Narrow side strips frame a dark upper panel
       // with a large round shroud, lighter on its lower right, a fan of five broad sickle blades behind a round wire grille and a
       // large hub; below the seam a plain silver panel.
-      const x = 81; const y = 36; const w = 78; const h = 114; const cx = x + w / 2; const cy = y + 43;
+      const x = 81; const y = 38; const w = 78; const h = 112; const cx = x + w / 2; const cy = y + 43;
       const shroud = 27; const hole = 23;
       const pt = (deg, rr) => { const a = (deg * Math.PI) / 180; return `${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)}`; };
       const wires = [9.5, 13, 16.5, 20].map((rr) => `<circle class="nef-wire" cx="${cx}" cy="${cy}" r="${rr}"/>`).join('');
