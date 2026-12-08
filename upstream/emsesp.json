@@ -1,10 +1,10 @@
 {
   "preset": "emsesp",
   "reviewed": {
-    "date": "2026-12-02",
-    "at": "2026-12-02T11:33:54Z",
+    "date": "2026-12-08",
+    "at": "2026-12-08T10:37:25Z",
     "version": "v3.9.1",
-    "note": "hpoperatingmode of BC400/UI800 now reads off/auto/heating/cooling (f3b1f8b); the preset does not use it. Other commits: active faults, lastcode, thermostat clock, CV200 (#537)."
+    "note": "dev only, no release: HA climate hvac_action template follows the boolean format (97f6c89), fault and service codes, dashboard and formatting; boiler_hpactivity and the mapped entities unchanged (#587)."
   },
   "unmapped": {
     "hc_return": "EMS-ESP reports per circuit the flow temperature of the mixer module (MM100) and the thermostat values, no return."

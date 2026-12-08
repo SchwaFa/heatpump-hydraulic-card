@@ -1,10 +1,10 @@
 {
   "preset": "luxtronik",
   "reviewed": {
-    "date": "2026-12-02",
-    "at": "2026-12-02T11:33:51Z",
-    "version": "2026.12.01",
-    "note": "Energy management child device for EVU, Smart Grid and power limitation (0e50256): entity ids and unique ids stay, the entities change their device as the DHW, cooling and ventilation sub-devices did before, which matters only for a card with `device`. Mixing circuit entities only for configured circuits (64a9c7f), water heater fixes. 2026.12.01: the LD9V loses fan_speed (the preset already leaves its fan control signal out), Status 1 changes its states (the preset reads Status) (#541)."
+    "date": "2026-12-08",
+    "at": "2026-12-08T10:37:22Z",
+    "version": "2026.12.06",
+    "note": "2026.12.06: pump names after the controller manual (HUP, ZUP, BUP, BLP, VBO), translation keys unchanged; circulation pump, solar and mixing circuit entities move to their own devices with unchanged unique ids; new air-inverter refrigerant sensors (c56b725) mapped as evap_temp, cond_temp, liquid_temp; group switches for timers and away dates (#590)."
   },
   "sources": [
     {
