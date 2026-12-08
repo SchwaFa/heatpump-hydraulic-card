@@ -9253,7 +9253,91 @@
     check(focusTray.copY === '412' && focusTray.cop.b + 2 <= focusTray.trayTop, `narrow focus with the tray heater: the COP keeps 2 units above the line (bottom ${focusTray.cop?.b.toFixed(1)}, line from ${focusTray.trayTop})`);
   }
 
-  // 43. Forum 1029598/75: the pointer only where a tap does something. The heat pump opens `mode`; a ViCare card without it showed
+  // 43. #493: pumps on the hot-water side and pump names. The charging pump is drawn with `dhw_pump` or its own state entity and
+  // turns with its state, else while the tank charges; the circulation loop and its pump come with the circulation keys and turn
+  // with `circulation` and end in the house, so they need a room value; a pump name stands under its pump only when it is
+  // configured.
+  {
+    const ids = { mode: 'sensor.mode', compressor: 'binary_sensor.compressor', flow: 'sensor.hp_flow', return: 'sensor.hp_return', valve: 'sensor.valve',
+      dhw_top: 'sensor.dhw', hc_flow: 'sensor.hc_flow' };
+    const st = (valve, extra = {}) => toStates({
+      'sensor.mode': 'Heating', 'binary_sensor.compressor': 'on', 'sensor.hp_flow': ['50', '°C'], 'sensor.hp_return': ['42', '°C'], 'sensor.valve': valve,
+      'sensor.dhw': ['48', '°C'], 'sensor.hc_flow': ['35', '°C'], 'sensor.room': ['21', '°C'], ...extra });
+    const cfg = { mode_map: { Heating: 'heating' }, valve_map: { Tank: 'dhw', Room: 'heating' } };
+    let card = mount({ ...cfg, entities: ids }, hassOf(st('Room'))); await wait(20);
+    let el = (id) => card.shadowRoot.getElementById(id);
+    check(!el('impeller-dhw') && !el('impeller-circ') && !card.shadowRoot.querySelector('.pump-name'),
+      'without dhw_pump, circulation keys or names no charging pump, circulation loop or pump name is drawn');
+    card.remove();
+
+    card = mount({ ...cfg, dhw_pump: true, entities: ids }, hassOf(st('Room'))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('impeller-dhw') && !el('impeller-dhw').classList.contains('on'), 'dhw_pump: the charging pump stands still while the valve heats the house');
+    card.hass = hassOf(st('Tank')); await wait(10);
+    check(el('impeller-dhw').classList.contains('on') && el('f-vl-dhw').classList.contains('on'), 'dhw_pump: without a state entity it turns while the tank charges');
+    check(!card.shadowRoot.querySelector('.pump-name'), 'a pump without a configured name stays unnamed');
+    card.remove();
+
+    const own = { ...ids, dhw_pump_state: 'binary_sensor.dhw_pump' };
+    card = mount({ ...cfg, entities: own }, hassOf(st('Tank', { 'binary_sensor.dhw_pump': 'off' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('impeller-dhw') && !el('impeller-dhw').classList.contains('on'), 'dhw_pump_state draws the charging pump and its off state wins over the charging tank');
+    card.hass = hassOf(st('Room', { 'binary_sensor.dhw_pump': 'on' })); await wait(10);
+    check(el('impeller-dhw').classList.contains('on'), 'dhw_pump_state on turns the charging pump');
+    card.hass = hassOf(st('Tank', { 'binary_sensor.dhw_pump': 'unavailable' })); await wait(10);
+    check(el('impeller-dhw').classList.contains('on'), 'an unavailable dhw_pump_state falls back to the charging tank');
+    check(hfcKindOf('dhw_pump_state') === 'onoff', 'dhw_pump_state is an on/off key');
+    card.remove();
+
+    const noHouse = { ...ids, circulation: 'binary_sensor.circ' };
+    card = mount({ ...cfg, circulation_pump_name: 'Wilo Yonos PICO', entities: noHouse }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(!el('p-circ-vl') && !el('p-circ-rl') && !el('impeller-circ') && !card.shadowRoot.querySelector('.pump-name') && el('t-circ').textContent.includes('Circ.'),
+      'without a house no circulation loop, pump or pump name is drawn, and the circulation text stays at the tank');
+    card.remove();
+
+    const circ = { ...noHouse, room: 'sensor.room' };
+    card = mount({ ...cfg, entities: circ }, hassOf(st('Room', { 'binary_sensor.circ': 'off' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('p-circ-vl') && el('p-circ-rl') && el('impeller-circ') && !el('impeller-circ').classList.contains('on') && !el('f-circ-vl').classList.contains('on'),
+      'the circulation key draws the loop to the house and its pump, still while the circulation is off');
+    card.hass = hassOf(st('Room', { 'binary_sensor.circ': 'on' })); await wait(10);
+    check(el('impeller-circ').classList.contains('on') && el('f-circ-vl').classList.contains('on') && el('f-circ-rl').classList.contains('on'),
+      'the circulation pump and its loop run while the circulation is on');
+    check(el('t-circ').textContent.includes('Circ.'), 'the circulation text at the tank stays');
+    card.remove();
+    card = mount({ ...cfg, buffer: true, dhw_type: 'fresh_water', entities: circ }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
+    check(!card.shadowRoot.getElementById('impeller-circ'), 'a fresh-water station draws no circulation loop at the tank'); card.remove();
+    card = mount({ ...cfg, storage: 'combined', dhw_type: 'fresh_water', entities: circ }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
+    check(!card.shadowRoot.getElementById('impeller-circ'), 'nor does a fresh-water station on a combined storage');
+    card.remove();
+
+    const names = { primary_pump: true, primary_pump_name: 'Wilo Yonos PARA', dhw_pump: true, dhw_pump_name: 'Wilo Atmos PICO', circulation_pump_name: 'Wilo Yonos PICO' };
+    card = mount({ ...cfg, ...names, entities: circ }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
+    const texts = [...card.shadowRoot.querySelectorAll('.pump-name')].map((t) => t.textContent).sort();
+    check(texts.join() === 'Wilo Atmos PICO,Wilo Yonos PARA,Wilo Yonos PICO' && [...card.shadowRoot.querySelectorAll('.pump-name')].every((t) => t.dataset.fit),
+      `configured names stand under the primary, charging and circulation pump with a width budget (${texts.join()})`);
+    card.remove();
+    // A house with one row per circuit reaches lower: the circulation pump's name moves below it instead of under its wall.
+    const rows = { ...circ, room: 'sensor.room', hc2_flow: 'sensor.hc_flow', hc2_room: 'sensor.room' };
+    card = mount({ ...cfg, hc_count: 2, circulation_pump_name: 'Wilo Star-Z NOVA', entities: rows }, hassOf(st('Room', { 'binary_sensor.circ': 'on', 'sensor.room': ['21', '°C'] }))); await wait(20);
+    const below = card.shadowRoot.querySelector('.pump-name');
+    check(card._hcCount === 2 && below && +below.getAttribute('y') > 262, `with two circuits the circulation pump's name stands below the house (y ${below?.getAttribute('y')})`);
+    card.remove();
+    card = mount({ ...cfg, primary_pump: false, hc_pump_name: 'MA1', entities: ids }, hassOf(st('Room'))); await wait(20);
+    check([...card.shadowRoot.querySelectorAll('.pump-name')].map((t) => t.textContent).join() === 'MA1', 'hc_pump_name names the circuit pump');
+    card.remove();
+
+    const throws = (config) => { try { document.createElement('heatpump-flow-card').setConfig(config); return false; } catch (err) { return true; } };
+    check(throws({ entities: ids, dhw_pump: 'yes' }) && throws({ entities: ids, dhw_pump_name: 5 }) && !throws({ entities: ids, dhw_pump: true, hc2_pump_name: 'MA2' }),
+      'dhw_pump must be true or false and pump names must be texts');
+    const schema = (config) => C._formSchema(config).schema.flatMap(function keys(x) { return x.schema ? x.schema.flatMap(keys) : [x]; }).map((x) => x.name);
+    const plain = schema({ entities: ids }); const full = schema({ entities: circ, dhw_pump: true }); const bare = schema({ entities: noHouse });
+    check(plain.includes('dhw_pump') && plain.includes('primary_pump_name') && plain.includes('hc_pump_name') && !plain.includes('dhw_pump_name') && !plain.includes('circulation_pump_name')
+      && full.includes('dhw_pump_name') && full.includes('circulation_pump_name') && !bare.includes('circulation_pump_name'), 'the editor offers a pump name where its pump can be drawn');
+  }
+
+  // 44. Forum 1029598/75: the pointer only where a tap does something. The heat pump opens `mode`; a ViCare card without it showed
   // the pointer over the box, and a click did nothing. Parts without an entity keep the tap class but are no link.
   {
     const vit = setups.find((s) => s.name === 'Viessmann Vitocal');
