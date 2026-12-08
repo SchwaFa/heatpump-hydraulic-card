@@ -4148,7 +4148,7 @@ const HFC_KINDS = {
   valve: { domains: ['binary_sensor', 'switch', 'input_boolean', 'sensor', 'select', 'input_select'], onoff: true },
   text: { domains: ['sensor', 'select', 'input_select', 'binary_sensor', 'switch', 'climate', 'water_heater', 'input_text', 'text'] },
   time: { domains: ['time', 'input_datetime', 'sensor', 'input_text', 'text'] },
-  schedule: { domains: ['schedule'] },
+  schedule: { domains: ['schedule', 'calendar'] },
 };
 // Keys of circuits 2 to 6 use the kind of circuit 1 (hc2_flow → hc_flow, hc2_room → room); keys not listed are not checked.
 const HFC_KEY_KINDS = Object.fromEntries(Object.entries({
@@ -5969,7 +5969,11 @@ class HeatpumpFlowCard extends HTMLElement {
     if (start && end) return `${start}–${end}`;
     const schedule = this._st('circulation_schedule');
     const state = String(schedule?.state || '').toLowerCase();
-    const next = this._timeText(schedule?.attributes?.next_event);
+    // A schedule helper names its next change; a calendar (the controller's program in myPyllant, #331) names its current or next
+    // event, which ends at end_time while on and begins at start_time while off.
+    const calendar = String(this._e.circulation_schedule || '').startsWith('calendar.');
+    const a = schedule?.attributes || {};
+    const next = this._timeText(calendar ? (state === 'on' ? a.end_time : a.start_time) : a.next_event);
     if (!next || !['on', 'off'].includes(state)) return '';
     return `${state === 'on' ? this._i.circulation_until : this._i.circulation_from} ${next}`;
   }
