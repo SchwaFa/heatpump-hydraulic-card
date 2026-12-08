@@ -58,6 +58,13 @@
   const sweepLang = params.get('lang') || 'en';
   const sweepWidth = Number(params.get('width')) || 900;
   if (sweep && !HFC_LANGUAGES[sweepLang]) throw new Error(`unknown language ${sweepLang}`);
+  // ?part=installations draws sections 1 to 3 (demos and generated combinations: the snapshot and their long-text pass),
+  // ?part=zones sections 4 and 5 (zone matrices and field cases, collision checks only). The browser test runs the two parts as
+  // separate tests side by side, each with its own time limit; without the parameter (update, dump, only, sweep) everything runs.
+  const part = params.get('part');
+  if (part && !['installations', 'zones'].includes(part)) throw new Error(`unknown part ${part}`);
+  const installationsPart = part !== 'zones';
+  const zonesPart = part !== 'installations';
   const LONG = sweep ? `${sweepLang} ${sweepWidth} px` : 'long texts';
   const fails = []; let checks = 0;
   const check = (ok, label) => { checks++; if (!ok) fails.push(label); };
@@ -167,8 +174,9 @@
   const base = window.HFC_TOPOLOGY_SNAPSHOT;
   // Known layout conflicts: found by the zone matrices and not solved yet by a coordinate or the layout step (#395, data-alt). A
   // matching collision is not counted; an entry that no longer matches anything in a full run fails, so the fix that solves it also
-  // removes it here. Never add an entry to make a new change pass. Empty since the layout step moved the circuit title and the flow
-  // temperature at the mixer.
+  // removes it here. A ?part run checks only the entries of its part: `zones` by default, `part: 'installations'` for a conflict
+  // in sections 1 to 3. Never add an entry to make a new change pass. Empty since the layout step moved the circuit title and the
+  // flow temperature at the mixer.
   const KNOWN = [];
   const knownSeen = new Set();
   const known = (name, hit) => {
@@ -264,7 +272,7 @@
   };
 
   /* ---------- 1. demo installations ---------- */
-  if (!sweep) for (const [i, s] of setups.entries()) {
+  if (!sweep && installationsPart) for (const [i, s] of setups.entries()) {
     for (const layout of [...HFC_LAYOUTS, 'narrow']) {
       const narrow = layout === 'narrow';
       const config = narrow ? s.config : { ...s.config, layout };
@@ -454,7 +462,7 @@
     check(!dead.length, `${label}: flowing pipes do not end at closed pipes (${dead.join(' ')})`);
   };
 
-  if (!sweep) for (const [idx, c] of combos.entries()) {
+  if (!sweep && installationsPart) for (const [idx, c] of combos.entries()) {
     const config = installation(c, idx);
     const name = `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}`;
     let card = null; let shapes = null; let lastSvg;
@@ -480,7 +488,7 @@
   // Each wall can carry a plain rod and one at each sensor height. Exhaust the subsets
   // on both walls independently of the snapshot rotation, including every combination
   // of solar and hot-water preparation that can occupy the same wall.
-  if (!dump && !sweep) {
+  if (!dump && !sweep && installationsPart) {
     // A combined storage also with the smallest hot-water share (#316), where the rods have the least room.
     for (const [storage, dhw, share] of [['parallel', 'tank'], ['parallel', 'fws'], ['combined', 'tank'], ['combined', 'fws'], ['combined', 'tit'], ['combined', 'tank', 30], ['combined', 'tit', 30]]) {
       const station = storage === 'parallel' && dhw === 'fws';
@@ -522,7 +530,7 @@
   // pass draws every demo and every combination once more with, for each text, the longest translation of all built-in languages
   // (a new language is included without a change here), wide but realistic values and long circuit names. Collision checks only:
   // nothing of this pass enters the snapshot.
-  if (!dump) {
+  if (!dump && installationsPart) {
     for (const [i, s] of setups.entries()) {
       for (const layout of [...HFC_LAYOUTS, 'narrow']) {
         const narrow = layout === 'narrow';
@@ -559,7 +567,7 @@
   // Labels only compete inside a zone. The circuit row and the heat source each get every combination of the options that put
   // labels into them, once in English (labels must also fit their budgets) and once with the longest texts and widest values.
   // The rest of the drawing stays fixed; layouts and narrow cards rotate through the cases. Collision checks only, no snapshot.
-  if (!dump) {
+  if (!dump && zonesPart) {
     const LAYOUTS = [...HFC_LAYOUTS, 'narrow'];
     const placed = (config, idx) => {
       const layout = LAYOUTS[idx % LAYOUTS.length];
@@ -655,7 +663,7 @@
   /* ---------- 5. field cases ---------- */
   // Installations from layout bug reports (test/field-cases.js, made by scripts/report-fixture.mjs): as reported, as a narrow
   // card and with long texts and wide values. The preset only lends its unit drawing; every entity is mapped in the case.
-  if (!dump) {
+  if (!dump && zonesPart) {
     for (const f of window.HFC_FIELD_CASES || []) {
       const config = { ...f.config };
       if (!config.unit_style && HFC_PRESETS[f.preset]?.unit_style) config.unit_style = HFC_PRESETS[f.preset].unit_style;
@@ -677,10 +685,10 @@
     return;
   }
   if (!update) check(!!base, 'snapshot baseline test/topology-snapshot.js is loaded');
-  if (!only && !sweep) KNOWN.forEach((x, k) => check(x.sweepOnly || knownSeen.has(k), `known conflict no longer occurs, remove it from KNOWN: ${x.why}`));
+  if (!only && !sweep) KNOWN.forEach((x, k) => check(x.sweepOnly || (part && (x.part || 'zones') !== part) || knownSeen.has(k), `known conflict no longer occurs, remove it from KNOWN: ${x.why}`));
   // The first changed cases are written out in full, so they can be compared with `topology-snapshot.mjs --out` of another state.
   let changed = '';
-  if (!update && base && !only && !sweep) {
+  if (!update && base && !only && !sweep && installationsPart) {
     for (const [key, value] of Object.entries(results)) {
       if (!(key in base)) { check(false, `snapshot: new case ${key} (update the baseline)`); continue; }
       const [g, s] = value.split(' '); const [bg, bs] = base[key].split(' ');

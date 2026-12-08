@@ -37,6 +37,8 @@ New setups and scenarios belong in `demo/setups.js`; assertions belong in `test/
 - **Combinations.** The storage strategies the card draws (direct, parallel buffer, series buffer with and without bypass valve) × hot-water tank (none, tank, tank with solar thermal) × primary pump × 1–6 heating circuits, with source type, emitters, heaters, power sources and layout rotating through the cases. Each combination must render; every pipe must end at another pipe or a component; a flowing pipe must not end at a closed one; components must not overlap; the drawing must stay inside its view box; and the schematic must stay one tab stop with labelled parts.
 - **Visible geometry.** Every demo scenario and generated operating state also checks rendered SVG label bounds against other labels, appliance bodies and the view box. A separate matrix exercises all 16 heater subsets on each storage wall with solar and fresh-water ports, including narrow layouts and cooling readouts. Failures identify the configuration and the two elements. Extend the interacting options and their geometry checks when adding a part. The storage and circuit layout rules are in [the topology plan](docs/TOPOLOGY.md#collision-checks).
 
+The browser test runs the page in two parts, side by side and each with its own time limit: `?part=installations` (demos and combinations with the snapshot and their long-text pass) and `?part=zones` (zone matrices and field cases). `npx playwright test -g "topology test"` runs both; the page without `part` runs everything.
+
 A change that alters the drawing on purpose (a new part, a moved label, a changed text) updates the baseline in the same pull request:
 
 ```bash
