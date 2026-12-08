@@ -5016,16 +5016,6 @@
     check(stops('#drawer-body .drow').length === 1, 'the details are a single tab stop');
     check([...sr.querySelectorAll('.head [data-entity]')].filter((e) => getComputedStyle(e).display !== 'none').every((e) => e.getAttribute('tabindex') === '0' && e.getAttribute('role') === 'button'), 'header chips are tab stops');
     check(sr.getElementById('svg').getAttribute('role') === 'group', 'the schematic is a group, not an image');
-    // The pointer only where a tap does something: the heat pump opens `mode`; without it the box is not a link (forum 1029598/75).
-    const hpTap = (card) => card.shadowRoot.getElementById('hp-box')?.closest('.tap');
-    check(hpTap(c)?.dataset.entity === c._e.mode && getComputedStyle(hpTap(c)).cursor === 'pointer', 'the heat pump shows the pointer with a mode entity');
-    {
-      const bare = mount({ ...s.config, entities: { ...s.config.entities, mode: null } }, hass);
-      await wait(30);
-      const g = hpTap(bare);
-      check(g && !g.dataset.entity && getComputedStyle(g).cursor !== 'pointer', `the heat pump shows no pointer without a mode entity (${g && getComputedStyle(g).cursor})`);
-      bare.remove();
-    }
     const flow = sr.querySelector(`#svg [data-entity="${c._e.flow}"]`);
     check(/32\.4/.test(flow.getAttribute('aria-label') || ''), `schematic parts carry a label with the value (${flow.getAttribute('aria-label')})`);
     // arrow keys move through the schematic, the focused part becomes the tab stop, a frame is drawn
@@ -9261,6 +9251,24 @@
     check(focus.copY === '412' && !focus.status && focus.cop.b <= 425, `narrow focus: the status is hidden, the COP keeps y 412 inside the box (y ${focus.copY}, bottom ${focus.cop?.b.toFixed(1)})`);
     const focusTray = await draw({ narrow_focus: true }, '400px');
     check(focusTray.copY === '412' && focusTray.cop.b + 2 <= focusTray.trayTop, `narrow focus with the tray heater: the COP keeps 2 units above the line (bottom ${focusTray.cop?.b.toFixed(1)}, line from ${focusTray.trayTop})`);
+  }
+
+  // 43. Forum 1029598/75: the pointer only where a tap does something. The heat pump opens `mode`; a ViCare card without it showed
+  // the pointer over the box, and a click did nothing. Parts without an entity keep the tap class but are no link.
+  {
+    const vit = setups.find((s) => s.name === 'Viessmann Vitocal');
+    const hass = hassOf(toStates(vit.states('heat')), vit.registry || {});
+    const hpTap = (card) => card.shadowRoot.getElementById('hp-box')?.closest('.tap');
+    const withMode = mount(vit.config, hass);
+    await wait(30);
+    const g1 = hpTap(withMode);
+    check(g1 && g1.dataset.entity === withMode._e.mode && getComputedStyle(g1).cursor === 'pointer', `the heat pump shows the pointer with a mode entity (${g1?.dataset.entity})`);
+    withMode.remove();
+    const bare = mount({ ...vit.config, entities: { ...(vit.config.entities || {}), mode: null } }, hass);
+    await wait(30);
+    const g2 = hpTap(bare);
+    check(g2 && !g2.dataset.entity && getComputedStyle(g2).cursor !== 'pointer', `the heat pump shows no pointer without a mode entity (${g2 && getComputedStyle(g2).cursor})`);
+    bare.remove();
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);
