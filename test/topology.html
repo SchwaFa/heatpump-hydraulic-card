@@ -242,6 +242,8 @@
     // Long pump names (#493) under every pump that is drawn, with the charging pump on the hot-water flow.
     out.dhw_pump = true;
     for (const key of HFC_PUMP_NAMES) out[key] = 'Wilo Yonos PARA RS 25/7.5 RKC';
+    // Long names for further rooms (#392).
+    if (Array.isArray(config.rooms)) out.rooms = config.rooms.map((r, x) => ({ ...r, name: `Schlafzimmer Dachgeschoss Nord ${x + 1}` }));
     return out;
   };
   // Waits until the schematic stops changing (cheaper than `settled`, for cases that are only checked, not recorded).
@@ -315,6 +317,17 @@
   // Condenser in the combined storage with exhaust air as the source (#253), appended as well.
   for (let hcs = 1; hcs <= 6; hcs++) combos.push({ storage: 'condenser', dhw: 'tit', primary: false, hcs });
 
+  // Further rooms below the circuits (#392), appended as well: one circuit with one to five rooms, two circuits with four, with and
+  // without humidity, so the house fills up to its six rows.
+  for (let rooms = 1; rooms <= 5; rooms++) combos.push({ storage: 'parallel', dhw: 'tank', primary: false, hcs: 1, rooms, humid: rooms % 2 === 0 });
+  for (const humid of [false, true]) combos.push({ storage: 'direct', dhw: 'tank', primary: true, hcs: 2, rooms: 4, humid });
+  const comboName = (c) => `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}${c.rooms ? ` rooms${c.rooms}${c.humid ? ' rh' : ''}` : ''}`;
+  const ROOM_NAMES = ['Ground floor', 'First floor', 'Attic', 'Cellar', 'Office'];
+  const roomsOf = (count, humid) => Array.from({ length: count }, (_, x) => ({ name: ROOM_NAMES[x], temperature: `sensor.t_xroom${x + 1}`,
+    ...(humid ? { humidity: `sensor.t_xroom${x + 1}_rh` } : {}) }));
+  const roomStates = (count) => Object.fromEntries(Array.from({ length: count }, (_, x) => [[`sensor.t_xroom${x + 1}`, [(20.4 + x * 0.7).toFixed(1), '°C']],
+    [`sensor.t_xroom${x + 1}_rh`, [String(44 + x * 3), '%']]]).flat());
+
   // A synthetic installation without preset: every entity is mapped by hand, so the case shows exactly the parts it names.
   const installation = (c, idx) => {
     const ent = {
@@ -350,6 +363,7 @@
       if (n > 1) config[`hc${n}_type`] = EMITTERS[(idx + n) % 3];
     }
     if (c.hcs === 1) config.hc_type = EMITTERS[idx % 3];
+    if (c.rooms) config.rooms = roomsOf(c.rooms, c.humid);
     return config;
   };
   const statesOf = (c, st) => {
@@ -368,6 +382,7 @@
       'binary_sensor.t_boiler': c.boiler && ['heat', 'idle'].includes(st) ? 'on' : 'off', 'sensor.t_boiler_power': [c.boiler && ['heat', 'idle'].includes(st) ? '8000' : '0', 'W'],
       'sensor.t_boiler_flow': ['52', '°C'],
       ...(c.storage === 'condenser' ? { 'sensor.t_src_in': ['21.4', '°C'], 'sensor.t_src_out': ['1.8', '°C'], 'sensor.t_hot_gas': ['68', '°C'] } : {}),
+      ...(c.rooms ? roomStates(c.rooms) : {}),
     };
     for (let n = 1; n <= c.hcs; n++) {
       out[`sensor.t_hc${n}_flow`] = [String(st === 'cool' ? 18 : 34 - n), '°C'];
@@ -467,7 +482,7 @@
 
   if (!sweep && installationsPart) for (const [idx, c] of combos.entries()) {
     const config = installation(c, idx);
-    const name = `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}`;
+    const name = comboName(c);
     let card = null; let shapes = null; let lastSvg;
     // Hot-water operation only where a tank is drawn.
     for (const st of STATES.filter((x) => x !== 'dhw' || c.dhw !== 'none')) {
@@ -553,7 +568,7 @@
     for (const [idx, c] of combos.entries()) {
       const config = named(installation(c, idx));
       const narrow = idx % 2 === 1;
-      const name = `${LONG}: combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''} ${narrow ? 'narrow' : config.layout}`;
+      const name = `${LONG}: ${comboName(c)} ${narrow ? 'narrow' : config.layout}`;
       let card = null;
       for (const st of ['heat', 'dhw', 'cool'].filter((x) => x !== 'dhw' || c.dhw !== 'none')) {
         const hass = hassOf(toStates(widen(statesOf(c, st))));
@@ -661,6 +676,23 @@
         // so those keep their layout.
         if (atBuffer && (tray || source !== 'air' || pressure || volume)) idx++;
       }
+    // House with further rooms (#392): circuits × rooms (up to six rows) × humidity × wide, narrow and phone focus.
+    idx = 0;
+    for (const hcs of [1, 2]) for (let rooms = 1; rooms <= 6 - hcs; rooms++) for (const humid of [false, true]) for (const view of ['wide', 'narrow', 'focus']) {
+      const c = { storage: 'parallel', dhw: 'tank', primary: false, hcs, rooms, humid };
+      const config = installation(c, 0);
+      placed(config, idx);
+      if (view === 'wide' && !config.layout) config.layout = HFC_LAYOUTS[0];
+      if (view !== 'wide') delete config.layout;
+      if (view === 'focus') config.narrow_focus = true;
+      const narrow = view !== 'wide';
+      const extra = { 'sensor.t_hc2_room': ['20.6', '°C'] };
+      if (hcs > 1) config.entities.hc2_room = 'sensor.t_hc2_room';
+      const name = `zone house hc${hcs} rooms${rooms}${humid ? ' rh' : ''} ${view}`;
+      if (!sweep) await probe(name, config, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
+      await probe(`${LONG}: ${name}`, named(config), widen({ ...statesOf(c, idx % 2 ? 'cool' : 'heat'), ...extra }), { narrow });
+      idx++;
+    }
   }
 
   /* ---------- 5. field cases ---------- */
