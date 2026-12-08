@@ -29,11 +29,13 @@ The percentage says how complete a preset is, not how well it was tested: see th
 | [`heishamon`](#heishamon) | 92 % | `hc_pump` | `hc_return` | 20 of 49 | 17 of 32 | yes | – | – |
 | [`wolf`](#wolf) | 100 % | – | `hc_return` | 10 of 49 | 6 of 32 | yes | – | de, en |
 | [`airahome`](#airahome) | 100 % | – | `hc_return` | 18 of 49 | 4 of 32 | yes | – | – |
+| [`lg_thermav`](#lg_thermav) | 84 % | `hc_flow`, `hc_return` | `power`, `hc_pump` | 14 of 49 | 0 of 32 | yes | – | – |
 | [`kronoterm`](#kronoterm) | 100 % | – | `volume`, `hc_return` | 11 of 49 | 9 of 32 | yes | – | – |
-| [`luxtronik`](#luxtronik) | 93 % | `hc_return` | – | 21 of 49 | 15 of 32 | – | – | – |
+| [`luxtronik`](#luxtronik) | 93 % | `hc_return` | – | 24 of 49 | 15 of 32 | – | – | – |
 | [`stiebel_isg`](#stiebel_isg) | 100 % | – | `heat`, `hc_return` | 17 of 49 | 9 of 32 | yes | yes | – |
 | [`thz`](#thz) | 100 % | – | `dhw_top` | 18 of 49 | 8 of 32 | yes | yes | – |
 | [`ebusd`](#ebusd) | 100 % | – | `hc_return` | 20 of 49 | 8 of 32 | yes | – | – |
+| [`arotherm_ebusd`](#arotherm_ebusd) | 100 % | – | `hc_return` | 25 of 49 | 11 of 32 | yes | – | – |
 | [`samsung`](#samsung) | 100 % | – | `hc_return`, `hc_pump` | 11 of 49 | 4 of 32 | yes | – | – |
 | [`ehs_sentinel`](#ehs_sentinel) | 100 % | – | `hc_flow`, `hc_return`, `hc_pump` | 17 of 49 | 12 of 32 | yes | – | – |
 | [`espaltherma`](#espaltherma) | 92 % | `hc_pump` | `hc_flow`, `hc_return` | 14 of 49 | 9 of 32 | yes | – | – |
@@ -46,13 +48,14 @@ English is the reference. A text without a translation shows in English.
 | Language | Card texts | Editor |
 |---|---|---|
 | Deutsch (`de`) | 100 % | 100 % |
-| Polski (`pl`) | 91 % (19 missing) | 90 % (30 missing) |
-| Slovenčina (`sk`) | 100 % | 100 % |
-| Čeština (`cs`) | 100 % | 100 % |
-| Nederlands (`nl`) | 100 % | 100 % |
-| Lietuvių (`lt`) | 100 % | 100 % |
-| Türkçe (`tr`) | 100 % | 100 % |
-| Slovenščina (`sl`) | 100 % | 100 % |
+| Polski (`pl`) | 86 % (31 missing) | 85 % (45 missing) |
+| Slovenčina (`sk`) | 94 % (12 missing) | 95 % (15 missing) |
+| Čeština (`cs`) | 94 % (12 missing) | 95 % (15 missing) |
+| Nederlands (`nl`) | 94 % (12 missing) | 95 % (15 missing) |
+| Lietuvių (`lt`) | 94 % (12 missing) | 95 % (15 missing) |
+| Türkçe (`tr`) | 94 % (12 missing) | 98 % (4 missing) |
+| Slovenščina (`sl`) | 94 % (12 missing) | 95 % (15 missing) |
+| Magyar (`hu`) | 94 % (12 missing) | 95 % (15 missing) |
 
 ## Details per preset
 
@@ -200,6 +203,26 @@ Not mapped:
 - `hc_mixer`: Zone N valve position is reported in %, but it is not documented whether it is a mixing or a zone valve.
 - `circulation`: No circulation pump entity.
 
+### lg_thermav
+
+LG Therma V R290 (ha-lg-thermav-modbus). Core fields 84 %, stat tiles: –.
+
+| Area | Mapped | Shown without its own entity | Not mapped, with reason | Open |
+|---|---|---|---|---|
+| Heat pump | **`compressor`**, `defrost`, **`heat`**, **`flow`**, **`return`**, **`volume`**, `system_pressure`, **`outdoor`**, **`valve`**, `heater` | **`mode`** | **`power`**, `source_in` | `status`, `fan_speed`, `source_volume`, `source_out`, `brine_pressure`, `pv_boost` |
+| Tanks | **`dhw_top`**, **`dhw_target`**, `dhw_heater`, `solar_collector`, `solar_pump` | – | – | `dhw_middle`, `dhw_bottom`, `dhw_mode`, `circulation`, `buffer_top`, `buffer_middle`, `buffer_bottom`, `buffer_mode`, `buffer_heater` |
+| Heating circuit | `hc_setpoint`, `hc_curve_offset`, **`room`** | – | **`hc_pump`** | **`hc_flow`**, **`hc_return`**, `hc_mode`, `hc_volume`, `hc_mixer`, `room_target`, `program` |
+| Details | `compressor_speed`, `suction_temp`, `hot_gas`, `liquid_temp`, `low_pressure`, `high_pressure` | – | `hours`, `starts_total`, `energy_total` | `aux_hours`, `env_energy`, `heat_total`, `evap_temp`, `cond_temp`, `eev`, `superheat`, `subcooling`, `cutout_high_pressure`, `cutout_low_pressure`, `cutout_temperature` |
+
+Not mapped:
+
+- `power`: The integration reads no electrical power.
+- `source_in`: The temperatures before and after the evaporator are refrigerant temperatures, not the air inlet.
+- `hours`: No operating hours register.
+- `starts_total`: No compressor start counter.
+- `energy_total`: No energy counter.
+- `hc_pump`: The mixing pump and the external water pump serve circuits that depend on the installation.
+
 ### kronoterm
 
 Kronoterm. Core fields 100 %, stat tiles: `cop_total`, `energy`, `energy_heating`, `energy_dhw`, `energy_aux`, `cycles_heating`, `cycles_dhw`, `cycles_cooling`, `aux_hours`.
@@ -225,7 +248,7 @@ Luxtronik (Alpha Innotec, Novelan, Roth …). Core fields 93 %, stat tiles: `cop
 | Heat pump | **`mode`**, **`compressor`**, `fan_speed`, `defrost`, **`power`**, **`heat`**, **`flow`**, **`return`**, **`volume`**, `source_volume`, `source_in`, `source_out`, **`outdoor`**, `heater` | **`valve`** | – | `status`, `brine_pressure`, `system_pressure`, `pv_boost` |
 | Tanks | **`dhw_top`**, **`dhw_target`**, `solar_collector`, `solar_pump` | – | – | `dhw_middle`, `dhw_bottom`, `dhw_mode`, `circulation`, `dhw_heater`, `buffer_top`, `buffer_middle`, `buffer_bottom`, `buffer_mode`, `buffer_heater` |
 | Heating circuit | **`hc_flow`**, `hc_setpoint`, **`hc_pump`**, **`room`**, `room_target`, `program` | – | – | **`hc_return`**, `hc_mode`, `hc_volume`, `hc_curve_offset`, `hc_mixer` |
-| Details | `hours`, `starts_total`, `aux_hours`, `heat_total`, `compressor_speed`, `suction_temp`, `hot_gas`, `low_pressure`, `high_pressure`, `superheat` | – | – | `energy_total`, `env_energy`, `evap_temp`, `cond_temp`, `liquid_temp`, `eev`, `subcooling`, `cutout_high_pressure`, `cutout_low_pressure`, `cutout_temperature` |
+| Details | `hours`, `starts_total`, `aux_hours`, `heat_total`, `compressor_speed`, `evap_temp`, `cond_temp`, `suction_temp`, `hot_gas`, `liquid_temp`, `low_pressure`, `high_pressure`, `superheat` | – | – | `energy_total`, `env_energy`, `eev`, `subcooling`, `cutout_high_pressure`, `cutout_low_pressure`, `cutout_temperature` |
 
 ### stiebel_isg
 
@@ -279,6 +302,25 @@ ebusd (Vaillant aroTHERM, HMU). Core fields 100 %, stat tiles: `energy`, `env_en
 Not mapped:
 
 - `hc_return`: The controller reports a desired return temperature per circuit, no measured one; VR 70 / VR 71 sensors depend on the hydraulic scheme.
+
+### arotherm_ebusd
+
+Vaillant aroTHERM / Saunier Duval GeniaAir (arotherm-genia-ebusd). Core fields 100 %, stat tiles: `cop_heating`, `cop_dhw`, `energy`, `energy_heating`, `energy_dhw`, `heat_heating`, `heat_dhw`, `heat_cooling`, `starts`, `hours`, `hours_per_start`.
+
+| Area | Mapped | Shown without its own entity | Not mapped, with reason | Open |
+|---|---|---|---|---|
+| Heat pump | **`mode`**, **`compressor`**, `fan_speed`, `defrost`, **`power`**, **`heat`**, **`flow`**, **`return`**, **`volume`**, `source_in`, `system_pressure`, **`outdoor`**, `heater` | **`valve`** | – | `status`, `source_volume`, `source_out`, `brine_pressure`, `pv_boost` |
+| Tanks | **`dhw_top`**, **`dhw_target`**, `dhw_mode`, `circulation`, `solar_collector`, `solar_pump` | – | `dhw_bottom`, `buffer_top` | `dhw_middle`, `dhw_heater`, `buffer_middle`, `buffer_bottom`, `buffer_mode`, `buffer_heater` |
+| Heating circuit | **`hc_flow`**, `hc_setpoint`, **`hc_pump`**, **`room`**, `room_target` | `hc_mixer` | **`hc_return`** | `hc_mode`, `hc_volume`, `hc_curve_offset`, `program` |
+| Details | `hours`, `starts_total`, `aux_hours`, `energy_total`, `compressor_speed`, `evap_temp`, `cond_temp`, `suction_temp`, `hot_gas`, `high_pressure`, `eev`, `superheat`, `subcooling` | – | `env_energy`, `heat_total` | `liquid_temp`, `low_pressure`, `cutout_high_pressure`, `cutout_low_pressure`, `cutout_temperature` |
+
+Not mapped:
+
+- `buffer_top`: The VR 70 sensors S1 to S6 sit where the installer wired them; which one is the buffer or the tank bottom depends on the hydraulic scheme.
+- `dhw_bottom`: See buffer_top: a VR 70 sensor whose position depends on the installation.
+- `hc_return`: The controller reports no measured return temperature per circuit.
+- `heat_total`: The integration counts heat per use only (energy_thermal_hc, energy_thermal_hwc); heat_total and the heat tile read one entity, so the two counters are the heat_heating and heat_dhw tiles instead.
+- `env_energy`: Environmental yield exists per use (energy_env_yield_hc, energy_env_yield_hwc) and as the controller's yield total (bass3_yield_total, kWh); its relation to the electricity counter of both units is not documented, so it is not mapped.
 
 ### samsung
 

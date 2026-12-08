@@ -23,7 +23,7 @@ What each release contained is in the [changelog](../CHANGELOG.md). The 0.16 lin
 | 2 | 0.19.0 · Understand a cycle | Select a heating or hot-water cycle and see its duration and the measurements that explain it. | released on 14 November |
 | 3 | 0.20.0 · Confirm the installation | Resolve an ambiguous layout in the editor by answering a short question and seeing the result. | released on 22 November |
 | 4 | [0.21.0 · Choose tile values](https://github.com/Sturmi77/heatpump-hydraulic-card/milestone/16) | Put an existing card reading or HA entity on a tile from the editor. | released on 3 December |
-| 5 | [0.22.0 · Compare heating runs](https://github.com/Sturmi77/heatpump-hydraulic-card/milestone/17) | Compare duration, pauses and conditions for nearby heating runs. | planned |
+| 5 | [0.22.0 · Compare heating runs](https://github.com/Sturmi77/heatpump-hydraulic-card/milestone/17) | Compare duration, pauses and conditions for nearby heating runs. | pre-release |
 
 Understanding a cycle comes before confirming the installation (order changed on 4 November). The editor questions are chosen from the field baseline, which needs about ten reports; cycle details need recorder traces from two installations instead, which were available. Reports are collected with the [field-test form](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/new?template=field_test.yml) while the cycle work goes on. Editor and preset detection stay unchanged during the trial, so the cohort measures the same setup. Each milestone has a lead issue: [#298](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/298) (field measurement), [#300](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/300) (cycle details) and [#299](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/299) (installation confirmation).
 
@@ -84,6 +84,8 @@ The [tile editor issue](https://github.com/Sturmi77/heatpump-hydraulic-card/issu
 The [run comparison](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/482) opens in the existing timeline panel. Compare a selected heating run with up to two previous complete heating runs in the visible window. Show duration and preceding pause first, followed by available outdoor temperature, flow temperature and defrost count. Mark ongoing or clipped runs and gaps. A cascade with a shared signal reports system runs. The last-run tile opens the same timeline selection.
 
 **Exit check.** On a phone, select and compare in two taps without horizontal scrolling. Demonstrate a pair of short runs followed by a longer one, an unknown pause and a mode change within one compressor run. Use reproducible demo history.
+
+**State.** In pre-release since [0.22.0-beta.1](https://github.com/Sturmi77/heatpump-hydraulic-card/releases/tag/v0.22.0-beta.1) (8 December) with the run comparison ([#571](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/571)), the second unit at the buffer (#173), the charging pump and the circulation loop (#493, first part), the condensate tray heater (discussion #423), the presets `arotherm_ebusd` (#547) and `lg_thermav` (#525) and Hungarian (#560). Waiting for the release: confirmation by the reporters on the beta, the new texts in the other languages (#101) and the second part of #493 (boiler and hydraulic separator).
 
 ## Alongside the milestones
 

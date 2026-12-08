@@ -1,1 +1,0 @@
-- The pointer appears only over parts of the drawing that open something: the heat pump without a `mode` entity no longer looks clickable.
