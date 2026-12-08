@@ -1,1 +1,0 @@
-- The COP of the heat pump stays clear of the condensate tray line when the status takes two lines, and in the focus view of a narrow card, where the status is hidden, it keeps its place inside the box instead of dropping below its edge.

@@ -1,1 +1,0 @@
-- Preset `luxtronik`: on air inverters with integration release 2026.12.06 the details show the evaporation and condensation temperature, the liquid line and the subcooling derived from them.

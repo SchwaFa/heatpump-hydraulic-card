@@ -39,6 +39,7 @@ Each entry names the brands, the preset with its setup page, the integration it 
 - **Bosch**, **Buderus**, **Junkers**, **Nefit**, **Worcester**, **Sieger**, **elm.leblanc**, **iVT** (EMS/EMS+ heat pumps such as Buderus Logatherm WLW, Bosch Compress, Nefit EnviLine): preset [`emsesp`](docs/presets/emsesp.md), integration [EMS-ESP](https://github.com/emsesp/EMS-ESP32) gateway (MQTT discovery). Confirmed on a Buderus Logatherm WLW186i installation. Coverage [100 %](docs/COVERAGE.md#emsesp).
 - **Bosch**, **Buderus**, **iVT**, **Junkers**, **Nefit**, **Worcester**, **Vulcano** heat pumps in the Bosch/Buderus app cloud (PointT, for example with an MX400 gateway; from integration 0.9.0 also the local access of K40/K40RF gateways), air and ground source: preset [`bosch_buderus_heating`](docs/presets/bosch-buderus-home-comfort.md), integration [Bosch/Buderus Home Comfort](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating) (HACS, `bosch_buderus_heating`). Untested (mapping checked against a manual configuration on one installation). Coverage [100 %](docs/COVERAGE.md#bosch_buderus_heating).
 - **Vaillant** aroTHERM / aroTHERM plus (HMU) with a VWZ hydraulic station and sensoCOMFORT / multiMATIC controller: preset [`ebusd`](docs/presets/ebusd.md), integration [ebusd](https://github.com/john30/ebusd) with Home Assistant MQTT discovery. Tested on real installations (aroTHERM plus cascade with two circuits, aroTHERM plus with a buffer). Coverage [100 %](docs/COVERAGE.md#ebusd).
+- **Vaillant** aroTHERM / aroTHERM plus and **Saunier Duval** GeniaAir on the eBUS: preset [`arotherm_ebusd`](docs/presets/arotherm-ebusd.md), integration [arotherm-genia-ebusd](https://github.com/R91g/arotherm-genia-ebusd) (HACS). Untested (built from the integration source and the entity list of an aroTHERM plus VWL 55/6, #547). Coverage [100 %](docs/COVERAGE.md#arotherm_ebusd).
 - **Wolf** air/water heat pumps (CHA monoblock) with a WOLF Link gateway: preset [`wolf`](docs/presets/wolf.md), integration [Wolf SmartSet Service](https://www.home-assistant.io/integrations/wolflink/) (core, `wolflink`) or [Wolf SmartSet (read/write)](https://github.com/tibuntu/homeassistant-wolf-smartset) (HACS, `wolf_smartset`). `wolf_smartset` confirmed on a real installation (CHA); `wolflink` from the entity states of the same installation. Coverage [100 %](docs/COVERAGE.md#wolf).
 - **Alpha Innotec**, **Novelan**, **Roth**, **Siemens**, **Elco**, **Buderus**, **Nibe**, **Wolf** heat pumps with a Luxtronik controller: preset [`luxtronik`](docs/presets/luxtronik.md), integration [Luxtronik](https://github.com/BenPru/luxtronik) (HACS, `luxtronik2`). Confirmed on one water-to-water installation; air and brine reports welcome. Coverage [93 %](docs/COVERAGE.md#luxtronik), 1 open.
 - **NIBE** F series (F370, F470, F730, F750 exhaust air; F1145, F1155, F1245, F1255 brine): preset [`nibe`](docs/presets/nibe.md), integration [NIBE Heat Pump](https://www.home-assistant.io/integrations/nibe_heatpump/) (core, local Modbus or NIBE gateway). F370 and F470 with their own drawing (exhaust air, condenser in the storage). Untested (built from the integration's coil lists and an F470 entity list). Coverage [80 %](docs/COVERAGE.md#nibe), 2 open.
@@ -48,6 +49,7 @@ Each entry names the brands, the preset with its setup page, the integration it 
 - **Samsung** EHS on the NASA bus with an RS485 bridge: preset [`ehs_sentinel`](docs/presets/ehs-sentinel.md), integration [EHS Sentinel](https://github.com/echoDaveD/ehs_sentinel_hacs_integration) (HACS). Tested on one installation (reporter of #403). Coverage [100 %](docs/COVERAGE.md#ehs_sentinel).
 - **Daikin** Altherma, **ROTEX** (Altherma 3, LT, EPRA, ERGA, EBLA …): preset [`espaltherma`](docs/presets/espaltherma.md), integration [ESPAltherma](https://github.com/raomin/ESPAltherma) (ESP32 on the X10A port, MQTT device discovery of the beta branch). Tested on a real installation (EPRA12EAV3, heating and hot water). Coverage [92 %](docs/COVERAGE.md#espaltherma), 1 open.
 - **Aira** (6, 8 and 12 kW): preset [`airahome`](docs/presets/airahome.md), integration [ha-airahome](https://github.com/Invy55/ha-airahome) (HACS, Bluetooth). Untested (built from the integration source and the entity list of one installation). Coverage [100 %](docs/COVERAGE.md#airahome).
+- **LG** Therma V R290 monobloc: preset [`lg_thermav`](docs/presets/lg-thermav.md), integration [ha-lg-thermav-modbus](https://github.com/cjungde/ha-lg-thermav-modbus) (HACS, Modbus). Untested (built from the integration source and checked against the entity ids of an HM071HF installation, #525). Coverage [84 %](docs/COVERAGE.md#lg_thermav), 2 open.
 - **Any other heat pump**: no preset; the editor's mapping assistant or your own `entities` ([any other heat pump](#any-other-heat-pump)).
 
 Which preset should come next? Vote in the [poll](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/424) or name your heat pump there.
@@ -73,7 +75,7 @@ The current release is **[0.21.1](https://github.com/Sturmi77/heatpump-hydraulic
 - **Editor:** detects the integration, fills in the preset, checks every mapping (wrong unit, wrong field, disabled entities) and asks where the integration cannot tell how the installation is built; without a preset it proposes mappings from the heat pump's device. A local **diagnostic report** for support; nothing is uploaded.
 - **Layouts and look:** default, compact, wide and wall display, full screen, a phone view with larger key values (`narrow_focus`), card themes and every colour as a CSS variable (`--hfc-*`).
 - **Accessible:** keyboard operation with a visible focus frame, screen-reader labels, and `prefers-reduced-motion` is respected.
-- **Languages:** English, German, Dutch, Polish, Slovak, Czech, Lithuanian, Turkish and Slovenian built in (a text not yet translated shows in English); your own texts or languages with `texts`.
+- **Languages:** English, German, Dutch, Polish, Slovak, Czech, Lithuanian, Turkish, Slovenian and Hungarian built in (a text not yet translated shows in English); your own texts or languages with `texts`.
 - **Only what you have:** parts without entities (buffer, tank, power sources, house) are simply not drawn.
 
 | Viessmann preset, radiators | Vaillant preset, DHW run | Lambda zero-config, DHW run |
@@ -149,13 +151,14 @@ The card follows the Home Assistant language. Built in, and how complete (genera
 | Language | Card texts | Editor |
 |---|---|---|
 | Deutsch (`de`) | 100 % | 100 % |
-| Polski (`pl`) | 91 % (19 missing) | 90 % (30 missing) |
-| Slovenčina (`sk`) | 100 % | 100 % |
-| Čeština (`cs`) | 100 % | 100 % |
-| Nederlands (`nl`) | 100 % | 100 % |
-| Lietuvių (`lt`) | 100 % | 100 % |
-| Türkçe (`tr`) | 100 % | 100 % |
-| Slovenščina (`sl`) | 100 % | 100 % |
+| Polski (`pl`) | 86 % (31 missing) | 85 % (45 missing) |
+| Slovenčina (`sk`) | 94 % (12 missing) | 95 % (15 missing) |
+| Čeština (`cs`) | 94 % (12 missing) | 95 % (15 missing) |
+| Nederlands (`nl`) | 94 % (12 missing) | 95 % (15 missing) |
+| Lietuvių (`lt`) | 94 % (12 missing) | 95 % (15 missing) |
+| Türkçe (`tr`) | 94 % (12 missing) | 98 % (4 missing) |
+| Slovenščina (`sl`) | 94 % (12 missing) | 95 % (15 missing) |
+| Magyar (`hu`) | 94 % (12 missing) | 95 % (15 missing) |
 <!-- /coverage:languages -->
 
 Your own wording or another language with `texts` ([custom texts](docs/CONFIGURATION.md#custom-texts-and-languages)); a new built-in language for everybody, editor included: [docs/TRANSLATING.md](docs/TRANSLATING.md).
