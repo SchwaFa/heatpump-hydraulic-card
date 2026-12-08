@@ -8980,7 +8980,7 @@
       '#480: the details have a monthly section, and the statistics are not asked while the details are closed');
     card.shadowRoot.getElementById('drawer-toggle').click(); await wait(40);
     const q = queries.find((m) => m.type === 'recorder/statistics_during_period');
-    check(q && q.period === 'month' && q.types.join() === 'change' && q.statistic_ids.join() === 'sensor.ht,sensor.el' && q.units?.energy === 'kWh'
+    check(q && q.period === 'month' && q.types.join() === 'change,sum' && q.statistic_ids.join() === 'sensor.ht,sensor.el' && q.units?.energy === 'kWh'
       && Date.parse(q.start_time) === monthStart(12), `#480: opening the details asks the monthly changes of this month and the twelve before (${q && q.start_time})`);
     const rows = table(card);
     check(rows[0] === 'Month Heat (kWh) Electricity (kWh) COP' && rows[1] === `${month(monthStart(0))} 480 120 4.00` && rows[2] === `${month(monthStart(1))} 1,450 380 3.82`
@@ -9360,6 +9360,48 @@
     const g2 = hpTap(bare);
     check(g2 && !g2.dataset.entity && getComputedStyle(g2).cursor !== 'pointer', `the heat pump shows no pointer without a mode entity (${g2 && getComputedStyle(g2).cursor})`);
     bare.remove();
+  }
+
+  // 45. COP per month: a heat counter whose statistics began late in a month (a template helper made on 30 November) has only
+  // the last hours of that month, the electricity counter all of it; the row showed 8.0 kWh heat, 395 kWh electricity, COP 0.02.
+  // The month in which a counter's statistics began (its sum equals its change: nothing was summed before) is left out.
+  {
+    const now = new Date();
+    const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1).getTime();
+    const counter = (v) => ({ state: v, attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+    const monthHass = (data) => ({ ...hassOf(toStates({ 'sensor.el': counter('5120'), 'sensor.ht': counter('61975'), 'sensor.env': counter('15200') })),
+      callWS: (m) => (m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated'))) });
+    const table = (card) => [...card.shadowRoot.querySelectorAll('#d-months tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent).join(' '));
+    const month = (t) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(t);
+    const late = {
+      'sensor.el': [{ start: monthStart(2), change: 310, sum: 9310 }, { start: monthStart(1), change: 395, sum: 9705 }, { start: monthStart(0), change: 87, sum: 9792 }],
+      'sensor.ht': [{ start: monthStart(1), change: 8, sum: 8 }, { start: monthStart(0), change: 399, sum: 407 }],
+    };
+    let card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass(late)); await wait(40);
+    let rows = table(card);
+    check(rows.length === 1 && rows[0] === `${month(monthStart(0))} 399 87.0 4.59`,
+      `COP per month: the month in which the heat statistics began is left out, not shown with a COP of 0.02 (${rows.join(' | ')})`);
+    card.remove();
+    // The same for the electricity counter, and for environmental energy.
+    const lateEl = {
+      'sensor.el': [{ start: monthStart(1), change: 12, sum: 12 }, { start: monthStart(0), change: 120, sum: 132 }],
+      'sensor.env': [{ start: monthStart(1), change: 1070, sum: 40100 }, { start: monthStart(0), change: 360, sum: 40460 }],
+    };
+    card = mount({ entities: { energy_total: 'sensor.el', env_energy: 'sensor.env' }, details_open: true }, monthHass(lateEl)); await wait(40);
+    rows = table(card);
+    check(rows.length === 1 && rows[0] === `${month(monthStart(0))} ≈480 120 ≈4.00`,
+      `COP per month: the month in which the electricity statistics began is left out (${rows.join(' | ')})`);
+    card.remove();
+    // A counter that ran before keeps a month without change; a negative sum before (state_class: total) is no beginning.
+    const ongoing = {
+      'sensor.el': [{ start: monthStart(1), change: 0, sum: -5 }, { start: monthStart(0), change: 100, sum: 95 }],
+      'sensor.ht': [{ start: monthStart(1), change: 0, sum: 61500 }, { start: monthStart(0), change: 400, sum: 61900 }],
+    };
+    card = mount({ entities: { energy_total: 'sensor.el', heat_total: 'sensor.ht' }, details_open: true }, monthHass(ongoing)); await wait(40);
+    rows = table(card);
+    check(rows.length === 2 && rows[0] === `${month(monthStart(0))} 400 100 4.00` && rows[1] === `${month(monthStart(1))} 0.0 0.0 –`,
+      `COP per month: months of counters that ran before stay (${rows.join(' | ')})`);
+    card.remove();
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

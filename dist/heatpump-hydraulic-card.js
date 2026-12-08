@@ -7826,6 +7826,9 @@ class HeatpumpFlowCard extends HTMLElement {
 
   // [{ t, heat, energy, cop, estimated }] of this month and the twelve before, newest first; undefined while the statistics load,
   // null without them. A month needs a change of both counters; heat from environmental energy is heat − electricity and marked ≈.
+  // A month in which the statistics of a counter began (nothing summed before it, so its sum equals its change; e.g. a helper
+  // made on the 30th) may hold only part of that month for one counter and all of it for the other, so it is left out instead
+  // of showing a COP far too low or too high.
   _monthRows() {
     const ids = this._monthIds();
     if (!ids) return null;
@@ -7833,10 +7836,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const start = midnight(y, m - 12, 1);
     const heatId = ids.heat || ids.env;
     const res = this._wsCached(`months|${heatId}|${ids.energy}|${start}`, {
-      type: 'recorder/statistics_during_period', start_time: start, statistic_ids: [heatId, ids.energy], period: 'month', types: ['change'], units: { energy: 'kWh' },
+      type: 'recorder/statistics_during_period', start_time: start, statistic_ids: [heatId, ids.energy], period: 'month', types: ['change', 'sum'], units: { energy: 'kWh' },
     }, (r) => r || null);
     if (!res) return res;
-    const byStart = (id) => new Map((res[id] || []).filter((x) => typeof x.change === 'number' && Number.isFinite(x.change)).map((x) => [new Date(x.start).getTime(), x.change]));
+    const began = (x) => typeof x.sum === 'number' && Number.isFinite(x.sum) && Math.abs(x.sum - x.change) < 1e-6;
+    const byStart = (id) => new Map((res[id] || []).filter((x) => typeof x.change === 'number' && Number.isFinite(x.change) && !began(x))
+      .map((x) => [new Date(x.start).getTime(), x.change]));
     const heat = byStart(heatId); const energy = byStart(ids.energy);
     return [...energy.keys()].filter((t) => heat.has(t)).sort((a, b) => b - a).map((t) => {
       const e = energy.get(t); const h = ids.heat ? heat.get(t) : heat.get(t) + e;
