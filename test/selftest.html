@@ -9445,7 +9445,34 @@
     card.remove();
   }
 
-  // 47. COP per month with a counter that never moves (review of #610): a cooling counter on a heat pump that never cools has sum 0
+  // 47. HeishaMon: the second fan of a T-CAP (#574) and the rod in the hot-water tank (HeishaMon discussion #1025). Fan 2 only
+  // on a T-CAP; the rod from the external heater output only with hot water installed, an external DHW heater and the tank
+  // heater permitted. In every other case the keys stay empty, as before.
+  {
+    const p = 'panasonic_heat_pump'; const m = `${p}_main_`;
+    const base = {
+      [`sensor.${m}main_outlet_temp`]: ['35.0', '°C'], [`sensor.${m}main_inlet_temp`]: ['30.0', '°C'],
+      [`sensor.${m}fan1_motor_speed`]: ['520', 'R/min'], [`sensor.${m}fan2_motor_speed`]: ['500', 'R/min'],
+      [`binary_sensor.${m}external_heater_state`]: 'off',
+    };
+    const resolve = (extra) => C._resolve({ preset: 'heishamon' }, hassOf(toStates({ ...base, ...extra }))).entities;
+    const model = (text) => ({ [`sensor.${m}heat_pump_model`]: text });
+    check(resolve(model('WH-MXC09J3E8 9 3ph T-CAP')).fan_speed_2 === `sensor.${m}fan2_motor_speed`, 'a T-CAP maps its second fan');
+    check(!resolve(model('WH-SDC09H3E8 9 3ph HP')).fan_speed_2 && !resolve({}).fan_speed_2, 'other models and an unknown model leave fan 2 out');
+    const tank = { [`binary_sensor.${m}dhw_installed`]: 'on', [`sensor.${m}dhw_heater_type`]: 'External', [`select.${m}dhw_heater_state`]: 'free' };
+    check(resolve(tank).dhw_heater === `binary_sensor.${m}external_heater_state`, 'external DHW heater, permitted, hot water installed: the external heater output is the rod in the tank');
+    check(resolve({ ...tank, [`select.${m}dhw_heater_state`]: undefined, [`binary_sensor.${m}dhw_heater_state`]: 'on' }).dhw_heater === `binary_sensor.${m}external_heater_state`,
+      'the older binary sensor for the permitted tank heater works as well');
+    const without = [
+      ['internal DHW heater', { [`sensor.${m}dhw_heater_type`]: 'Internal' }],
+      ['tank heater blocked', { [`select.${m}dhw_heater_state`]: 'blocked' }],
+      ['no hot water installed', { [`binary_sensor.${m}dhw_installed`]: 'off' }],
+      ['heater type disabled (installer topic)', { [`sensor.${m}dhw_heater_type`]: undefined }],
+    ].filter(([, change]) => resolve({ ...tank, ...change }).dhw_heater);
+    check(!without.length, `no rod in the tank otherwise (${without.map(([name]) => name).join(', ') || 'none mapped'})`);
+  }
+
+  // 48. COP per month with a counter that never moves (review of #610): a cooling counter on a heat pump that never cools has sum 0
   // and change 0 in every month. Each of those rows looked like the month its statistics began, the cooling counter had no month
   // left and the whole table was gone. Statistics begin only in the first row a counter returns; a later month whose sum equals
   // its change (the first summer of cooling) is a counter that did not move before.
