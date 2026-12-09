@@ -10569,8 +10569,11 @@ class HeatpumpFlowCard extends HTMLElement {
     const shownMode = toDhw && ['heating', 'idle', ''].includes(hp) ? 'dhw' : hp;
     const modeTxt = this._modeLabel(shownMode, rawMode);
     const sl = (this._statusLabels[this._lang] || this._statusLabels.en || {})[status];
-    const unitsOn = units ? units.filter((u) => u.running).length : 0;
-    this._hpStatus(`${modeTxt}${running && sl ? ` · ${sl}` : ''}${unitsOn ? ` · ${i.units_running.replace('{n}', unitsOn).replace('{m}', units.length)}` : ''}`);
+    // The box shows the units at the valve (#173): a unit at the buffer has its own box and is not counted here; a single unit at
+    // the valve needs no count.
+    const countUnits = bu ? (boxUnits.length > 1 ? boxUnits : null) : units;
+    const unitsOn = countUnits ? countUnits.filter((u) => u.running).length : 0;
+    this._hpStatus(`${modeTxt}${running && sl ? ` · ${sl}` : ''}${unitsOn ? ` · ${i.units_running.replace('{n}', unitsOn).replace('{m}', countUnits.length)}` : ''}`);
     const heatTxt = Number.isFinite(heat) ? `${heatEstimated ? '≈' : ''}${this._fmt(heat, 1)} kW` : '';
     this._txt('t-hp-power', running
       ? (Number.isFinite(hpPower) ? `${this._fmt(hpPower, 0)} W${heatTxt ? ` → ${heatTxt}` : ''}` : (heatTxt || i.running))
