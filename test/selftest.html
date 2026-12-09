@@ -9445,6 +9445,39 @@
     card.remove();
   }
 
+  // 47. COP per month with a counter that never moves (review of #610): a cooling counter on a heat pump that never cools has sum 0
+  // and change 0 in every month. Each of those rows looked like the month its statistics began, the cooling counter had no month
+  // left and the whole table was gone. Statistics begin only in the first row a counter returns; a later month whose sum equals
+  // its change (the first summer of cooling) is a counter that did not move before.
+  {
+    const now = new Date();
+    const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1).getTime();
+    const counter = (v) => ({ state: String(v), attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+    const ids = { el: 'sensor.wp_el', heating: 'sensor.wp_heat_heating', dhw: 'sensor.wp_heat_dhw', cooling: 'sensor.wp_heat_cooling' };
+    const monthHass = (data) => ({ ...hassOf(toStates({ [ids.el]: counter(5354), [ids.heating]: counter(12131), [ids.dhw]: counter(6172), [ids.cooling]: counter(5) })),
+      callWS: (m) => (m.type === 'recorder/statistics_during_period' ? Promise.resolve(data) : Promise.reject(new Error('not simulated'))) });
+    const config = { entities: { energy_total: 'sensor.wp_el' }, tile_sources: { heat_heating: ids.heating, heat_dhw: ids.dhw, heat_cooling: ids.cooling }, details_open: true };
+    const table = (card) => [...card.shadowRoot.querySelectorAll('#d-months tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent).join(' '));
+    const month = (t) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(t);
+    const base = {
+      [ids.el]: [{ start: monthStart(2), change: 138, sum: 4872 }, { start: monthStart(1), change: 395, sum: 5267 }, { start: monthStart(0), change: 87, sum: 5354 }],
+      [ids.heating]: [{ start: monthStart(2), change: 329, sum: 10449 }, { start: monthStart(1), change: 1346, sum: 11795 }, { start: monthStart(0), change: 336, sum: 12131 }],
+      [ids.dhw]: [{ start: monthStart(2), change: 185, sum: 5870 }, { start: monthStart(1), change: 237, sum: 6107 }, { start: monthStart(0), change: 65, sum: 6172 }],
+    };
+    const never = [{ start: monthStart(2), change: 0, sum: 0 }, { start: monthStart(1), change: 0, sum: 0 }, { start: monthStart(0), change: 0, sum: 0 }];
+    let card = mount(config, monthHass({ ...base, [ids.cooling]: never })); await wait(40);
+    let rows = table(card);
+    check(rows.length === 2 && rows[0] === `${month(monthStart(0))} 401 87.0 4.61` && rows[1] === `${month(monthStart(1))} 1,583 395 4.01`,
+      `COP per month: a cooling counter at 0 in every month keeps the table; only its first row counts as the start (${rows.join(' | ')})`);
+    card.remove();
+    const firstSummer = [{ start: monthStart(2), change: 0, sum: 0 }, { start: monthStart(1), change: 0, sum: 0 }, { start: monthStart(0), change: 5, sum: 5 }];
+    card = mount(config, monthHass({ ...base, [ids.cooling]: firstSummer })); await wait(40);
+    rows = table(card);
+    check(rows.length === 2 && rows[0] === `${month(monthStart(0))} 406 87.0 4.67`,
+      `COP per month: the first month a counter moves (sum equals change, not its first row) stays and counts (${rows.join(' | ')})`);
+    card.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';

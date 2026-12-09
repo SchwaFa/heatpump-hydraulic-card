@@ -7835,7 +7835,8 @@ class HeatpumpFlowCard extends HTMLElement {
   // energy is heat − electricity and marked ≈.
   // A month in which the statistics of a counter began (nothing summed before it, so its sum equals its change; e.g. a helper
   // made on the 30th) may hold only part of that month for one counter and all of it for the other, so it is left out instead
-  // of showing a COP far too low or too high.
+  // of showing a COP far too low or too high. Statistics begin only in the first row a counter returns: a later month whose sum
+  // equals its change is a counter that did not move before (the first summer of cooling, or never), and stays.
   _monthRows() {
     const ids = this._monthIds();
     if (!ids) return null;
@@ -7847,8 +7848,12 @@ class HeatpumpFlowCard extends HTMLElement {
     }, (r) => r || null);
     if (!res) return res;
     const began = (x) => typeof x.sum === 'number' && Number.isFinite(x.sum) && Math.abs(x.sum - x.change) < 1e-6;
-    const byStart = (id) => new Map((res[id] || []).filter((x) => typeof x.change === 'number' && Number.isFinite(x.change) && !began(x))
-      .map((x) => [new Date(x.start).getTime(), x.change]));
+    const byStart = (id) => {
+      const rows = (res[id] || []).filter((x) => typeof x.change === 'number' && Number.isFinite(x.change))
+        .map((x) => ({ ...x, t: new Date(x.start).getTime() }));
+      const first = Math.min(...rows.map((x) => x.t));
+      return new Map(rows.filter((x) => !(x.t === first && began(x))).map((x) => [x.t, x.change]));
+    };
     const heat = heatIds.map(byStart); const energy = byStart(ids.energy);
     return [...energy.keys()].filter((t) => heat.every((m) => m.has(t))).sort((a, b) => b - a).map((t) => {
       const e = energy.get(t); const sum = heat.reduce((a, m) => a + m.get(t), 0); const h = ids.heat.length ? sum : sum + e;
