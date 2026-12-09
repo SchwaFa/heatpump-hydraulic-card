@@ -8180,7 +8180,7 @@ class HeatpumpFlowCard extends HTMLElement {
   }
 
   // { below, fans: [[cx, cy, r, class]], above, snows: [[cx, cy, r]] } in card coordinates. Parts are drawn relative to the block (50, 190).
-  // Every drawing stays between y 35 and 156 of the block: the title above it is drawn first and would be covered (#612), the status follows below.
+  // Every drawing stays between y 36 and 156 of the block: the title above it is drawn first and would be covered (#612), the status follows below.
   _unitArt() {
     const key = this._unitKey();
     const T = (s) => (s ? `<g transform="translate(50 190)">${s}</g>` : '');
@@ -8389,7 +8389,7 @@ class HeatpumpFlowCard extends HTMLElement {
       const feet = (c) => `<rect class="${c}" x="${x + 6}" y="${y + h}" width="14" height="5" rx="1.5"/><rect class="${c}" x="${x + w - 20}" y="${y + h}" width="14" height="5" rx="1.5"/>`;
       // White casings: a silver cap with rounded ends and two narrow side panels.
       const shell = `${feet('bosch-foot')}<rect class="bosch-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
-      const trim = `<path class="bosch-seam" d="M${x + 6} ${y + 8} V${y + h - 3} M${x + w - 6} ${y + 8} V${y + h - 3}"/><rect class="boscht-cap" x="${x - 1}" y="${y - 1}" width="${w + 2}" height="7" rx="3.5"/>`;
+      const trim = `<path class="bosch-seam" d="M${x + 6} ${y + 8} V${y + h - 3} M${x + w - 6} ${y + 8} V${y + h - 3}"/><rect class="boscht-cap" x="${x - 1}" y="${y}" width="${w + 2}" height="7" rx="3.5"/>`;
       if (key === 'buderus_tall_indoor') {
         const cy = y + 40; const s = 64; const ox = cx - s / 2; const oy = cy - s / 2;
         const grid = [...Array.from({ length: 7 }, (_, n) => `M${ox + 8 + n * 8} ${oy + 2} V${oy + s - 2}`), ...Array.from({ length: 7 }, (_, n) => `M${ox + 2} ${oy + 8 + n * 8} H${ox + s - 2}`)].join(' ');
