@@ -1,0 +1,1 @@
+- Turkish texts for the 0.22 additions: COP per month, lowest brine, run comparison and the new editor labels. Brine is now "glikol" in Turkish.
