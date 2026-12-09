@@ -9035,7 +9035,7 @@
     // On the bottom edge of the block, clear of the air inlet line, also with the larger type of a narrow card.
     for (const width of ['', '375px']) {
       card = await draw(ems, 'heat', {}, width);
-      const box = card.shadowRoot.getElementById('hp-box').getBBox(); const pan = tray().getBBox(); const inlet = card.shadowRoot.getElementById('t-src-in').getBBox();
+      const box = card.shadowRoot.getElementById('hp-box').getBBox(); const pan = tray().querySelector('.tray-line').getBBox(); const inlet = card.shadowRoot.getElementById('t-src-in').getBBox();
       check(Math.abs(pan.y - (box.y + box.height)) < 0.5 && pan.y + 2 < inlet.y && pan.x > box.x + 20 && pan.x + pan.width < box.x + box.width - 20,
         `${width || 'default width'}: the tray heater runs along the bottom edge of the block, clear of its corners and the air inlet (tray ${pan.y.toFixed(1)}–${(pan.y + pan.height).toFixed(1)}, block ends ${box.y + box.height}, inlet from ${inlet.y.toFixed(1)})`);
       card.remove();
@@ -9360,6 +9360,58 @@
     const g2 = hpTap(bare);
     check(g2 && !g2.dataset.entity && getComputedStyle(g2).cursor !== 'pointer', `the heat pump shows no pointer without a mode entity (${g2 && getComputedStyle(g2).cursor})`);
     bare.remove();
+  }
+
+  // 45. Discussion #423: the tray heater line alone was hard to make out on a phone. Its right end carries a small heating element,
+  // a plate with a heating wire across the bottom edge of the heat pump block: grey while off, in the heater colour while on. It stays
+  // on the straight part of the edge, right of the COP (also with two status lines) and clear of the air inlet line in every language.
+  {
+    const ems = setups.find((s) => s.name === 'Buderus / Bosch');
+    const draw = async (scenario, extra, width) => {
+      const card = mount({ ...ems.config, ...extra }, hassOf(toStates(ems.states(scenario)), ems.registry));
+      card.style.display = 'block'; card.style.width = width; await wait(40);
+      card.hass = hassOf(toStates(ems.states(scenario)), ems.registry); await wait(40);
+      return card;
+    };
+    // Extent of a text from its glyph positions and font size, as in the drawing tests.
+    const extent = (el) => {
+      if (!el || !el.getClientRects().length || !el.getNumberOfChars()) return null;
+      const size = Math.max(...[el, ...el.querySelectorAll('tspan')].map((n) => parseFloat(getComputedStyle(n).fontSize)));
+      let l = Infinity; let r = -Infinity; let t = Infinity; let b = -Infinity;
+      for (let n = 0; n < el.getNumberOfChars(); n++) {
+        const s = el.getStartPositionOfChar(n); const e = el.getEndPositionOfChar(n);
+        l = Math.min(l, s.x); r = Math.max(r, e.x); t = Math.min(t, s.y - 0.72 * size); b = Math.max(b, s.y + 0.22 * size);
+      }
+      return { l, r, t, b };
+    };
+    let card = await draw('heat', {}, '600px');
+    let root = card.shadowRoot;
+    const plate = () => root.querySelector('#heater-tray .tray-box'); const wire = () => root.querySelector('#heater-tray .tray-wire');
+    const hpBox = root.getElementById('hp-box').getBBox();
+    const p = plate()?.getBBox();
+    const edge = hpBox.y + hpBox.height;
+    check(p && wire() && p.y + 5 <= edge && p.y + p.height - 5 >= edge && p.x >= hpBox.x + 20 && p.x + p.width <= hpBox.x + hpBox.width - 20,
+      `the heating element sits across the bottom edge, on its straight part (plate ${p?.x}–${p && p.x + p.width}, y ${p?.y}–${p && p.y + p.height}; corners end at ${hpBox.x + 20} and ${hpBox.x + hpBox.width - 20})`);
+    const offColour = getComputedStyle(wire()).stroke;
+    card.remove();
+    card = await draw('defrost', {}, '600px'); root = card.shadowRoot;
+    check(root.getElementById('heater-tray').classList.contains('on') && getComputedStyle(wire()).stroke !== offColour,
+      `defrost: the heating wire takes the heater colour (${offColour} → ${getComputedStyle(wire()).stroke})`);
+    card.remove();
+    // Clear of the COP with one and two status lines, and of the air inlet line in every built-in language, wide and narrow.
+    const overlap = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    const clash = [];
+    for (const language of ['en', 'de', 'nl', 'sk', 'cs', 'tr', 'hu', 'pl', 'lt', 'sl']) {
+      for (const width of ['600px', '375px']) {
+        for (const extra of [{}, { texts: { en: { units_running: '{n} of {m} heat pump units are running' } } }]) {
+          card = await draw('heat', { language, ...extra }, width); root = card.shadowRoot;
+          const b = plate().getBBox(); const pl = { l: b.x - 2, r: b.x + b.width + 2, t: b.y - 2, b: b.y + b.height + 2 };
+          for (const id of ['t-hp-cop', 't-hp-power', 't-src-in']) if (overlap(pl, extent(root.getElementById(id)))) clash.push(`${language} ${width} ${id}`);
+          card.remove();
+        }
+      }
+    }
+    check(!clash.length, `the heating element keeps 2 units from the COP, the power and the air inlet line (${clash.join(', ') || 'no clash'})`);
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

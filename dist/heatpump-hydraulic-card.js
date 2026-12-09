@@ -9693,9 +9693,12 @@ class HeatpumpFlowCard extends HTMLElement {
   // Condensate tray heater of an air outdoor unit (discussion #423): a heating element along the bottom edge of the heat pump block,
   // where the tray sits, grey like the block's edge and glowing like the backup heater while it is on. On the edge, not inside the
   // block, where power and COP reach down (two status lines, narrow focus), nor under it, where the air inlet line grows on a narrow card.
+  // A line alone was hard to make out on a phone (discussion #423): its right end carries a small heating element like the backup
+  // heater, a plate with a heating wire across the edge, right of the COP and the air inlet line and left of the box's rounded corner.
   _traySvg() {
     if (!this._has('tray_heater') || this._sourceType !== 'air') return '';
-    return `<g class="tap heater tray" id="heater-tray" data-entity="${this._esc(this._e.tray_heater)}"><path class="heater-el" d="M96 425 H244"/></g>`;
+    return `<g class="tap heater tray" id="heater-tray" data-entity="${this._esc(this._e.tray_heater)}"><path class="heater-el tray-line" d="M96 425 H236"/>`
+      + '<rect class="heater-box tray-box" x="236" y="417" width="32" height="14" rx="4"/><path class="heater-el tray-wire" d="M240 425 l2 -3 l4 6 l4 -6 l4 6 l4 -6 l4 6 l2 -3"/></g>';
   }
 
   // A tank value beside a heater rod at its height may move left on a narrow card, where wider fonts reach the rod (Firefox on Linux).
@@ -10809,7 +10812,7 @@ HeatpumpFlowCard.styles = `
   .heater-flange, .heater-box { fill: var(--secondary-background-color, rgba(127,127,127,.15)); stroke: var(--divider-color, rgba(127,127,127,.5)); stroke-width: 1.5; }
   .heater.on .heater-el { stroke: ${hfcVar('heat')}; filter: url(#glow); }
   /* The tray heater is a straight line: a filter region from its bounding box (height 0) would hide it, so it glows by its width. */
-  .heater.tray .heater-el { stroke-width: 3.5; } .heater.tray.on .heater-el { filter: none; stroke-width: 5; }
+  .heater.tray .tray-line { stroke-width: 3.5; } .heater.tray.on .tray-line { filter: none; stroke-width: 5; } .heater.tray .tray-wire { stroke-width: 2; }
   .heater.on.stage2 .heater-el { stroke: ${hfcVar('hot')}; }
   .rod-val { font-size: calc(13px * var(--k2, 1)); font-weight: 600; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 3px; }
   .rod-val:not(.room), .heater-val:not(.room) { display: none; }
