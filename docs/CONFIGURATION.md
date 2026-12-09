@@ -151,8 +151,9 @@ entities:
 
 - Each entry is information only: `name`, `temperature` (an entity) and an optional `humidity` (an entity). It has no target, no comfort dot and no control; a tap opens its temperature entity.
 - A plain entity id (`- sensor.attic_temperature`) is a temperature row named after the friendly name of the entity.
+- `temperature` and `humidity` take a sensor, or in YAML also a `climate` entity, read from its `current_temperature` and `current_humidity` as for the circuit rooms. The editor offers sensors.
 - The house holds at most six rows: one circuit takes five further rooms, two circuits take four, and so on. More are rejected with an error.
-- In the editor, "Add further room temperature" stands below the room temperature in the heating circuit section. An entry without a sensor yet is left out of the drawing.
+- In the editor, "Add further room temperature" stands below the room temperature in the heating circuit section. An entry without a sensor yet is left out of the drawing. The list uses the object selector with fields, which is newer than the card's minimum Home Assistant version (2024.11); older versions show `rooms` as a YAML field there, which works the same.
 
 ```yaml
 entities:

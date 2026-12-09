@@ -10580,10 +10580,14 @@ class HeatpumpFlowCard extends HTMLElement {
             row.dataset.a11y = `${row.dataset.name}: ${hasRoom ? `${i.room} ${value(r)} °C` : ''}${hasRoom && hasTarget ? ', ' : ''}${hasTarget ? `${i.target} ${value(rt)} °C` : ''}${humidityText ? `${hasRoom || hasTarget ? ', ' : ''}${i.humidity} ${humidityText}` : ''}${comfort ? `; ${comfort}` : ''}`;
           }
         }
-        // Further rooms (#392): temperature and humidity straight from their entities, no target.
-        const read = (id) => { const st = id && this._hass?.states?.[id]; return st ? parseFloat(st.state) : NaN; };
+        // Further rooms (#392): temperature and humidity straight from their entities, no target. A climate entity, as the circuit
+        // rooms take it, keeps them in `current_temperature` and `current_humidity`.
+        const read = (id, attr) => {
+          const st = id && this._hass?.states?.[id]; if (!st) return NaN;
+          return parseFloat(hfcTempAttr(id, 'room') ? st.attributes?.[attr] : st.state);
+        };
         this._rooms().forEach((room, x) => {
-          const t = read(room.temperature); const h = read(room.humidity);
+          const t = read(room.temperature, 'current_temperature'); const h = read(room.humidity, 'current_humidity');
           const humidityText = Number.isFinite(h) ? `${this._fmt(h, 0)} %` : '';
           const temperature = room.temperature ? `${Number.isFinite(t) ? this._fmt(t) : '–'} °C` : '';
           if (temperature || !humidityText) this._txtTail(`t-house-xroom${x + 1}`, temperature || '–', humidityText ? ` · ${humidityText}` : '');

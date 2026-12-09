@@ -9398,6 +9398,14 @@
     check(ys === '118,139.5,161,182.5', `rows follow each other at 21.5 (${ys})`);
     card.remove();
 
+    // A climate entity, as the circuit rooms accept it, gives its current_temperature and current_humidity.
+    const climate = { state: 'heat', attributes: { current_temperature: 22.4, current_humidity: 45, temperature: 23, friendly_name: 'Office' } };
+    card = mount({ entities: ids, rooms: [{ name: 'Office', temperature: 'climate.office', humidity: 'climate.office' }] }, hassOf({ ...states, 'climate.office': climate }));
+    await wait(20);
+    const vc = el(card, 't-house-xroom1').textContent;
+    check(/22\.4 °C · 45 %/.test(vc), `a climate entity as a further room reads its current temperature and humidity (${vc})`);
+    card.remove();
+
     card = mount({ hc_count: 2, entities: { ...ids, hc2_room: 'sensor.hc2_room' }, rooms: ['sensor.ground', 'sensor.attic', 'sensor.cellar', 'sensor.ground'] }, hass); await wait(20);
     check(card.shadowRoot.querySelectorAll('.house-row').length === 6 && !!el(card, 'house-xrow4'), 'two circuits and four rooms fill six rows');
     card.remove();
