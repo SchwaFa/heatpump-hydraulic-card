@@ -1,0 +1,1 @@
+- COP per month without a heat total adds up the heat counters of heating, hot water and cooling, so a Nefit EnviLine on EMS-ESP, whose "total energy supplied" is left out (#349), gets the table with the whole history of its counters and needs no helper, by sebastiaan001.
