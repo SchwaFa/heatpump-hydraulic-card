@@ -2414,6 +2414,7 @@ const HFC_I18N = {
       source_spread: 'Rozpätie zdroja', outdoor: 'Vonku', dhw_top: 'Nádrž TÚV', room: 'Izba', brine_pressure: 'Tlak nemrznúcej zmesi', hc_pressure: 'Tlak vykurovania', hc_spread: 'Rozpätie okruhu', pv_share: 'Podiel FVE dnes',
       pv_boost_share: 'Podiel prebytku FVE na vykurovaní', pv_production: 'Výnos FVE', solar_thermal: 'Solárne teplo', cost: 'Náklady', dhw_loss: 'Pohotovostná strata TÚV',
       cop_weather: 'COP vs. počasie', cop_heating_weather: 'COP kúrenia vs. počasie', hours_heating: 'Doba prevádzky kúrenia', hours_dhw: 'Doba prevádzky TÚV', hours_defrost: 'Doba odmrazovania', last_heating_run: 'Posledné kúrenie',
+      brine_min: 'Najnižšia teplota soľanky túto sezónu',
     },
     periods: { now: 'teraz', today: 'dnes', yesterday: 'včera', week: 'týždeň', month: 'mesiac', year: 'rok', total: 'celkovo', last_month: 'minulý mesiac' },
     modes: {
@@ -2421,6 +2422,11 @@ const HFC_I18N = {
       frost: 'Protimrazová ochrana', circulate: 'Cirkulácia', off: 'Vypnuté', legionella: 'Antilegionela', trailing: 'Dobeh',
     },
     exhaust_in: 'Odpadový vzduch', exhaust_out: 'Vyfukovaný vzduch', trend_up: 'o {p} % viac ako v predchádzajúcich {n} dňoch', trend_down: 'o {p} % menej ako v predchádzajúcich {n} dňoch', trend_steady: 'približne rovnako ako v predchádzajúcich {n} dňoch', weather_up: 'o {p} % nad priemerom pre túto vonkajšiu teplotu', weather_down: 'o {p} % pod priemerom pre túto vonkajšiu teplotu', weather_steady: 'ako obvykle pre túto vonkajšiu teplotu', weather_unsure: 'neisté: iné vonkajšie teploty ako v predchádzajúcich týždňoch', system_pressure: 'Tlak v systéme', rolling: { '7d': '7 dní', '30d': '30 dní' },
+    sec_months: 'COP za mesiac', month_col: 'Mesiac', months_none: 'Zatiaľ žiadne mesačné štatistiky',
+    brine_min_prev: 'Najnižšia teplota soľanky minulú sezónu', run_compare: 'Porovnať',
+    run_compare_aria: 'Porovnať s predchádzajúcimi cyklami vykurovania', run_duration: 'Trvanie', run_pause_before: 'Pauza pred',
+    run_cmp_none: 'V časovej osi nie je žiadny predchádzajúci úplný cyklus vykurovania', run_cmp_after: 'po {kind}',
+    run_cmp_cascade: 'Cykly celej kaskády, nie jednotlivých kompresorov',
   },
   cs: {
     not_found: 'Nenalezeny žádné entity této předvolby. Zkontrolujte integraci a předponu, nebo otevřete editor karty.',
@@ -2460,6 +2466,7 @@ const HFC_I18N = {
       source_spread: 'Rozpětí zdroje', outdoor: 'Venku', dhw_top: 'Nádrž TUV', room: 'Pokoj', brine_pressure: 'Tlak nemrznoucí směsi', hc_pressure: 'Tlak vytápění', hc_spread: 'Rozpětí okruhu', pv_share: 'Podíl FVE dnes',
       pv_boost_share: 'Podíl přebytku FVE na vytápění', pv_production: 'Výnos FVE', solar_thermal: 'Solární teplo', cost: 'Náklady', dhw_loss: 'Pohotovostní ztráta TUV',
       cop_weather: 'COP vs. počasí', cop_heating_weather: 'COP vytápění vs. počasí', hours_heating: 'Doba provozu vytápění', hours_dhw: 'Doba provozu TUV', hours_defrost: 'Doba odmrazování', last_heating_run: 'Poslední vytápění',
+      brine_min: 'Nejnižší teplota solanky tuto sezónu',
     },
     periods: { now: 'nyní', today: 'dnes', yesterday: 'včera', week: 'týden', month: 'měsíc', year: 'rok', total: 'celkově', last_month: 'minulý měsíc' },
     modes: {
@@ -2467,6 +2474,10 @@ const HFC_I18N = {
       frost: 'Protimrazová ochrana', circulate: 'Cirkulace', off: 'Vypnuto', legionella: 'Antilegionela', trailing: 'Doběh',
     },
     exhaust_in: 'Odváděný vzduch', exhaust_out: 'Vyfukovaný vzduch', trend_up: 'o {p} % více než v předchozích {n} dnech', trend_down: 'o {p} % méně než v předchozích {n} dnech', trend_steady: 'přibližně stejně jako v předchozích {n} dnech', weather_up: 'o {p} % nad průměrem pro tuto venkovní teplotu', weather_down: 'o {p} % pod průměrem pro tuto venkovní teplotu', weather_steady: 'jako obvykle pro tuto venkovní teplotu', weather_unsure: 'nejisté: jiné venkovní teploty než v předchozích týdnech', system_pressure: 'Tlak v systému', rolling: { '7d': '7 dní', '30d': '30 dní' },
+    sec_months: 'COP za měsíc', month_col: 'Měsíc', months_none: 'Zatím žádné měsíční statistiky',
+    brine_min_prev: 'Nejnižší teplota solanky minulou sezónu', run_compare: 'Porovnat', run_compare_aria: 'Porovnat s předchozími cykly vytápění',
+    run_duration: 'Doba trvání', run_pause_before: 'Pauza před', run_cmp_none: 'V časové ose není žádný předchozí úplný cyklus vytápění',
+    run_cmp_after: 'po {kind}', run_cmp_cascade: 'Cykly celé kaskády, nikoli jednotlivých kompresorů',
   },
   nl: {
     not_found: 'Geen entiteiten van deze preset gevonden. Controleer de integratie en het voorvoegsel, of open de kaarteditor.',
@@ -2555,6 +2566,7 @@ const HFC_I18N = {
       source_spread: 'Šaltinio skirtumas', outdoor: 'Lauke', dhw_top: 'Karšto vandens talpa', room: 'Kambarys', brine_pressure: 'Sūrymo slėgis', hc_pressure: 'Šildymo slėgis', hc_spread: 'Kontūro skirtumas', pv_share: 'Saulės dalis šiandien',
       pv_boost_share: 'Saulės pertekliaus dalis šildymui', pv_production: 'Saulės gamyba', solar_thermal: 'Saulės kolektorius', cost: 'Kaina', dhw_loss: 'Talpos šilumos nuostoliai',
       cop_weather: 'COP pagal orą', cop_heating_weather: 'Šildymo COP pagal orą', hours_heating: 'Šildymo darbo laikas', hours_dhw: 'Karšto vandens darbo laikas', hours_defrost: 'Atitirpinimo darbo laikas', last_heating_run: 'Paskutinis šildymo ciklas',
+      brine_min: 'Žemiausia sūrymo temp. šį sezoną',
     },
     periods: { now: 'dabar', today: 'šiandien', yesterday: 'vakar', week: 'savaitė', month: 'mėnuo', year: 'metai', total: 'iš viso', last_month: 'praėjęs mėnuo' },
     modes: {
@@ -2562,6 +2574,10 @@ const HFC_I18N = {
       frost: 'Apsauga nuo užšalimo', circulate: 'Cirkuliacija', off: 'Išjungta', legionella: 'Legionelė', trailing: 'Siurblio išbėgimas',
     },
     exhaust_in: 'Šalinamas oras', exhaust_out: 'Išpučiamas oras', system_pressure: 'Sistemos slėgis', trend_up: '{p} % daugiau nei prieš tai buvusias {n} d.', trend_down: '{p} % mažiau nei prieš tai buvusias {n} d.', trend_steady: 'panašiai kaip ir prieš tai buvusias {n} d.', weather_up: '{p} % daugiau nei įprasta esant šiai lauko temp.', weather_down: '{p} % mažiau nei įprasta esant šiai lauko temp.', weather_steady: 'įprastai esant šiai lauko temperatūrai', weather_unsure: 'neaišku: kita lauko temp. nei ankstesnėmis savaitėmis', rolling: { '7d': '7 dienos', '30d': '30 dienų' },
+    sec_months: 'COP per mėnesį', month_col: 'Mėnuo', months_none: 'Mėnesio statistikos dar nėra',
+    brine_min_prev: 'Žemiausia sūrymo temp. praėjusį sezoną', run_compare: 'Palyginti', run_compare_aria: 'Palyginti su ankstesniais šildymo ciklais',
+    run_duration: 'Trukmė', run_pause_before: 'Pauzė prieš tai', run_cmp_none: 'Laiko juostoje nėra ankstesnio užbaigto šildymo ciklo',
+    run_cmp_after: 'po {kind}', run_cmp_cascade: 'Visos kaskados, o ne atskirų kompresorių ciklai',
   },
   tr: {
     not_found: 'Bu ön ayara ait varlık bulunamadı. Entegrasyonu ve öneki kontrol edin ya da kart düzenleyicisini açın.',
@@ -2702,12 +2718,18 @@ const HFC_I18N = {
       spread: 'Hőemelés', volume: 'Áramlási sebesség', heat_estimated: 'Becsült hőteljesítmény', power: 'Teljesítmény', heat_live: 'Hőteljesítmény', compressor_speed: 'Kompresszor',
       source_spread: 'Forrás szerinti eloszlás', outdoor: 'Kültéri', dhw_top: 'DHW tartály', room: 'Szoba', brine_pressure: 'Sósoldat-nyomás', hc_pressure: 'Fűtési nyomás', hc_spread: 'Hőemelés', pv_share: 'PV mai részesedése',
       pv_boost_share: 'PV többlet aránya a fűtésben', pv_production: 'PV hozam', solar_thermal: 'Naptermikus', cost: 'Ár', dhw_loss: 'DHW készenléti veszteség', last_heating_run: 'Utolsó fűtési ciklus',
+      brine_min: 'Legalacsonyabb sóoldat-hőmérséklet ebben a szezonban',
     },
     periods: { now: 'most', today: 'ma', yesterday: 'tegnap', week: 'hét', month: 'hónap', last_month: 'múlt hónap', year: 'év', total: 'összes' },
     modes: {
       idle: 'Készenlét', heating: 'Fűtés', dhw: 'Melegvíz', cooling: 'Hűtés', defrost: 'Leolvasztás', blocked: 'Zárolt',
       frost: 'Fagyvédelem', circulate: 'Keringetés', off: 'Ki', legionella: 'Legionella', trailing: 'Folytatólagos',
     },
+    sec_months: 'COP havonta', month_col: 'Hónap', months_none: 'Még nincsenek havi statisztikák',
+    brine_min_prev: 'Legalacsonyabb sóoldat-hőmérséklet az előző szezonban', run_compare: 'Összehasonlítás',
+    run_compare_aria: 'Összehasonlítás a korábbi fűtési ciklusokkal', run_duration: 'Időtartam', run_pause_before: 'Szünet előtte',
+    run_cmp_none: 'Az idővonalon nincs korábbi teljes fűtési ciklus', run_cmp_after: '{kind} után',
+    run_cmp_cascade: 'A teljes kaszkád működése, nem pedig az egyes kompresszoroké',
   },
 
   // Japanese
@@ -3258,6 +3280,14 @@ const HFC_EDITOR = {
     all_entities: 'Zobraziť všetky entity vo výberoch',
     all_entities_help: 'Vypnuté: polia meraní ponúkajú iba entity, ktorých jednotka alebo trieda zariadenia sedí (°C, W, kWh, bar, l/h). Zapnuté: každá entita, vhodné pre senzory bez jednotky.',
     src_exhaust: 'Odpadový vzduch (vetranie)', condenser: 'Kondenzátor', condenser_water: 'V tepelnom čerpadle (vodné potrubie do zásobníka)', condenser_tank: 'V kombinovanom zásobníku (bez vodného potrubia)', unit_vaillant_pro: 'Vaillant aroTHERM pro', spread_unit: 'Jednotka pre teplotné spády (rozdiely teplôt)', tile_entity: 'Pridať entitu Home Assistanta ako dlaždicu', tile_entity_help: 'Dlaždica sa pridá na koniec zoznamu. Nižšie ju môžete pomenovať.', tiles_add_help: 'Pridajte hodnotu tlačidlom "Pridať"; jej obdobie (dnes, mesiac, 7 dní …) sa vyberá v poliach nižšie.', tile_pick: 'Dlaždica', tile_period: 'Obdobie', period_trend: 's trendom', tile_period_help: 'Vyberte dlaždicu a potom jej obdobie. Pri 7 a 30 dňoch sa zobrazí šípka trendu v porovnaní s rovnakým počtom predchádzajúcich dní.', tile_names: 'Názvy dlaždíc', tile_name: 'Názov: {tile}', tile_preview: 'Zobrazuje: {value}', confirm_title: 'Skontrolujte svoju inštaláciu', confirm_intro: 'Integrácia tento údaj neposkytuje a odpoveď zmení schému. Náhľad okamžite zobrazí vašu voľbu; nič sa neuloží, kým nestlačíte Uložiť.', confirm_buffer: 'Je medzi tepelným čerpadlom a vykurovacími okruhmi akumulačná nádrž?', confirm_buffer_help: 'Akumulačná nádrž oddeľuje okruh tepelného čerpadla od vykurovacích okruhov. Zásobník teplej vody (bojler) sa nepočíta.', confirm_primary_pump: 'Beží čerpadlo hlásené integráciou aj počas ohrevu teplej vody?', confirm_primary_pump_help: 'Áno: ide o vlastné čerpadlo tepelného čerpadla pred trojcestným ventilom. Nie: ide o čerpadlo vykurovacieho okruhu.', confirm_circuits: 'Integrácia hlási vykurovacie okruhy {from} až {to}, ale chýba okruh {missing}. Zobraziť tieto okruhy?', confirm_circuits_help: 'Áno: karta začne okruhom {from}. Nie: ponechá okruh {missing} ako prvý.', confirm_yes: 'Áno', confirm_no: 'Nie', confirm_unknown: 'Neviem', system_pressure: 'Tlak vykurovacieho systému (bar), vykreslený na spiatočke tepelného čerpadla', dhw_enabled: 'Ohrev teplej vody zapnutý (stav "off" zastaví pravidlo ohrevu TÚV v predvoľbe)', dhw_once: 'Jednorazový ohrev teplej vody (zap/vyp)',
+    storage_dhw_share: 'Podiel teplej vody v kombinovanom zásobníku (%)', primary_pump_name: 'Názov primárneho čerpadla',
+    hc_pump_name: 'Názov čerpadla okruhu', hc2_pump_name: 'Názov čerpadla okruhu 2', hc3_pump_name: 'Názov čerpadla okruhu 3',
+    hc4_pump_name: 'Názov čerpadla okruhu 4', hc5_pump_name: 'Názov čerpadla okruhu 5', hc6_pump_name: 'Názov čerpadla okruhu 6',
+    dhw_pump: 'Nabíjacie čerpadlo na vetve teplej vody', dhw_pump_name: 'Názov nabíjacieho čerpadla',
+    circulation_pump_name: 'Názov cirkulačného čerpadla',
+    fan_speed_2: 'Otáčky druhého ventilátora (ot./min alebo zap./vyp.; jednotky zobrazené s dvoma ventilátormi)',
+    tray_heater: 'Ohrev odkvapkávacej vane vonkajšej jednotky (zap./vyp. alebo výkon nad 0)', tray_temp: 'Teplota odkvapkávacej vane (°C)',
+    dhw_pump_state: 'Chod nabíjacieho čerpadla (zap./vyp.; predvolené: počas nabíjania zásobníka)',
   },
   // Czech by Havinko1991 (#182): the editor labels; the card texts fall back to English.
   cs: {
@@ -3389,6 +3419,14 @@ const HFC_EDITOR = {
     all_entities: 'Zobrazit všechny entity ve výběrech',
     all_entities_help: 'Vypnuto: pole měření nabízejí pouze entity, jejichž jednotka nebo třída zařízení sedí (°C, W, kWh, bar, l/h). Zapnuto: každá entita, vhodné pro senzory bez jednotky.',
     src_exhaust: 'Odváděný vzduch (větrání)', condenser: 'Kondenzátor', condenser_water: 'V tepelném čerpadle (vodní potrubí do zásobníku)', condenser_tank: 'V kombinovaném zásobníku (bez vodního potrubí)', unit_vaillant_pro: 'Vaillant aroTHERM pro', spread_unit: 'Jednotka pro teplotní spády (rozdíly teplot)', tile_entity: 'Přidat entitu Home Assistanta jako dlaždici', tile_entity_help: 'Dlaždice se přidá na konec seznamu. Níže ji můžete pojmenovat.', tiles_add_help: 'Přidejte hodnotu tlačítkem "Přidat"; její období (dnes, měsíc, 7 dní …) se vybírá v polích níže.', tile_pick: 'Dlaždice', tile_period: 'Období', period_trend: 's trendem', tile_period_help: 'Vyberte dlaždici a poté její období. U 7 a 30 dnů se zobrazí šipka trendu ve srovnání se stejným počtem předchozích dnů.', tile_names: 'Názvy dlaždic', tile_name: 'Název: {tile}', tile_preview: 'Zobrazuje: {value}', confirm_title: 'Zkontrolujte svou instalaci', confirm_intro: 'Integrace tento údaj neposkytuje a odpověď změní schéma. Náhled okamžitě zobrazí vaši volbu; nic se neuloží, dokud nestisknete Uložit.', confirm_buffer: 'Je mezi tepelným čerpadlem a topnými okruhy akumulační nádrž?', confirm_buffer_help: 'Akumulační nádrž odděluje okruh tepelného čerpadla od topných okruhů. Zásobník teplé vody (bojler) se nepočítá.', confirm_primary_pump: 'Běží čerpadlo hlášené integrací i během ohřevu teplé vody?', confirm_primary_pump_help: 'Ano: jde o vlastní čerpadlo tepelného čerpadla před trojcestným ventilem. Ne: jde o čerpadlo topného okruhu.', confirm_circuits: 'Integrace hlásí topné okruhy {from} až {to}, ale chybí okruh {missing}. Zobrazit tyto okruhy?', confirm_circuits_help: 'Ano: karta začne okruhem {from}. Ne: ponechá okruh {missing} jako první.', confirm_yes: 'Ano', confirm_no: 'Ne', confirm_unknown: 'Nevím', system_pressure: 'Tlak topného systému (bar), vykreslený na zpátečce tepelného čerpadla', dhw_enabled: 'Ohřev teplé vody zapnutý (stav "off" zastaví pravidlo ohřevu TUV v předvolbě)', dhw_once: 'Jednorázový ohřev teplé vody (zap/vyp)',
+    storage_dhw_share: 'Podíl teplé vody v kombinovaném zásobníku (%)', primary_pump_name: 'Název primárního čerpadla',
+    hc_pump_name: 'Název čerpadla okruhu', hc2_pump_name: 'Název čerpadla okruhu 2', hc3_pump_name: 'Název čerpadla okruhu 3',
+    hc4_pump_name: 'Název čerpadla okruhu 4', hc5_pump_name: 'Název čerpadla okruhu 5', hc6_pump_name: 'Název čerpadla okruhu 6',
+    dhw_pump: 'Nabíjecí čerpadlo na větvi teplé vody', dhw_pump_name: 'Název nabíjecího čerpadla',
+    circulation_pump_name: 'Název cirkulačního čerpadla',
+    fan_speed_2: 'Otáčky druhého ventilátoru (ot./min nebo zap./vyp.; jednotky zobrazené se dvěma ventilátory)',
+    tray_heater: 'Ohřev odkapávací vany venkovní jednotky (zap./vyp. nebo výkon nad 0)', tray_temp: 'Teplota odkapávací vany (°C)',
+    dhw_pump_state: 'Chod nabíjecího čerpadla (zap./vyp.; výchozí: během nabíjení zásobníku)',
   },
   nl: {
     preset: 'Preset', prefix: 'Voorvoegsel (leeg = automatisch)', device: 'Apparaat (optioneel, beperkt de preset)',
@@ -3605,6 +3643,14 @@ const HFC_EDITOR = {
     pv: 'Galia iš saulės elektrinės PV (W)', battery: 'Galia iš akumuliatoriaus (W)', grid: 'Galia iš tinklo (W)',
     cop_heating_today: 'Šildymo COP šiandien', cop_dhw_today: 'Karšto vandens COP šiandien', energy_today: 'Energija šiandien (kWh)',
     pv_share_today: 'PV dalis šiandien (%)', starts_today: 'Kompresoriaus paleidimai šiandien',
+    storage_dhw_share: 'Karšto vandens dalis kombinuotoje talpoje (%)', primary_pump_name: 'Pirminio siurblio pavadinimas',
+    hc_pump_name: 'Kontūro siurblio pavadinimas', hc2_pump_name: '2 kontūro siurblio pavadinimas', hc3_pump_name: '3 kontūro siurblio pavadinimas',
+    hc4_pump_name: '4 kontūro siurblio pavadinimas', hc5_pump_name: '5 kontūro siurblio pavadinimas', hc6_pump_name: '6 kontūro siurblio pavadinimas',
+    dhw_pump: 'Krovimo siurblys karšto vandens padavimo linijoje', dhw_pump_name: 'Krovimo siurblio pavadinimas',
+    circulation_pump_name: 'Cirkuliacinio siurblio pavadinimas',
+    fan_speed_2: 'Antrojo ventiliatoriaus apsukos (rpm arba on/off; įrenginiams su dviem ventiliatoriais)',
+    tray_heater: 'Išorinio bloko kondensato vonelės šildytuvas (on/off arba galia virš 0)', tray_temp: 'Kondensato vonelės temperatūra (°C)',
+    dhw_pump_state: 'Veikia krovimo siurblys (on/off; numatytasis: kol šildoma talpa)',
   },
   tr: {
     preset: 'Ön ayar', prefix: 'Önek (boş = otomatik bul)', device: 'Cihaz (isteğe bağlı, ön ayarı sınırlar)',
@@ -4111,14 +4157,14 @@ const HFC_EDITOR = {
     brine_pressure_min: 'Sóoldatnyomás-figyelmeztetés alább', brine_pressure_crit: 'A sóoldat nyomása az alábbi szint alatt kritikus', brine_pressure_max: 'Sóoldat-nyomásra vonatkozó figyelmeztetés fent',
     hc_pressure_min: 'Fűtési nyomásra vonatkozó figyelmeztetés alább', hc_pressure_crit: 'A fűtési nyomás az alábbi szint alatt kritikus', hc_pressure_max: 'Fűtési nyomásra vonatkozó figyelmeztetés fent',
     sec_hp: 'Hőszivattyú', sec_boiler: 'Kazán / másodlagos hőforrás', sec_storage: 'HMV tároló', sec_hc: 'Fűtőkör és épület', sec_power: 'Energiaforrások', sec_stats: 'Statisztikák',
-    mode: 'Működési mód (állapot-szöveg)', status: 'Állapot / alsóbb szintű állapot (szöveg)', compressor: 'Kompresszor üzemel (be/ki, vagy frekvencia / fordulatszám 0 felett)', defrost: 'Leolvasztás aktív (be/ki)', fan_speed: 'Ventillátor sebesség (rpm, vagy be/ki)', power: 'A hőszivattyú villamos teljesítménye (W vagy kW)',
+    mode: 'Működési mód (állapot-szöveg)', status: 'Állapot / alsóbb szintű állapot (szöveg)', compressor: 'Kompresszor üzemel (be/ki, vagy frekvencia / fordulatszám 0 felett)', defrost: 'Leolvasztás aktív (be/ki)', fan_speed: 'Ventilátor sebesség (rpm, vagy be/ki)', power: 'A hőszivattyú villamos teljesítménye (W vagy kW)',
     heat: 'Hőteljesítmény (kW vagy W)', system_pressure: 'A fűtési rendszer nyomása (bar), a hőszivattyú visszatérő ágán mérve', flow: 'Hőszivattyú előremenő hőmérséklete (°C)', return: 'Hőszivattyú visszatérő hőmérséklete (°C)', volume: 'A hőszivattyúkör térfogatárama (l/h vagy l/min, primer szivattyú)', primary_pump_state: 'Primer szivattyú megy (be/ki; alapértelmezett: az áramlási sebesség alapján)',
     boiler_state: 'Kazán üzemel (be/ki, vagy 0-nál nagyobb teljesítmény)', boiler_power: 'Kazán teljesítmény (W or kW)', boiler_flow: 'Kazán előremenő hőmérséklete(°C)',
     source_volume: 'A sóoldat vagy a kút-hurok térfogatárama (l/h vagy l/min; levegőre nem vonatkozik)', source_in: 'Forrásoldali belépő hőmérséklet (°C: levegő, sóoldat vagy kútvíz belépő hőmérséklete)', outdoor: 'Külső hőmérséklet (°C)',
     valve: 'Váltószelep a melegvíz irányába (be/ki, vagy például Tartály/Helyiség állapot)', bypass_valve: 'Soros puffer-megkerülő szelep (bekapcsolva = megkerülés; alapértelmezett: leolvasztás)',
     pv_boost: 'PV-többlet üzemmód (bekapcsolva, vagy 0-nál nagyobb teljesítmény)',
     sg_ready: 'SG-Ready / közüzemi korlátozási állapot (1–4 vagy szöveg)',
-    dhw_enabled: 'Melegvíz bekapcsolva (a „kikapcsolt” állapot felfüggeszti az előre beállított melegvíz-szabályozást)', dhw_once: 'Egyszeri melegvíz-felfűtés (be/ki)',
+    dhw_enabled: 'Melegvíz bekapcsolva (a „kikapcsolt” állapot felfüggeszti az előre beállított melegvíz-szabályozást)', dhw_once: 'Egyszeri melegvíz felfűtés (be/ki)',
     dhw_top: 'Használati melegvíz-tároló teteje (°C)', dhw_middle: 'Használati melegvíz-tároló közepe (°C)', dhw_bottom: 'Használati melegvíz-tároló alja (°C)', dhw_target: 'HMV célérték (°C)', dhw_mode: 'HMV-üzemmód (állapotfelirat)',
     circulation: 'Keringetőszivattyú működik (be/ki)', circulation_start: 'Megkezdődik a keringtetési ablak', circulation_end: 'Befejeződik a keringtetési ablak', circulation_schedule: 'Keringetési menetrend (következő változás)', dhw_loss_sensor: 'Használati melegvíz készenléti veszteségének mérése (°C)', buffer_top: 'Puffer teteje (°C)', buffer_middle: 'Puffer közepe (°C)', buffer_bottom: 'Puffer alja (°C)', buffer_mode: 'Puffer üzemmód (állapot-szöveg)',
     hc_flow: 'Kör-előremenő hőmérséklet (°C)', hc_return: 'Kör-visszatérő hőmérséklet (°C)', hc_setpoint: 'Kör áramlási cél hőfok(°C)',
@@ -4128,6 +4174,14 @@ const HFC_EDITOR = {
     env_energy: 'Környezeti energia összesen (kWh)', pv: 'PV-teljesítmény (W)', battery: 'Akku teljesítmény (W)', grid: 'Hálózati teljesítmény (W)',
     cop_heating_today: 'COP fűtés ma', cop_dhw_today: 'COP HMV ma', energy_today: 'Energia ma (kWh)',
     pv_share_today: 'PV arány ma (%)', starts_today: 'Kompresszor indulások ma',
+    storage_dhw_share: 'A meleg víz aránya a kombinált tárolóban (%)', primary_pump_name: 'Az elsődleges szivattyú neve',
+    hc_pump_name: '1. szivattyúkör megnevezése', hc2_pump_name: '2. szivattyúkör megnevezése', hc3_pump_name: '3. szivattyúkör megnevezése',
+    hc4_pump_name: '4. szivattyúkör megnevezése', hc5_pump_name: '5. szivattyúkör megnevezése', hc6_pump_name: '6. szivattyúkör megnevezése',
+    dhw_pump: 'Töltőszivattyú a melegvíz-előremenő ágon', dhw_pump_name: 'A töltőszivattyú megnevezése',
+    circulation_pump_name: 'A keringetőszivattyú megnevezése',
+    fan_speed_2: 'A második ventilátor sebessége (ford/perc, vagy be/ki; két ventilátorral ellátott egységek esetén)',
+    tray_heater: 'A kültéri egység kondenzvíz-tálca fűtése (be/ki, vagy 0-nál nagyobb teljesítmény)', tray_temp: 'Kondenzvíz-tálca hőmérséklete (°C)',
+    dhw_pump_state: 'Töltőszivattyú működik (be/ki; alapértelmezett: a tartály töltése közben)',
   },
 
   // Japanese
@@ -10600,8 +10654,11 @@ class HeatpumpFlowCard extends HTMLElement {
     const shownMode = toDhw && ['heating', 'idle', ''].includes(hp) ? 'dhw' : hp;
     const modeTxt = this._modeLabel(shownMode, rawMode);
     const sl = (this._statusLabels[this._lang] || this._statusLabels.en || {})[status];
-    const unitsOn = units ? units.filter((u) => u.running).length : 0;
-    this._hpStatus(`${modeTxt}${running && sl ? ` · ${sl}` : ''}${unitsOn ? ` · ${i.units_running.replace('{n}', unitsOn).replace('{m}', units.length)}` : ''}`);
+    // The box shows the units at the valve (#173): a unit at the buffer has its own box and is not counted here; a single unit at
+    // the valve needs no count.
+    const countUnits = bu ? (boxUnits.length > 1 ? boxUnits : null) : units;
+    const unitsOn = countUnits ? countUnits.filter((u) => u.running).length : 0;
+    this._hpStatus(`${modeTxt}${running && sl ? ` · ${sl}` : ''}${unitsOn ? ` · ${i.units_running.replace('{n}', unitsOn).replace('{m}', countUnits.length)}` : ''}`);
     const heatTxt = Number.isFinite(heat) ? `${heatEstimated ? '≈' : ''}${this._fmt(heat, 1)} kW` : '';
     this._txt('t-hp-power', running
       ? (Number.isFinite(hpPower) ? `${this._fmt(hpPower, 0)} W${heatTxt ? ` → ${heatTxt}` : ''}` : (heatTxt || i.running))

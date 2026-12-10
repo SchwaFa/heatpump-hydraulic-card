@@ -9170,7 +9170,11 @@
     {
       const roboto = new FontFace('HFC Test Roboto', 'url(fonts/roboto.woff2)', { weight: '400 800' });
       document.fonts.add(roboto); await roboto.load().catch(() => {});
-      const card = mount({ ...demo.config, source_type: 'brine', texts: { en: { units_running: '{n} of {m} heat pump units are running' } } }, hassOf(toStates(demo.states('heat'))));
+      // A third unit at the valve: the box counts only the units there (#173), so a count needs two of them.
+      const [u1, u2] = demo.config.units;
+      const units = [u1, { name: 'Unit 3', power: 'sensor.cc_unit3_power', heat: 'sensor.cc_unit3_heat', heat_max_age: 0 }, u2];
+      const states = toStates({ ...demo.states('heat'), 'sensor.cc_unit3_power': ['1200', 'W'], 'sensor.cc_unit3_heat': ['4.0', 'kW'] });
+      const card = mount({ ...demo.config, units, source_type: 'brine', texts: { en: { units_running: '{n} of {m} heat pump units are running' } } }, hassOf(states));
       card.style.display = 'block'; card.style.width = '450px'; card.style.fontFamily = '"HFC Test Roboto", sans-serif'; await wait(40);
       const root = card.shadowRoot; const cop = root.getElementById('t-hp-cop'); const b = cop.getBBox();
       const wrapped = root.querySelectorAll('#t-hp-status tspan').length === 2;
@@ -9226,10 +9230,13 @@
     const demo = setups.find((s) => s.name === 'Cascade, second unit at the buffer');
     const texts = { en: { units_running: '{n} of {m} heat pump units are running' } };
     const draw = async (extra, width, tray = true) => {
-      const states = toStates(demo.states('heat'));
+      // A third unit at the valve: the box counts only the units there (#173), so the two-line status needs two of them.
+      const states = toStates({ ...demo.states('heat'), 'sensor.cc_unit3_power': ['1200', 'W'], 'sensor.cc_unit3_heat': ['4.0', 'kW'] });
       states['binary_sensor.tray_x'] = { entity_id: 'binary_sensor.tray_x', state: 'on', attributes: {} };
       const entities = { ...demo.config.entities, ...(tray ? { tray_heater: 'binary_sensor.tray_x' } : {}) };
-      const card = mount({ ...demo.config, ...extra, entities, texts }, hassOf(states));
+      const [u1, u2] = demo.config.units;
+      const units = [u1, { name: 'Unit 3', power: 'sensor.cc_unit3_power', heat: 'sensor.cc_unit3_heat', heat_max_age: 0 }, u2];
+      const card = mount({ ...demo.config, ...extra, units, entities, texts }, hassOf(states));
       // The status block follows the width of the card with the next update, as with a new state in Home Assistant.
       card.style.display = 'block'; card.style.width = width; await wait(40);
       card.hass = hassOf(states); await wait(40);
@@ -9412,6 +9419,29 @@
       }
     }
     check(!clash.length, `the heating element keeps 2 units from the COP, the power and the air inlet line (${clash.join(', ') || 'no clash'})`);
+  }
+
+  // 46. #173: with a unit at the buffer the heat pump box showed "Heating · 2 of 2 units" (and "Defrost · 2 of 2 units"), although
+  // its values are those of the units at the valve only. The count now takes the units at the valve, and none for a single one;
+  // without a unit at the buffer it stays as it was.
+  {
+    const demo = setups.find((s) => s.name === 'Cascade, second unit at the buffer');
+    const texts = { en: { units_running: 'UNITS {n}/{m}' } };
+    const statusOf = async (scenario, config, extraStates = {}) => {
+      const card = mount({ ...demo.config, ...config, texts }, hassOf({ ...toStates(demo.states(scenario)), ...toStates(extraStates) }));
+      await wait(40);
+      const text = card.shadowRoot.getElementById('t-hp-status')?.textContent || '';
+      card.remove(); return text;
+    };
+    for (const scenario of ['heat', 'defrost']) {
+      const st = await statusOf(scenario, {});
+      check(st && !st.includes('UNITS'), `${scenario}, one unit at the valve and one at the buffer: no unit count in the box (${st})`);
+    }
+    const [u1, u2] = demo.config.units;
+    const plain = await statusOf('heat', { units: [u1, { ...u2, target: undefined }] });
+    check(plain.includes('UNITS 2/2'), `without a unit at the buffer both units are counted, as before (${plain})`);
+    const three = await statusOf('heat', { units: [u1, { name: 'Unit 3', power: 'sensor.cc_unit3_power', heat: 'sensor.cc_unit3_heat', heat_max_age: 0 }, u2] }, { 'sensor.cc_unit3_power': ['0', 'W'], 'sensor.cc_unit3_heat': ['0', 'kW'] });
+    check(three.includes('UNITS 1/2'), `two units at the valve, one running, and one at the buffer: the box counts 1 of 2 (${three})`);
   }
 
   // 45. COP per month: a heat counter whose statistics began late in a month (a template helper made on 30 November) has only
