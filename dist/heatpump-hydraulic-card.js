@@ -983,12 +983,22 @@ const HFC_PRESETS = {
       // Then the circuit has no own flow temperature and the card uses the heat pump's flow (direct system).
       const zoneFlow = parseFloat(ctx.state(`sensor.${m}${z}_water_temp`));
       const curve = ctx.state(`sensor.${m}heating_mode`) === 'compensation curve';
+      // A T-CAP has two fans and reports the second as TOP63 "Fan2 Motor Speed" (#574, a 9 kW T-CAP). Other models leave fan 2
+      // unmapped: it is unknown what a single-fan unit reports there, and a 0 would stop the second fan of a two-fan drawing.
+      const tcap = /T-CAP/i.test(String(ctx.state(`sensor.${m}heat_pump_model`) || ''));
+      // Rod in the hot-water tank (HeishaMon discussion #1025): with hot water installed (TOP100), an external DHW heater (TOP148
+      // "External", an installer topic that is off by default) and the tank heater permitted (TOP58: the select "free", or the
+      // older binary sensor on), the external heater output (TOP61) runs it. With the internal DHW heater the internal backup
+      // heater (TOP60) heats the tank through the flow, which the drawing already shows as `heater` while the valve is on the tank.
+      const permitted = ctx.state(`select.${m}dhw_heater_state`) === 'free' || ctx.state(`binary_sensor.${m}dhw_heater_state`) === 'on';
+      const tankRod = ctx.state(`binary_sensor.${m}dhw_installed`) === 'on' && ctx.state(`sensor.${m}dhw_heater_type`) === 'External' && permitted;
       return {
         // The model text ("Aquarea Heatpump model") only picks the size of the drawing (unit_size above).
         model: `sensor.${m}heat_pump_model`,
         compressor: `sensor.${m}compressor_freq`,
         // The fan runs on for about a minute after the compressor stops.
         fan_speed: `sensor.${m}fan1_motor_speed`,
+        fan_speed_2: tcap ? `sensor.${m}fan2_motor_speed` : undefined,
         valve: `sensor.${m}threeway_valve_state`,
         defrost: [`binary_sensor.${m}defrosting_state`, `switch.${m}defrosting_state`],
         heater: [`binary_sensor.${m}internal_heater_state`, `sensor.${m}internal_heater_state`],
@@ -1003,6 +1013,7 @@ const HFC_PRESETS = {
         outdoor: `sensor.${m}outside_temp`,
         dhw_top: `sensor.${m}dhw_temp`,
         dhw_target: [`number.${m}dhw_target_temp`, `sensor.${m}dhw_target_temp`],
+        dhw_heater: tankRod ? `binary_sensor.${m}external_heater_state` : undefined,
         hc_flow: zoneFlow > -50 || Number.isNaN(zoneFlow) ? `sensor.${m}${z}_water_temp` : undefined,
         // main_target_temp follows the hot-water target while the valve is on the tank, so the zone target comes first.
         hc_setpoint: [`sensor.${m}${z}_water_target_temp`, i.hc === 1 ? `sensor.${m}main_target_temp` : undefined],
