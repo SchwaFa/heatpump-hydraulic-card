@@ -4432,6 +4432,9 @@ const HFC_PHYSICAL_UNITS = new Set(['temperature', 'power', 'energy', 'pressure'
 const HFC_BINARY_KEYS = Object.values(HFC_ENTITY_GROUPS).flat().filter((key) => HFC_KINDS[hfcKindOf(key)]?.onoff);
 // Climate and water heater entities keep their temperatures in attributes: the reading in `current_temperature`, the target in
 // `temperature`. Keys ending in _target or _setpoint read the target, so one thermostat can serve as dhw_top and dhw_target.
+// Temperature units: the spellings a sensor may use, and the way to and from °C, the scale the card calculates in.
+const hfcTempUnit = (unit) => String(unit || '').trim().toLowerCase().replace(/º/g, '°').replace('℃', '°c').replace('℉', '°f');
+const hfcToC = (v, unit) => (unit === '°f' ? (v - 32) * 5 / 9 : unit === 'k' ? v - 273.15 : v);
 const hfcTempAttr = (id, key) => (['climate', 'water_heater'].includes(String(id || '').split('.')[0])
   ? (/_(target|setpoint)$/.test(key || '') ? 'temperature' : 'current_temperature') : null);
 
@@ -4623,6 +4626,9 @@ const HFC_LOSS = { hours: 48, minWindow: 3, settle: 0.5, drawOff: 1.5, rise: 1.0
 const HFC_RUNS = { seriesGap: 60, dataGap: 2, dhwTail: 5 };
 // Least gap between two labels in schematic units, or they read as one text (#395; the same as LABEL_GAP of the drawing tests).
 const HFC_LABEL_GAP = 2;
+// Fitting a label to its width budget (_fitText): `near` is a type size that still reads as the same, `small` the smallest one before
+// words are lost, `line` the line height of a label in several lines.
+const HFC_FIT = { near: 0.9, small: 0.78, line: 1.12 };
 // Tiles counted from the recorder history (#407): the periods it keeps (about ten days by default), and the seconds after a defrost
 // in which a counter step still belongs to it (the counter can be published a moment after the defrost flag).
 const HFC_HISTORY_COUNT = { periods: ['today', 'yesterday', 'week'], grace: 60 };
@@ -5941,25 +5947,24 @@ class HeatpumpFlowCard extends HTMLElement {
   _st(key) { const id = this._e[key]; return id && this._hass ? this._hass.states[id] : undefined; }
   _has(key) { return !!this._st(key); }
   _s(key) { return this._st(key)?.state; }
+  // The number of a key. Temperatures come in °C whatever unit the entity reports, so every calculation, threshold and colour reads
+  // one scale; _t and _tf write them in the unit of the installation.
   _n(key) {
     if (this._sums?.[key] && hfcMeanKey(key)) return this._mean(key);
     const attr = hfcTempAttr(this._e[key], key);
     const v = parseFloat(attr ? this._st(key)?.attributes?.[attr] : this._s(key));
-    return Number.isFinite(v) ? v : NaN;
+    return !Number.isFinite(v) ? NaN : hfcKindOf(key) === 'temperature' ? hfcToC(v, this._tempUnit(this._e[key])) : v;
   }
-  // Mean of a list of room sensors (#23): the members that report a number, each converted to the unit of the first member,
-  // so the key keeps that member's unit. Unknown only when no member reports a number.
+  // The unit a temperature entity reports. A climate entity's current_temperature has no unit of its own: it is in the unit of the
+  // Home Assistant installation, which also stands in for a sensor without one.
+  _tempUnit(id) { return hfcTempUnit(this._hass?.states[id]?.attributes?.unit_of_measurement) || hfcTempUnit(this._hass?.config?.unit_system?.temperature) || '°c'; }
+  // Mean of a list of room sensors (#23): the members that report a number, temperatures in °C. Unknown only when no member reports one.
   _mean(key) {
-    // A climate entity's current_temperature has no unit of its own: it is in the unit of the Home Assistant installation.
-    const unitOf = (id) => String(this._hass?.states[id]?.attributes?.unit_of_measurement
-      || (hfcTempAttr(id, key) ? this._hass?.config?.unit_system?.temperature : '') || '').trim().toLowerCase().replace(/º/g, '°').replace('℃', '°c').replace('℉', '°f');
-    const toC = (v, u) => (u === '°f' ? (v - 32) * 5 / 9 : u === 'k' ? v - 273.15 : v);
-    const fromC = (v, u) => (u === '°f' ? v * 9 / 5 + 32 : u === 'k' ? v + 273.15 : v);
-    const humidity = key.endsWith('_humidity'); const base = unitOf(this._e[key]);
+    const humidity = key.endsWith('_humidity');
     const values = this._sums[key].map((id) => {
       const st = this._hass?.states[id]; const attr = hfcTempAttr(id, key);
       const v = parseFloat(attr ? st?.attributes?.[attr] : st?.state);
-      return !Number.isFinite(v) || humidity ? v : fromC(toC(v, unitOf(id)), base);
+      return !Number.isFinite(v) || humidity ? v : hfcToC(v, this._tempUnit(id));
     }).filter(Number.isFinite);
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : NaN;
   }
@@ -5967,18 +5972,9 @@ class HeatpumpFlowCard extends HTMLElement {
   // with one of two units of a cascade missing, heat and power would not belong to the same machines (#23, #173).
   _sumComplete(key) { return !this._sums?.[key] || this._sums[key].every((id) => Number.isFinite(hfcPowerW(this._hass?.states[id]))); }
   _unit(key) { return String(this._st(key)?.attributes?.unit_of_measurement || '').toLowerCase(); }
-  // Absolute temperature normalized to Celsius. Most of the drawing uses the installation's native values, but physical
-  // calculations (dew point and its margin) need one common scale; a temperature difference in °F is not a kelvin difference.
-  _tempC(key) {
-    const value = this._n(key);
-    if (!Number.isFinite(value)) return NaN;
-    const unit = this._unit(key).trim().replace(/º/g, '°').replace('℃', '°c').replace('℉', '°f');
-    if (unit === '°f') return (value - 32) * 5 / 9;
-    if (unit === 'k') return value - 273.15;
-    return value;
-  }
   // Unit-aware readings: power in W, heat in kW, flow rates in l/h. A list of entities gives the sum of the members that report a number.
   _w(key) { return this._sumPower(key, 1); }
+  _kwh(key) { return this._n(key) * ({ wh: 0.001, mwh: 1000 }[this._unit(key).trim()] || 1); }
   _kw(key) { return this._sumPower(key, 1000); }
   _sumPower(key, divisor) {
     const read = (st) => hfcPowerW(st, divisor) / divisor;
@@ -6048,7 +6044,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const v = this._n(key); const u = this._unit(key).replace(/\s/g, '');
     if (!Number.isFinite(v)) return NaN;
     if (u === 'pa') return v / 100000;
-    if (u === 'hpa') return v / 1000;
+    if (u === 'hpa' || u === 'mbar') return v / 1000;
     if (u === 'kpa') return v / 100;
     if (u === 'mpa') return v * 10;
     if (u === 'psi') return v * 0.0689476;
@@ -6198,7 +6194,16 @@ class HeatpumpFlowCard extends HTMLElement {
     const loc = this._hass?.locale?.language || this._lang;
     return Number.isFinite(v) ? v.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
   }
-  _t(v) { return Number.isFinite(v) ? `${this._fmt(v)} °C` : '– °C'; }
+  // A temperature given in °C, written in the unit of the Home Assistant installation: °F there, °C everywhere else. _tf gives the
+  // number alone (d: decimals, or null for one only where it has one).
+  _fahrenheit() { return hfcTempUnit(this._hass?.config?.unit_system?.temperature) === '°f'; }
+  _degree() { return this._fahrenheit() ? '°F' : '°C'; }
+  _tf(v, d = 1) {
+    const shown = Math.round((this._fahrenheit() ? v * 9 / 5 + 32 : v) * 1e4) / 1e4;
+    return this._fmt(shown, d ?? (Number.isInteger(shown) ? 0 : 1));
+  }
+  _t(v) { return `${this._tf(v)} ${this._degree()}`; }
+  _degrees(v) { return Number.isFinite(v) ? this._t(v) : '–'; }
   _circulationKey() { return ['circulation', 'circulation_schedule', 'circulation_start', 'circulation_end'].find((key) => this._has(key)); }
   // One explicit daily window, or the next change of a Home Assistant schedule. Plain time states and local date-time states keep
   // their wall-clock value; timestamped values are formatted in the Home Assistant time zone.
@@ -6237,7 +6242,8 @@ class HeatpumpFlowCard extends HTMLElement {
     return `color-mix(in oklch, ${hfcVar(hot)} ${Math.round(f * 100)}%, ${hfcVar(cold)})`;
   }
   // Tank scale in four steps (cold, cool, warm, hot), each step mixed in oklch. `scale` is the [low, high] range of
-  // `buffer_scale` or `dhw_scale` (#545), 20 to 58 by default; it is read in the tank sensors' own unit, like the default.
+  // `buffer_scale` or `dhw_scale` (#545) in °C, 20 to 58 by default.
+  _tankScale(key) { const own = this._config[key]; return own ? own.map((v) => (this._fahrenheit() ? hfcToC(v, '°f') : v)) : HFC_TANK_SCALE; }
   _tankColor(t, scale = HFC_TANK_SCALE) {
     if (!Number.isFinite(t)) return 'var(--disabled-text-color, #9e9e9e)';
     const stops = ['tank-cold', 'tank-cool', 'tank-warm', 'tank-hot'];
@@ -6305,10 +6311,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const part = Number.isFinite(shift) && shift !== 0 ? `${shift < 0 ? '−' : '+'} ${f(Math.abs(shift))} ${u}` : '';
     let texts = [''];
     if (Number.isFinite(set) && part) {
-      const head = `${i.target} ${f(set)} °C`; const curve = `${i.curve_offset} ${f(set - shift)} °C ${part}`;
+      // The shift is a difference in its own unit: 1.8 °F are 1 K.
+      const curve0 = set - (hfcTempUnit(unit) === '°f' ? shift / 1.8 : shift);
+      const head = `${i.target} ${this._tf(set, null)} ${this._degree()}`; const curve = `${i.curve_offset} ${this._tf(curve0, null)} ${this._degree()} ${part}`;
       texts = [`${head} (${curve} ${i.curve_shift})`, `${head} (${curve})`, head];
-    } else if (Number.isFinite(set)) texts = [`${i.target} ${f(set)} °C`];
-    else if (part) texts = [`${i.curve_shift} ${part}`];
+    } else if (Number.isFinite(set)) texts = [`${i.target} ${this._tf(set, null)} ${this._degree()}`];
+    else if (part) texts = [`${i.curve_shift} ${part}`, part];
     const key = `${texts[0]}|${getComputedStyle(el).fontSize}`;
     if (el._k === key) return;
     if (el.dataset.lines === '2') { el._k = this._hcTargetLines(el, texts) ? key : ''; return; }
@@ -6334,6 +6342,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const NS = 'http://www.w3.org/2000/svg';
     el.textContent = '';
     const top = document.createElementNS(NS, 'tspan'); top.textContent = head; el.append(top);
+    // A shift without a target leaves its word out where that would take the room of the circuit title.
+    if (cut < 0 && texts[1]) {
+      let w = 0; try { w = top.getComputedTextLength(); } catch (err) { w = 0; }
+      if (!(w > 0)) return false;
+      if (w > 800 - (parseFloat(el.getAttribute('x')) || 648)) top.textContent = texts[1];
+    }
     const sub = document.createElementNS(NS, 'tspan'); sub.setAttribute('class', 'curve-part'); sub.setAttribute('x', el.getAttribute('x')); sub.setAttribute('dy', '17');
     el.append(sub);
     for (const p of parts) {
@@ -6356,7 +6370,7 @@ class HeatpumpFlowCard extends HTMLElement {
     if (this._has('outdoor')) parts.push(`${i.outdoor} ${this._t(this._n('outdoor'))}`);
     if (this._sourceType === 'air') parts.push(...srcParts);
     circuits.forEach(({ n, flow, set }) => {
-      const values = [Number.isFinite(flow) ? this._t(flow) : '', Number.isFinite(set) ? `${i.target} ${this._fmt(set)}` : ''].filter(Boolean);
+      const values = [Number.isFinite(flow) ? this._t(flow) : '', Number.isFinite(set) ? `${i.target} ${this._tf(set)}` : ''].filter(Boolean);
       if (!values.length) return;
       const name = this._config[n === 1 ? 'hc_name' : `hc${n}_name`] || (this._hcCount > 1 ? `${i.heating_circuit} ${n}` : i.heating_circuit);
       parts.push({ name, values: values.join(', ') });
@@ -6388,9 +6402,9 @@ class HeatpumpFlowCard extends HTMLElement {
     return Number.isFinite(value) && value > 0 && value <= 100 ? value : NaN;
   }
   _dewPoint(n) {
-    const explicit = this._tempC(this._roomKey(n, 'dew_point'));
+    const explicit = this._n(this._roomKey(n, 'dew_point'));
     if (Number.isFinite(explicit)) return explicit;
-    const temperature = this._tempC(this._roomKey(n)); const humidity = this._roomHumidity(n);
+    const temperature = this._n(this._roomKey(n)); const humidity = this._roomHumidity(n);
     if (!Number.isFinite(temperature) || !Number.isFinite(humidity)) return NaN;
     const a = 17.62; const b = 243.12;
     const gamma = Math.log(humidity / 100) + (a * temperature) / (b + temperature);
@@ -6418,37 +6432,114 @@ class HeatpumpFlowCard extends HTMLElement {
   }
   _txt(id, text) { const el = this._$(id); if (el && el.textContent !== text) el.textContent = text; }
   // Labels whose length depends on the language, a configured name or a value carry a width budget in schematic units
-  // (data-fit). After each update a label that is wider first leaves out its prefix (a value without "Brine out") and is then
-  // shortened with "…". Measured after layout, so the theme font and the larger type of a narrow schematic count.
+  // (data-fit). After each update a label that is wider takes the first of these steps that makes it fit (_fitText). Measured
+  // after layout, so the theme font and the larger type of a narrow schematic count.
   _fitLabels() {
     const svg = this._rendered && this._$('svg'); if (!svg) return;
-    for (const el of svg.querySelectorAll('text[data-fit]')) this._fitText(el, parseFloat(el.dataset.fit));
+    for (const el of svg.querySelectorAll('text[data-fit]')) {
+      // The name column of the room overview is as wide as its clip, which depends on the layout (data-fit="clip").
+      const clip = el.dataset.fit === 'clip' && /^polygon\([^,]+, ([\d.]+)px /.exec(getComputedStyle(el).clipPath);
+      const max = clip ? Number(clip[1]) : parseFloat(el.dataset.fit);
+      if (max > 0) this._fitText(el, max);
+    }
   }
+  // 1. slightly smaller type; 2. its other place with more room (data-wide: "x anchor width"); 3. several lines (data-wrap: up, down or
+  // middle, the side they grow to from the label's place), also in slightly smaller type; 4. smaller type down to HFC_FIT.small;
+  // 5. without its prefix (a value without "Brine out"); 6. shortened with "…". In no language may the card's own words come to 5 and 6
+  // (test/topology.html, checkFits, names the two exceptions); these are for names a user wrote. A prefix marked data-fit-pre="optional" goes first.
   _fitText(el, max) {
-    const pre = el.querySelector('.pre, .fit-pre');
+    const fit = el._fit;
+    // What a former fit set would be measured as the label's own.
+    if (fit?.size) el.style.fontSize = '';
     // Size, weight and family: a theme that changes only the font family is measured again.
     const cs = getComputedStyle(el);
     const font = `${cs.fontSize} ${cs.fontWeight} ${cs.fontFamily}`;
-    const text = el.textContent;
-    // A plain label that still shows its last fitted text keeps it; an update that wrote the full text again is fitted again. A label
+    const text = el.textContent; const same = !!fit && text === fit.shown;
+    // A label that still shows its last fitted text keeps it; an update that wrote the full text again is fitted again. A label
     // with a prefix is rebuilt by _txtPre and measured each time.
-    if (!pre && el._fit && el._fit.font === font && el._fit.max === max && text === el._fit.shown) return;
-    const full = el._fit && text === el._fit.shown ? el._fit.full : text;
+    if (same && fit.font === font && fit.max === max && !el.querySelector('.pre, .fit-pre')) { if (fit.size) el.style.fontSize = fit.size; return; }
+    this._unfitText(el);
+    const full = el.textContent;
+    const pre = el.querySelector('.pre, .fit-pre');
     const width = () => { try { return el.getComputedTextLength(); } catch (err) { return 0; } };
-    if (pre) pre.classList.remove('fit-off'); else if (text !== full) el.textContent = full;
     let w = width();
-    if (!(w > 0)) { el._fit = null; return; }
-    if (w > max && pre) { pre.classList.add('fit-off'); w = width(); }
-    if (w > max && !el.children.length) {
-      let lo = 0; let hi = full.length;
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        el.textContent = `${full.slice(0, mid).trimEnd()}…`;
-        if (width() <= max) lo = mid; else hi = mid - 1;
+    if (!(w > 0)) return;
+    const next = { font, max };
+    const own = parseFloat(cs.fontSize);
+    const smaller = (scale) => { if (scale < 1) { next.size = `${(own * scale).toFixed(2)}px`; el.style.fontSize = next.size; } };
+    const optional = pre && el.dataset.fitPre === 'optional';
+    if (w > max && optional) { pre.classList.add('fit-off'); w = width(); }
+    if (w > max) {
+      // A little air below the exact ratio: glyph widths do not scale quite linearly with hinted fonts.
+      const scale = (room) => Math.min(1, (room / w) * 0.995);
+      const wide = el.dataset.wide?.split(/\s+/); const room = wide ? parseFloat(wide[2]) : 0;
+      const move = () => {
+        next.home = { x: el.getAttribute('x'), anchor: el.getAttribute('text-anchor') || 'start' };
+        el.setAttribute('x', wide[0]); el.setAttribute('text-anchor', wide[1]);
+      };
+      let lines;
+      if (scale(max) >= HFC_FIT.near) smaller(scale(max));
+      else if (scale(room) >= HFC_FIT.near) { move(); smaller(scale(room)); }
+      else if ((lines = this._fitLines(el, max))) this._putLines(el, lines, next, smaller);
+      else if (wide && (lines = this._fitLines(el, room))) { move(); this._putLines(el, lines, next, smaller); }
+      else if (scale(max) >= HFC_FIT.small) smaller(scale(max));
+      else if (scale(room) >= HFC_FIT.small) { move(); smaller(scale(room)); }
+      else {
+        if (pre && !optional) { pre.classList.add('fit-off'); w = width(); }
+        if (w > max) smaller(Math.max(scale(max), HFC_FIT.small));
+        if (width() > max && !el.children.length) {
+          // The value at the end of a label (data-keep: " · Target 50 °C") stays, the words before it are shortened.
+          const keep = el.dataset.keep && full.endsWith(el.dataset.keep) ? el.dataset.keep : ''; const head = full.slice(0, full.length - keep.length);
+          const cut = (n) => { el.textContent = `${head.slice(0, n).trimEnd()}…${keep}`; };
+          let lo = 0; let hi = head.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            cut(mid);
+            if (width() <= max) lo = mid; else hi = mid - 1;
+          }
+          cut(Math.max(lo, 1));
+        }
       }
-      el.textContent = `${full.slice(0, Math.max(lo, 1)).trimEnd()}…`;
     }
-    el._fit = { font, max, full, shown: el.textContent };
+    el._fit = { ...next, full, shown: el.textContent };
+  }
+  // Takes a fit back: the full text in one line, in its own type size and place.
+  _unfitText(el) {
+    const fit = el._fit; if (!fit) return;
+    if (el.textContent === fit.shown) { if (fit.nodes) el.replaceChildren(...fit.nodes); else if (fit.shown !== fit.full) el.textContent = fit.full; }
+    if (fit.size) el.style.fontSize = '';
+    if (fit.home) { el.setAttribute('x', fit.home.x); el.setAttribute('text-anchor', fit.home.anchor); }
+    el.querySelector('.pre, .fit-pre')?.classList.remove('fit-off');
+    el._fit = null;
+  }
+  // The visible text of a label in lines of at most `max`, broken between words: { rows, ratio } with the type size the longest line
+  // needs, or null when a line would need less than HFC_FIT.small. A number stays with its unit and "Circuit 2" in one piece.
+  _fitLines(el, max) {
+    if (!el.dataset.wrap) return null;
+    const shown = [...el.childNodes].filter((n) => !(n instanceof Element) || getComputedStyle(n).display !== 'none').map((n) => n.textContent).join('').trim();
+    const words = shown.split(/ (?!\d+$)(?<!\d (?=\D))/);
+    if (words.length < 2) return null;
+    const widthOf = (text) => { const at = shown.indexOf(text); try { return el.getSubStringLength(at, text.length); } catch (err) { return Infinity; } };
+    // The longest word sets the type size; at that size the words fill the lines one after another.
+    const ratio = Math.min(1, (max / Math.max(...words.map(widthOf))) * 0.99);
+    if (ratio < HFC_FIT.small) return null;
+    const rows = [];
+    for (const word of words) {
+      const joined = rows.length ? `${rows[rows.length - 1]} ${word}` : word;
+      if (rows.length && widthOf(joined) * ratio <= max) rows[rows.length - 1] = joined; else rows.push(word);
+    }
+    return rows.length > 1 && rows.length <= (parseInt(el.dataset.rows, 10) || 2) ? { rows, ratio, height: parseFloat(getComputedStyle(el).fontSize) * ratio * HFC_FIT.line } : null;
+  }
+  // Draws the lines; the label's own content is kept for the next fit.
+  _putLines(el, { rows, ratio, height }, next, smaller) {
+    next.nodes = [...el.childNodes];
+    smaller(ratio);
+    const first = { up: -(rows.length - 1), down: 0, middle: -(rows.length - 1) / 2 }[el.dataset.wrap] * height;
+    el.replaceChildren(...rows.map((row, n) => {
+      const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+      span.setAttribute('x', el.getAttribute('x')); span.setAttribute('dy', (n ? height : first).toFixed(1)); span.textContent = row;
+      return span;
+    }));
   }
   // Layout step (#395, stage 3): instead of a fixed coordinate a label can name places to go (data-alt) and the parts it must keep
   // clear of (data-avoid: ids of labels or pipes in the drawing). After the widths are fitted the card measures it at its own place
@@ -6584,11 +6675,11 @@ class HeatpumpFlowCard extends HTMLElement {
       // A label inside a tank or the heat pump belongs to it; on its edge it does not fit.
       && bodies.every((o) => !hit(b, o, 1) || (b.l >= o.l && b.r <= o.r && b.t >= o.t && b.b <= o.b));
     list.sort((a, b) => a.dataset.rank - b.dataset.rank).forEach((el) => {
+      // A label with a width budget stands in full or not at all.
+      this._unfitText(el);
       const home = el._roomHome || (el._roomHome = { x: el.getAttribute('x'), anchor: el.getAttribute('text-anchor') || 'start' });
       const places = [home, ...(el.dataset.places || '').split(';').map((s) => s.trim().split(/\s+/)).filter((p) => p[0]).map(([x, anchor]) => ({ x, anchor: anchor || home.anchor }))];
       el.classList.add('room');
-      // A label with a width budget stands in full or not at all.
-      if (el._fit && el.textContent === el._fit.shown) { el.textContent = el._fit.full; el._fit = null; }
       let wide = 0; try { wide = el.dataset.fit ? el.getComputedTextLength() - parseFloat(el.dataset.fit) : 0; } catch (err) { /* not laid out */ }
       const at = wide > 0 ? -1 : places.findIndex((p) => {
         if (places.length > 1) { el.setAttribute('x', p.x); el.setAttribute('text-anchor', p.anchor); }
@@ -6885,7 +6976,7 @@ class HeatpumpFlowCard extends HTMLElement {
               <text class="small" id="t-valve" x="432" y="198" data-prio="room" data-rank="6"${rlDhw + 22 < 210 ? ' data-avoid="p-rl-dhw" data-alt="412 end"' : ''}></text>
             </g>`}
             <g class="tap" ${de(['dhw_top', 'dhw_middle', 'dhw_bottom'].find((k) => e[k]) || 'dhw_top')}>
-              ${P.combined ? `<text class="tank-title" x="580" y="30" text-anchor="middle" data-fit="220">${this._esc(i.combined_tank)}</text>
+              ${P.combined ? `<text class="tank-title" x="580" y="30" text-anchor="middle" data-fit="270">${this._esc(i.combined_tank)}</text>
               <rect class="tank" id="cs-tank" x="520" y="40" width="120" height="480" rx="26" fill="url(#g-cs)"/>
               <path class="zone-line" d="M528 ${CZ.z} H632"/>
               <text class="small zone-title on-tank" x="580" y="62" text-anchor="middle">${this._esc(i.dhw)}</text>`
@@ -6896,7 +6987,7 @@ class HeatpumpFlowCard extends HTMLElement {
               ${P.dhwType === 'fresh_water' ? `${pipePair('fws-a', `M640 ${HFC_STATION_PORTS.flow} H654`)}${pipePair('fws-b', `M640 ${HFC_STATION_PORTS.return} H654`)}${this._stationArt(652, HFC_STATION_PORTS.flow - 10, 56, HFC_STATION_PORTS.return - HFC_STATION_PORTS.flow + 20)}` : ''}
               ${P.condenser ? '<path class="coil" id="coil-cond" d="M520 336 H546 L528 354 H546 L528 372 H546 L528 390 H546 L528 408 H546 L528 426 H546 L528 444 H546 L528 462 H546 L528 480 H520"/>' : ''}
               <text class="tank-temp${equalDhw}" id="t-dhw-top" x="580" y="${CZ.y(112)}" text-anchor="middle"></text>
-              <text class="small${P.combined ? ' on-tank' : ''}" id="t-dhw-mode" x="580" y="${CZ.y(262)}" text-anchor="middle" data-fit="164" data-prio="room" data-rank="3"></text>
+              <text class="small${P.combined ? ' on-tank' : ''}" id="t-dhw-mode" x="580" y="${CZ.y(262)}" text-anchor="middle" data-fit="164"${P.combined || (P.circ && this._config.circulation_pump_name) ? '' : ' data-wide="508 start 240"'} data-prio="room" data-rank="3"></text>
             </g>
             ${this._has('dhw_middle') ? `<g class="tap" ${de('dhw_middle')}><text class="tank-sub${equalDhw}" id="t-dhw-middle" x="580" y="${CZ.y(166)}" text-anchor="middle" data-prio="room" data-rank="4"${CZ.y(166) - 112 < 32 ? ' data-tight=""' : ''}${this._rodBeside('dhw_heater_middle')}></text></g>` : ''}
             <g class="tap" ${de('dhw_bottom')}><text class="tank-sub${equalDhw}" id="t-dhw-bottom" x="580" y="${CZ.y(222)}" text-anchor="middle" data-prio="room" data-rank="2"${this._rodBeside('dhw_heater_bottom')}></text></g>
@@ -6906,7 +6997,7 @@ class HeatpumpFlowCard extends HTMLElement {
           ${P.buffer ? `
             <g class="tap" ${de(P.combined ? (['buffer_top', 'buffer_middle', 'buffer_bottom', 'buffer_mode'].find((k) => e[k]) || 'buffer_top') : 'buffer_top')}>
               ${P.combined ? `<text class="small zone-title on-tank" x="580" y="${CZ.z + 24}" text-anchor="middle">${this._esc(i.heating_zone)}</text>`
-    : `<text class="tank-title" x="${P.station ? 512 : 580}" y="310" text-anchor="${P.station ? 'end' : 'middle'}" data-fit="${P.station ? 84 : 128}">${this._esc(i.buffer)}</text>
+    : `<text class="tank-title" x="${P.station ? 512 : 580}" y="310" text-anchor="${P.station ? 'end' : 'middle'}" data-fit="${P.station ? 84 : 128}" data-wrap="up"${P.station ? ' data-wide="628 start 132"' : ''}>${this._esc(i.buffer)}</text>
               <rect class="tank" x="520" y="320" width="120" height="200" rx="26" fill="url(#g-buf)"/>`}
               <text class="tank-temp${equalBuffer ? ' buffer-value' : ''}" id="t-buf-top" x="580" y="${bufferY.buffer_top ?? 392}" text-anchor="middle"></text>
               <text class="small" id="t-buf-mode" x="580" y="542" text-anchor="middle"></text>
@@ -7632,11 +7723,11 @@ class HeatpumpFlowCard extends HTMLElement {
     return { now: lowest(start, Infinity), prev: lowest(prev, start) };
   }
 
-  // "−2.4 °C · 14 Jan": the temperature in the sensor's own scale, as the drawing shows it, and the day in the Home Assistant time zone.
+  // "−2.4 °C · 14 Jan": the temperature (its statistics are in the unit of the sensor) as the drawing shows it, and the day in the Home Assistant time zone.
   _brineMinText(low) {
     let tz; try { tz = this._hass.config?.time_zone; new Intl.DateTimeFormat('en', { timeZone: tz }); } catch (err) { tz = undefined; }
     const day = new Intl.DateTimeFormat(this._lang, { day: 'numeric', month: 'short', timeZone: tz }).format(low.t);
-    return `${this._t(low.v)} · ${day}`;
+    return `${this._t(hfcToC(low.v, this._tempUnit(this._e.source_in)))} · ${day}`;
   }
 
   _tileText(key, period, src, spec) {
@@ -7703,7 +7794,7 @@ class HeatpumpFlowCard extends HTMLElement {
     if (hc) {
       const on = (L.circuits || []).find((c) => c.n === hc)?.on;
       // In °C, so a spread of sensors in °F is still a kelvin difference.
-      return [on ? f(this._tempC(this._hk(hc, 'flow')) - this._tempC(this._hk(hc, 'return')), 1, this._spreadUnit()) : '–', this._e[this._hk(hc, 'flow')]];
+      return [on ? f(this._n(this._hk(hc, 'flow')) - this._n(this._hk(hc, 'return')), 1, this._spreadUnit()) : '–', this._e[this._hk(hc, 'flow')]];
     }
     switch (key) {
       case 'cop_live': return [Number.isFinite(L.cop) ? `${L.heatEstimated ? '≈' : ''}${this._fmt(L.cop, 1)}` : '–', this._e.heat || this._e.power];
@@ -7840,7 +7931,7 @@ class HeatpumpFlowCard extends HTMLElement {
       case 'hc_mixer': return f(this._n(key), 0, '%');
       case 'hc_mixer_opening': return onOff(this._on(key) || parseFloat(this._s(key)) > 0);
       case 'room_humidity': return f(this._roomHumidity(hc), 0, '%');
-      case 'dew_point': return known || read(this._roomKey(hc)) ? f(this._dewPoint(hc), 1, '°C') : '–';
+      case 'dew_point': return known || read(this._roomKey(hc)) ? this._degrees(this._dewPoint(hc)) : '–';
       case 'hc_curve_offset': return known ? `${this._n(key) > 0 ? '+' : ''}${f(this._n(key), Number.isInteger(this._n(key)) ? 0 : 1, ['', '°c', 'k'].includes(this._unit(key)) ? 'K' : this._st(key).attributes.unit_of_measurement)}` : '–';
       case 'circulation_start': case 'circulation_end': return this._timeText(this._s(key)) || '–';
       case 'circulation_schedule': return known ? this._circulationProgram() || (this._on(key) ? i.run_on : i.run_off) : '–';
@@ -7850,7 +7941,7 @@ class HeatpumpFlowCard extends HTMLElement {
       default:
     }
     const kind = hfcKindOf(key);
-    if (kind === 'temperature') return read(key) ? f(this._n(key), 1, '°C') : '–';
+    if (kind === 'temperature') return read(key) ? this._degrees(this._n(key)) : '–';
     // Heater rods: the measured power where the entity reports one, else on/off with the stage.
     if (kind === 'onoff_power') {
       if (watts) return power(this._w(key));
@@ -8017,7 +8108,10 @@ class HeatpumpFlowCard extends HTMLElement {
     let unit = spec?.unit ?? st.attributes.unit_of_measurement ?? '';
     // Energy counters in Wh (e.g. Lambda) read better in kWh.
     if (!spec?.unit && unit === 'Wh' && Math.abs(v) >= 1000) { v /= 1000; unit = 'kWh'; }
-    const d = spec?.decimals ?? (Number.isInteger(v) || Math.abs(v) >= 100 ? 0 : 1);
+    // Less than one MWh would show as 0.0 (today's energy of a counter in MWh).
+    if (!spec?.unit && unit === 'MWh' && Math.abs(v) < 1) { v *= 1000; unit = 'kWh'; }
+    // One decimal of a MPa is a whole bar.
+    const d = spec?.decimals ?? (Number.isInteger(v) || Math.abs(v) >= 100 ? 0 : unit === 'MPa' ? 2 : 1);
     return `${this._fmt(v, d)} ${unit}`.trim();
   }
 
@@ -8176,13 +8270,13 @@ class HeatpumpFlowCard extends HTMLElement {
     if (this._noBypass()) {
       return `${pp('byp-vl', 'M520 360 H600')}${pp('sb-vl', 'M600 360 H640')}${pp('sb-b', 'M640 495 H582')}${pp('byp-rl', 'M582 495 H520')}
       <rect class="tank" id="sb-tank" x="450" y="452" width="116" height="86" rx="20"/>
-      <text class="small series-title" x="508" y="499" text-anchor="middle" data-fit="98">${this._esc(i.series_tank)}</text>`;
+      <text class="small series-title" x="508" y="499" text-anchor="middle" data-fit="98" data-wrap="middle" data-rows="3">${this._esc(i.series_tank)}</text>`;
     }
     // The branches leave the flow line under its end, so the round cap of the idle branch does not cover the flowing pipe.
     return `${pp('sb-a', 'M600 360 V477')}${pp('sb-vl', 'M600 360 H640')}${pp('byp-vl', 'M520 360 H600')}${pp('sb-b', 'M640 495 H618')}${pp('byp-rl', 'M582 495 H520')}
       <g class="tap" ${de(e.bypass_valve ? 'bypass_valve' : 'defrost')}>
         <rect class="tank" id="sb-tank" x="450" y="452" width="116" height="86" rx="20"/>
-        <text class="small series-title" x="508" y="499" text-anchor="middle" data-fit="98">${this._esc(i.series_tank)}</text>
+        <text class="small series-title" x="508" y="499" text-anchor="middle" data-fit="98" data-wrap="middle" data-rows="3">${this._esc(i.series_tank)}</text>
         <circle class="valve" cx="600" cy="495" r="18"/>
         <path class="valve-arrow" id="sb-arrow" d="M614 495 H586 M593 488 L586 495 L593 502"/>
         <text class="small" id="t-bypass" x="600" y="534" text-anchor="middle"></text>
@@ -8210,11 +8304,12 @@ class HeatpumpFlowCard extends HTMLElement {
       const n = x + 1; const s = n === 1 ? '' : String(n); const key = this._roomKey(n);
       const target = this._roomKey(n, 'room_target'); const humidity = this._roomKey(n, 'room_humidity');
       const entityKey = [key, target, humidity].find((candidate) => e[candidate]);
-      const name = this._config[n === 1 ? 'hc_name' : `hc${n}_name`] || `${i.heating_circuit} ${n}`;
+      // A circuit without a name keeps its number where the words do not fit, so the rows can be told apart.
+      const own = this._config[n === 1 ? 'hc_name' : `hc${n}_name`]; const name = own || `${i.heating_circuit} ${n}`;
       const y = 118 + x * 21.5;
       return `<g class="tap house-row${twoLines}" id="house-row${s}" ${de(entityKey)} data-name="${this._esc(name)}">
         <circle class="house-comfort unknown" id="house-comfort${s}" cx="734" cy="${y - 4}" r="5"/>
-        <text class="house-row-name" x="746" y="${y}">${this._esc(name)}</text>
+        <text class="house-row-name" x="746" y="${y}" data-fit="clip"${own ? '' : ` data-keep=" ${n}"`}>${this._esc(name)}</text>
         <text class="house-row-value" id="t-house-room${s}" x="950" y="${y}" text-anchor="end"></text>
       </g>`;
     }).join('');
@@ -8765,7 +8860,7 @@ class HeatpumpFlowCard extends HTMLElement {
       const st = this._hass?.states[el.dataset.entity];
       if (!st) return '';
       const attr = hfcTempAttr(el.dataset.entity);
-      if (attr) return `${st.attributes?.friendly_name || el.dataset.entity}: ${this._t(parseFloat(st.attributes?.[attr]))}`;
+      if (attr) return `${st.attributes?.friendly_name || el.dataset.entity}: ${this._t(hfcToC(parseFloat(st.attributes?.[attr]), this._tempUnit(el.dataset.entity)))}`;
       const u = st.attributes?.unit_of_measurement;
       return `${st.attributes?.friendly_name || el.dataset.entity}: ${st.state}${u ? ` ${u}` : ''}`;
     };
@@ -8907,7 +9002,7 @@ class HeatpumpFlowCard extends HTMLElement {
       if (!list.length || list[0].t > start) busy.push([start, list.length ? list[0].t : end]);
       list.forEach((e, n) => { if (!off(e.s)) busy.push([e.t, (list[n + 1]?.t ?? end) + settle]); });
     });
-    const series = ids.temps.map((id) => (hist[id] || []).map((e) => ({ t: e.t, v: parseFloat(e.s) })));
+    const series = ids.temps.map((id) => (hist[id] || []).map((e) => ({ t: e.t, v: hfcToC(parseFloat(e.s), this._tempUnit(id)) })));
     series.forEach((list) => {
       if (!list.length || list[0].t > start) busy.push([start, list.length ? list[0].t : end]);
       let j = 0;
@@ -9621,11 +9716,13 @@ class HeatpumpFlowCard extends HTMLElement {
         .filter((e) => Number.isFinite(e.t)).sort((a, b) => a.t - b.t);
     };
     // Numbers of a key in °C for temperatures and l/h for flow rates; a negative flow rate is a marker, not a value (#312).
-    const unit = (key) => this._unit(key).trim().replace(/º/g, '°').replace('℃', '°c').replace('℉', '°f').replace('³', '3');
+    const unit = (key) => this._unit(key).trim().replace('³', '3');
     const scale = (key) => {
       const u = unit(key);
       if (key === 'volume') return (v) => (v < 0 ? NaN : u === 'm3/h' ? v * 1000 : u === 'l/min' ? v * 60 : v);
-      return u === '°f' ? (v) => (v - 32) * 5 / 9 : u === 'k' && key !== 'compressor_speed' ? (v) => v - 273.15 : (v) => v;
+      if (hfcKindOf(key) !== 'temperature') return (v) => v;
+      const temp = this._tempUnit(this._e[key]);
+      return (v) => hfcToC(v, temp);
     };
     // An invalid sample (unavailable, a negative flow-rate marker) stays in the list as NaN: it ends the valid value before it,
     // so a mean leaves the gap out instead of carrying that value across it.
@@ -9706,7 +9803,7 @@ class HeatpumpFlowCard extends HTMLElement {
       const flow = mean(nums('flow'));
       values.flow = flow;
       const set = mean(nums('hc_setpoint'));
-      if (Number.isFinite(flow)) rows.push([`${i.run_flow} Ø`, `${this._esc(this._t(flow))}${Number.isFinite(set) ? ` <span class="m">(${this._esc(`${i.target} ${this._fmt(set)}`)})</span>` : ''}`]);
+      if (Number.isFinite(flow)) rows.push([`${i.run_flow} Ø`, `${this._esc(this._t(flow))}${Number.isFinite(set) ? ` <span class="m">(${this._esc(`${i.target} ${this._tf(set)}`)})</span>` : ''}`]);
       const spread = keys.includes('return') ? diff('flow', 'return') : NaN;
       const circuit = keys.includes('hc_flow') && keys.includes('hc_return') ? diff('hc_flow', 'hc_return') : NaN;
       if (Number.isFinite(spread) || Number.isFinite(circuit)) {
@@ -10552,7 +10649,7 @@ class HeatpumpFlowCard extends HTMLElement {
         const ownFlow = this._e[k('flow')];
         // A configured circuit sensor that is unavailable is unknown, not a license to assess condensation from the warmer
         // buffer/common trunk. Only a direct first circuit with no own sensor inherits the heat-pump flow for this calculation.
-        const dewFlow = ownFlow ? this._tempC(k('flow')) : (n === 1 && !P.buffer ? this._tempC('flow') : NaN);
+        const dewFlow = ownFlow ? this._n(k('flow')) : (n === 1 && !P.buffer ? this._n('flow') : NaN);
         const dew = this._dewPoint(n); const circuitCooling = cooling || cMode === 'cooling';
         const dewKnown = circuitCooling && Number.isFinite(dewFlow) && Number.isFinite(dew);
         const dewMargin = dewKnown ? dewFlow - dew : NaN;
@@ -10579,9 +10676,9 @@ class HeatpumpFlowCard extends HTMLElement {
             label.setAttribute('text-anchor', dewKnown ? 'start' : 'middle');
           }
           this._txt(`t-hc${s}`, dewKnown ? `${i.flow_short} ${this._t(dewFlow)} · ${i.dew_point} ${this._t(dew)}`
-            : showFlow ? `${this._t(tHc)}${Number.isFinite(set) ? ` · ${i.target} ${this._fmt(set)}` : ''}`
+            : showFlow ? `${this._t(tHc)}${Number.isFinite(set) ? ` · ${i.target} ${this._tf(set)}` : ''}`
               // Without a flow value (hc_flow_label: false, or no sensor such as an Aira zone reading 0.0 °C, #417) the target stands alone.
-              : Number.isFinite(set) ? `${i.target} ${this._fmt(set)}` : '');
+              : Number.isFinite(set) ? `${i.target} ${this._tf(set)}` : '');
         }
         [`t-hc${s}`, `t-hc-now${s}`].forEach((id) => {
           const label = this._$(id); if (!label) return;
@@ -10719,7 +10816,7 @@ class HeatpumpFlowCard extends HTMLElement {
       // A lower sensor says nothing reliable about the water above it. Keep an unmeasured upper zone neutral instead of
       // painting the whole tank with a cool middle/bottom value (#215). With a measured top, the old two-point fallback stays.
       const bot = this._has('dhw_bottom') ? this._n('dhw_bottom') : Number.isFinite(middle) ? middle : top - 5;
-      const dhwScale = this._config.dhw_scale || HFC_TANK_SCALE;
+      const dhwScale = this._tankScale('dhw_scale');
       this._$('g-dhw-top').setAttribute('stop-color', this._tankColor(top, dhwScale));
       if (this._has('dhw_middle')) this._$('g-dhw-middle')?.setAttribute('stop-color', this._tankColor(middle, dhwScale));
       this._$('g-dhw-bottom').setAttribute('stop-color', this._tankColor(bot, dhwScale));
@@ -10730,15 +10827,16 @@ class HeatpumpFlowCard extends HTMLElement {
       const tgt = this._n('dhw_target');
       const parts = [];
       if (this._has('dhw_mode')) parts.push(this._modeLabel(dhwMode, this._s('dhw_mode')));
-      if (Number.isFinite(tgt)) parts.push(`${i.target} ${this._fmt(tgt, 0)} °C`);
+      if (Number.isFinite(tgt)) parts.push(`${i.target} ${this._tf(tgt, 0)} ${this._degree()}`);
       this._txt('t-dhw-mode', parts.join(' · '));
+      if (parts.length > 1 && Number.isFinite(tgt)) this._$('t-dhw-mode').dataset.keep = ` · ${parts[parts.length - 1]}`;
       const circProgram = this._circulationProgram();
       this._txt('t-circ', P.circ ? `↻ ${i.circulation}${circProgram ? ` ${circProgram}` : ''}` : '');
       this._cls('t-circ', this._on('circulation'));
     }
     if (P.buffer) {
       const top = this._n('buffer_top'); const bot = this._has('buffer_bottom') ? this._n('buffer_bottom') : top - 5;
-      const bufScale = this._config.buffer_scale || HFC_TANK_SCALE;
+      const bufScale = this._tankScale('buffer_scale');
       this._$('g-buf-top').setAttribute('stop-color', this._tankColor(top, bufScale));
       if (this._has('buffer_middle')) this._$('g-buf-middle')?.setAttribute('stop-color', this._tankColor(this._n('buffer_middle'), bufScale));
       this._$('g-buf-bottom').setAttribute('stop-color', this._tankColor(bot, bufScale));
@@ -10764,7 +10862,7 @@ class HeatpumpFlowCard extends HTMLElement {
     if (P.house) {
       if (this._hcCount === 1) {
         const rt = this._n('room_target'); const r = this._n('room');
-        const tgt = Number.isFinite(rt) ? `${i.target} ${this._fmt(rt)} °C` : '';
+        const tgt = Number.isFinite(rt) ? `${i.target} ${this._t(rt)}` : '';
         const humidity = this._roomHumidity(1); const humidityText = Number.isFinite(humidity) ? `${i.humidity} ${this._fmt(humidity, 0)} %` : '';
         // Room sensor missing or unknown: promote the target to the big line.
         this._txt('t-room', Number.isFinite(r) ? this._t(r) : tgt);
@@ -10773,10 +10871,10 @@ class HeatpumpFlowCard extends HTMLElement {
       } else {
         for (let n = 1; n <= this._hcCount; n++) {
           const s = n === 1 ? '' : String(n); const key = this._roomKey(n); const targetKey = this._roomKey(n, 'room_target');
-          const r = this._n(key); const rt = this._n(targetKey); const value = (x) => (Number.isFinite(x) ? this._fmt(x) : '–');
+          const r = this._n(key); const rt = this._n(targetKey); const value = (x) => (Number.isFinite(x) ? this._tf(x) : '–'); const deg = this._degree();
           const hasRoom = !!this._e[key]; const hasTarget = !!this._e[targetKey];
           const humidity = this._roomHumidity(n); const humidityText = Number.isFinite(humidity) ? `${this._fmt(humidity, 0)} %` : '';
-          const temperatures = hasRoom && hasTarget ? `${value(r)} / ${value(rt)} °C` : hasRoom ? `${value(r)} °C` : hasTarget ? `${i.target} ${value(rt)} °C` : '';
+          const temperatures = hasRoom && hasTarget ? `${value(r)} / ${value(rt)} ${deg}` : hasRoom ? `${value(r)} ${deg}` : hasTarget ? `${i.target} ${value(rt)} ${deg}` : '';
           if (temperatures || !humidityText) this._txtTail(`t-house-room${s}`, temperatures || '–', humidityText ? ` · ${humidityText}` : '');
           else this._txtTail(`t-house-room${s}`, '', humidityText);
           const state = Number.isFinite(r) && Number.isFinite(rt) ? (r < rt - 0.5 ? 'below' : r > rt + 0.5 ? 'above' : 'on') : 'unknown';
@@ -10784,7 +10882,7 @@ class HeatpumpFlowCard extends HTMLElement {
           if (dot) dot.setAttribute('class', `house-comfort ${state}`);
           if (row) {
             const comfort = state === 'unknown' ? '' : i[`comfort_${state}`];
-            row.dataset.a11y = `${row.dataset.name}: ${hasRoom ? `${i.room} ${value(r)} °C` : ''}${hasRoom && hasTarget ? ', ' : ''}${hasTarget ? `${i.target} ${value(rt)} °C` : ''}${humidityText ? `${hasRoom || hasTarget ? ', ' : ''}${i.humidity} ${humidityText}` : ''}${comfort ? `; ${comfort}` : ''}`;
+            row.dataset.a11y = `${row.dataset.name}: ${hasRoom ? `${i.room} ${value(r)} ${deg}` : ''}${hasRoom && hasTarget ? ', ' : ''}${hasTarget ? `${i.target} ${value(rt)} ${deg}` : ''}${humidityText ? `${hasRoom || hasTarget ? ', ' : ''}${i.humidity} ${humidityText}` : ''}${comfort ? `; ${comfort}` : ''}`;
           }
         }
       }
@@ -10852,7 +10950,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const add = (key, label, value) => { if (!custom && this._has(key)) tiles.push([this._statLabel(key, label), value, this._e[key]]); };
     add('cop_heating_today', i.stat_cop_heating, this._fmt(this._n('cop_heating_today'), 2));
     add('cop_dhw_today', i.stat_cop_dhw, this._fmt(this._n('cop_dhw_today'), 2));
-    add('energy_today', i.stat_energy, `${this._fmt(this._n('energy_today'), 1)} kWh${Number.isFinite(share) ? ` · ${this._fmt(share, 0)} % ${i.pv_share}` : ''}`);
+    add('energy_today', i.stat_energy, `${this._fmt(this._kwh('energy_today'), 1)} kWh${Number.isFinite(share) ? ` · ${this._fmt(share, 0)} % ${i.pv_share}` : ''}`);
     add('starts_today', i.stat_starts, this._fmt(this._n('starts_today'), 0));
     if (!custom && this._has('flow') && this._has('return')) tiles.push([i.stat_spread, loop && Number.isFinite(spread) ? `${this._fmt(spread, 1)} ${this._spreadUnit()}` : '–', this._e.flow]);
     add('volume', i.stat_volume, flowLoop && Number.isFinite(vol) ? this._flowText(vol) : '–');
