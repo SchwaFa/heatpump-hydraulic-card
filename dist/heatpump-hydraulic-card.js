@@ -2810,7 +2810,7 @@ const HFC_EDITOR = {
     condenser: 'Condenser', condenser_water: 'In the heat pump (water lines to the storage)', condenser_tank: 'In the combined storage (no water line)',
     hc_count: 'Heating circuits', hc2_type: 'Circuit 2 emitter', hc3_type: 'Circuit 3 emitter', hc4_type: 'Circuit 4 emitter', hc5_type: 'Circuit 5 emitter', hc6_type: 'Circuit 6 emitter',
     unit_style: 'Unit drawing', unit_auto: 'Automatic (from the preset)', unit_generic: 'Generic (fan)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
-    unit_size: 'Size of the unit drawing', size_pana_medium: '1 fan (3 to 9 kW)', size_pana_large: '2 fans (T-CAP, 12 and 16 kW)', size_compact_medium: '1 fan', size_compact_large: '2 fans', size_wide_medium: '4 to 7 kW', size_wide_large: '10 and 12 kW', size_small: '3.5 / 5.5 kW (1 fan, low)', size_medium: '7.5 kW (1 fan)', size_large: '10.5 / 12.5 kW (2 fans)',
+    unit_size: 'Size of the unit drawing', size_pana_medium: '1 fan (3 to 9 kW)', size_pana_large: '2 fans (T-CAP, 12 and 16 kW)', size_compact_medium: '1 fan', size_compact_large: '2 fans', size_vies_medium: '1 fan (4 to 8 kW)', size_vies_large: '2 fans (10 to 19 kW)', size_wide_medium: '4 to 7 kW', size_wide_large: '10 and 12 kW', size_small: '3.5 / 5.5 kW (1 fan, low)', size_medium: '7.5 kW (1 fan)', size_large: '10.5 / 12.5 kW (2 fans)',
     timeline: 'Timeline of the operating mode', timeline_hours: 'Timeline length (hours)', timeline_details: 'Run details under the timeline', timeline_marks: 'Show the badges (e.g. Boost) as extra lanes',
     layout: 'Layout', layout_default: 'Default', layout_compact: 'Compact (narrow columns)', layout_wide: 'Wide (tiles beside the schematic)', layout_wall: 'Wall display (large, controls fade out)',
     animations: 'Animations', animations_auto: 'Automatic (respect reduced motion)', animations_always: 'Always', animations_off: 'Off',
@@ -2920,7 +2920,7 @@ const HFC_EDITOR = {
     condenser: 'Verflüssiger', condenser_water: 'In der Wärmepumpe (Wasserleitungen zum Speicher)', condenser_tank: 'Im Kombispeicher (keine Wasserleitung)',
     hc_count: 'Heizkreise', hc2_type: 'Wärmeabgabe Heizkreis 2', hc3_type: 'Wärmeabgabe Heizkreis 3', hc4_type: 'Wärmeabgabe Heizkreis 4', hc5_type: 'Wärmeabgabe Heizkreis 5', hc6_type: 'Wärmeabgabe Heizkreis 6',
     unit_style: 'Geräte-Zeichnung', unit_auto: 'Automatisch (aus der Voreinstellung)', unit_generic: 'Allgemein (Lüfter)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
-    unit_size: 'Größe der Geräte-Zeichnung', size_pana_medium: '1 Lüfter (3 bis 9 kW)', size_pana_large: '2 Lüfter (T-CAP, 12 und 16 kW)', size_compact_medium: '1 Lüfter', size_compact_large: '2 Lüfter', size_wide_medium: '4 bis 7 kW', size_wide_large: '10 und 12 kW', size_small: '3,5 / 5,5 kW (1 Lüfter, niedrig)', size_medium: '7,5 kW (1 Lüfter)', size_large: '10,5 / 12,5 kW (2 Lüfter)',
+    unit_size: 'Größe der Geräte-Zeichnung', size_pana_medium: '1 Lüfter (3 bis 9 kW)', size_pana_large: '2 Lüfter (T-CAP, 12 und 16 kW)', size_compact_medium: '1 Lüfter', size_compact_large: '2 Lüfter', size_vies_medium: '1 Lüfter (4 bis 8 kW)', size_vies_large: '2 Lüfter (10 bis 19 kW)', size_wide_medium: '4 bis 7 kW', size_wide_large: '10 und 12 kW', size_small: '3,5 / 5,5 kW (1 Lüfter, niedrig)', size_medium: '7,5 kW (1 Lüfter)', size_large: '10,5 / 12,5 kW (2 Lüfter)',
     timeline: 'Zeitleiste der Betriebsart', timeline_hours: 'Länge der Zeitleiste (Stunden)', timeline_details: 'Laufdetails unter der Zeitleiste', timeline_marks: 'Badges (z. B. Boost) als zusätzliche Spuren zeigen',
     layout: 'Layout', layout_default: 'Standard', layout_compact: 'Kompakt (schmale Spalten)', layout_wide: 'Breit (Kacheln neben dem Schema)', layout_wall: 'Wanddisplay (groß, Bedienelemente blenden aus)',
     animations: 'Animationen', animations_auto: 'Automatisch (reduzierte Bewegung beachten)', animations_always: 'Immer', animations_off: 'Aus',
@@ -3122,7 +3122,7 @@ const HFC_EDITOR = {
     buffer_heater_middle: 'Grzałka bufora pośrodku aktywna (załączona/wyłączona lub W)',
     buffer_heater_bottom: 'Grzałka bufora na dole aktywna (załączona/wyłączona lub W)',
     size_pana_medium: '1 wentylator (3 do 9 kW)',
-    size_pana_large: '2 wentylatory (T-CAP, 12 i 16 kW)', size_compact_medium: '1 wentylator', size_compact_large: '2 wentylatory', size_wide_medium: '4 do 7 kW', size_wide_large: '10 i 12 kW',
+    size_pana_large: '2 wentylatory (T-CAP, 12 i 16 kW)', size_compact_medium: '1 wentylator', size_compact_large: '2 wentylatory', size_vies_medium: '1 wentylator (4 do 8 kW)', size_vies_large: '2 wentylatory (10 do 19 kW)', size_wide_medium: '4 do 7 kW', size_wide_large: '10 i 12 kW',
     more_fields: 'Więcej pól',
     warn_disabled: 'Preset użyłby tych encji, ale w Home Assistant są one wyłączone: {list}. Załącz je w menu Ustawienia → Urządzenia i usługi → Encje.',
     checks_title: 'Sprawdź te pola',
@@ -3253,7 +3253,7 @@ const HFC_EDITOR = {
     buffer_heater_bottom: 'Vykurovacia tyč akumulačného zásobníka dole aktívna (zap/vyp, alebo W)',
     // Field checks, pickers, "More fields", disabled entities and the Panasonic sizes, by Havinko1991 (#191).
     size_pana_medium: '1 ventilátor (3 až 9 kW)',
-    size_pana_large: '2 ventilátory (T-CAP, 12 a 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátory', size_wide_medium: '4 až 7 kW', size_wide_large: '10 a 12 kW',
+    size_pana_large: '2 ventilátory (T-CAP, 12 a 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátory', size_vies_medium: '1 ventilátor (4 až 8 kW)', size_vies_large: '2 ventilátory (10 až 19 kW)', size_wide_medium: '4 až 7 kW', size_wide_large: '10 a 12 kW',
     more_fields: 'Ďalšie polia',
     warn_disabled: 'Predvoľba by chcela použiť tieto entity, ale v Home Assistantovi sú zakázané: {list}. Povoľte ich v menu Nastavenia → Zariadenia a služby → Entity.',
     checks_title: 'Skontrolujte tieto polia',
@@ -3392,7 +3392,7 @@ const HFC_EDITOR = {
     buffer_heater_bottom: 'Topná tyč akumulačního zásobníku dole aktivní (zap/vyp, nebo W)',
     // Field checks, pickers, "More fields", disabled entities and the Panasonic sizes, by Havinko1991 (#191).
     size_pana_medium: '1 ventilátor (3 až 9 kW)',
-    size_pana_large: '2 ventilátory (T-CAP, 12 a 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátory', size_wide_medium: '4 až 7 kW', size_wide_large: '10 a 12 kW',
+    size_pana_large: '2 ventilátory (T-CAP, 12 a 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátory', size_vies_medium: '1 ventilátor (4 až 8 kW)', size_vies_large: '2 ventilátory (10 až 19 kW)', size_wide_medium: '4 až 7 kW', size_wide_large: '10 a 12 kW',
     more_fields: 'Další pole',
     warn_disabled: 'Předvolba by chtěla použít tyto entity, ale v Home Assistantovi jsou zakázané: {list}. Povolte je v menu Nastavení → Zařízení a služby → Entity.',
     checks_title: 'Zkontrolujte tato pole',
@@ -3438,7 +3438,7 @@ const HFC_EDITOR = {
     source_type: 'Warmtebron', src_air: 'Lucht', src_brine: 'Bodem (brine)', src_water: 'Grondwater',
     hc_count: 'Verwarmingsgroepen', hc2_type: 'Afgifte groep 2', hc3_type: 'Afgifte groep 3', hc4_type: 'Afgifte groep 4', hc5_type: 'Afgifte groep 5', hc6_type: 'Afgifte groep 6',
     unit_style: 'Tekening buitenunit', unit_auto: 'Automatisch (uit de preset)', unit_generic: 'Algemeen (ventilator)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
-    unit_size: 'Grootte van de buitenunit', size_pana_medium: '1 ventilator (3 tot 9 kW)', size_pana_large: '2 ventilatoren (T-CAP, 12 en 16 kW)', size_compact_medium: '1 ventilator', size_compact_large: '2 ventilatoren', size_wide_medium: '4 tot 7 kW', size_wide_large: '10 en 12 kW', size_small: '3,5 / 5,5 kW (1 ventilator, laag)', size_medium: '7,5 kW (1 ventilator)', size_large: '10,5 / 12,5 kW (2 ventilatoren)',
+    unit_size: 'Grootte van de buitenunit', size_pana_medium: '1 ventilator (3 tot 9 kW)', size_pana_large: '2 ventilatoren (T-CAP, 12 en 16 kW)', size_compact_medium: '1 ventilator', size_compact_large: '2 ventilatoren', size_vies_medium: '1 ventilator (4 tot 8 kW)', size_vies_large: '2 ventilatoren (10 tot 19 kW)', size_wide_medium: '4 tot 7 kW', size_wide_large: '10 en 12 kW', size_small: '3,5 / 5,5 kW (1 ventilator, laag)', size_medium: '7,5 kW (1 ventilator)', size_large: '10,5 / 12,5 kW (2 ventilatoren)',
     timeline: 'Tijdlijn van de bedrijfsstand', timeline_hours: 'Lengte tijdlijn (uren)', timeline_details: 'Rundetails onder de tijdlijn', timeline_marks: 'Badges (bijv. Boost) als extra banen tonen',
     layout: 'Opmaak', layout_default: 'Standaard', layout_compact: 'Compact (smalle kolommen)', layout_wide: 'Breed (tegels naast het schema)', layout_wall: 'Wandscherm (groot, bediening verdwijnt)',
     animations: 'Animaties', animations_auto: 'Automatisch (respecteert minder beweging)', animations_always: 'Altijd', animations_off: 'Uit',
@@ -3562,7 +3562,7 @@ const HFC_EDITOR = {
     unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono',
     unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox',
     unit_stiebel: 'Stiebel Eltron WPL-A', unit_size: 'Bloko brėžinio dydis', size_pana_medium: '1 ventiliatorius (3–9 kW)',
-    size_pana_large: '2 ventiliatoriai (T-CAP, 12 ir 16 kW)', size_compact_medium: '1 ventiliatorius', size_compact_large: '2 ventiliatoriai',
+    size_pana_large: '2 ventiliatoriai (T-CAP, 12 ir 16 kW)', size_compact_medium: '1 ventiliatorius', size_compact_large: '2 ventiliatoriai', size_vies_medium: '1 ventiliatorius (4–8 kW)', size_vies_large: '2 ventiliatoriai (10–19 kW)',
     size_wide_medium: '4–7 kW', size_wide_large: '10 ir 12 kW', size_small: '3,5 / 5,5 kW (1 ventiliatorius, žemas)',
     size_medium: '7,5 kW (1 ventiliatorius)', size_large: '10,5 / 12,5 kW (2 ventiliatoriai)', timeline: 'Darbo režimų laiko juosta',
     timeline_hours: 'Laiko juostos ilgis (valandomis)', timeline_details: 'Ciklų detalės po laiko juosta', timeline_marks: 'Rodyti ženkliukus (pvz., Boost) kaip atskiras juostas',
@@ -3663,7 +3663,7 @@ const HFC_EDITOR = {
     condenser: 'Kondenser', condenser_water: 'Isı pompasında (depoya su hatları)', condenser_tank: 'Kombine depoda (su hattı yok)',
     hc_count: 'Isıtma devreleri', hc2_type: '2. devre ısıtıcısı', hc3_type: '3. devre ısıtıcısı', hc4_type: '4. devre ısıtıcısı', hc5_type: '5. devre ısıtıcısı', hc6_type: '6. devre ısıtıcısı',
     unit_style: 'Ünite çizimi', unit_auto: 'Otomatik (ön ayardan)', unit_generic: 'Genel (fan)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
-    unit_size: 'Ünite çiziminin boyutu', size_pana_medium: '1 fan (3 - 9 kW)', size_pana_large: '2 fan (T-CAP, 12 ve 16 kW)', size_compact_medium: '1 fan', size_compact_large: '2 fan', size_wide_medium: '4 - 7 kW', size_wide_large: '10 ve 12 kW', size_small: '3,5 / 5,5 kW (1 fan, alçak)', size_medium: '7,5 kW (1 fan)', size_large: '10,5 / 12,5 kW (2 fan)',
+    unit_size: 'Ünite çiziminin boyutu', size_pana_medium: '1 fan (3 - 9 kW)', size_pana_large: '2 fan (T-CAP, 12 ve 16 kW)', size_compact_medium: '1 fan', size_compact_large: '2 fan', size_vies_medium: '1 fan (4 - 8 kW)', size_vies_large: '2 fan (10 - 19 kW)', size_wide_medium: '4 - 7 kW', size_wide_large: '10 ve 12 kW', size_small: '3,5 / 5,5 kW (1 fan, alçak)', size_medium: '7,5 kW (1 fan)', size_large: '10,5 / 12,5 kW (2 fan)',
     timeline: 'Çalışma modu zaman çizelgesi', timeline_hours: 'Zaman çizelgesi uzunluğu (saat)', timeline_details: 'Zaman çizelgesi altında çalışma ayrıntıları', timeline_marks: 'Rozetleri (ör. Boost) ek şerit olarak göster',
     layout: 'Yerleşim', layout_default: 'Varsayılan', layout_compact: 'Sıkışık (dar sütunlar)', layout_wide: 'Geniş (kutucuklar şemanın yanında)', layout_wall: 'Duvar ekranı (büyük, kontroller gizlenir)',
     animations: 'Animasyonlar', animations_auto: 'Otomatik (azaltılmış hareket ayarına uyar)', animations_always: 'Her zaman', animations_off: 'Kapalı',
@@ -3819,7 +3819,7 @@ const HFC_EDITOR = {
     size_pana_medium: '1 ventilator (3 do 9 kW)',
     size_pana_large: '2 ventilatorja (T-CAP, 12 in 16 kW)',
     size_compact_medium: '1 ventilator',
-    size_compact_large: '2 ventilatorja',
+    size_compact_large: '2 ventilatorja', size_vies_medium: '1 ventilator (4 do 8 kW)', size_vies_large: '2 ventilatorja (10 do 19 kW)',
     size_wide_medium: '4 do 7 kW',
     size_wide_large: '10 in 12 kW',
     size_small: '3,5 / 5,5 kW (1 ventilator, nizka enota)',
@@ -4077,7 +4077,7 @@ const HFC_EDITOR = {
     condenser: 'Kondenzátor', condenser_water: 'A hőszivattyúban (a tárolóhoz vezető vízvezetékek)', condenser_tank: 'A kombinált tárolóban (vízvezeték nélkül)',
     hc_count: 'Fűtőkörök', hc2_type: '2-es kör hőleadő', hc3_type: '3-as kör hőleadő', hc4_type: '4-es kör hőleadő', hc5_type: '5-ös kör hőleadő', hc6_type: '6-os kör hőleadő',
     unit_style: 'Egységrajz', unit_auto: 'Automatikus (az előbeállításból)', unit_generic: 'Általános (ventilátor)', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
-    unit_size: 'Egység rajz mérete', size_pana_medium: '1 ventilátor (3 - 9 kW)', size_pana_large: '2 ventilátor (T-CAP, 12 és 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátor', size_wide_medium: '4 - 7 kW', size_wide_large: '10 és 12 kW', size_small: '3.5 / 5.5 kW (1 ventilátor, low)', size_medium: '7.5 kW (1 fan)', size_large: '10.5 / 12.5 kW (2 ventilátor)',
+    unit_size: 'Egység rajz mérete', size_pana_medium: '1 ventilátor (3 - 9 kW)', size_pana_large: '2 ventilátor (T-CAP, 12 és 16 kW)', size_compact_medium: '1 ventilátor', size_compact_large: '2 ventilátor', size_vies_medium: '1 ventilátor (4 - 8 kW)', size_vies_large: '2 ventilátor (10 - 19 kW)', size_wide_medium: '4 - 7 kW', size_wide_large: '10 és 12 kW', size_small: '3.5 / 5.5 kW (1 ventilátor, low)', size_medium: '7.5 kW (1 fan)', size_large: '10.5 / 12.5 kW (2 ventilátor)',
     timeline: 'Az üzemmód idővonala', timeline_hours: 'Idővonal hossza (óra)', timeline_details: 'A futtatás részletei az idővonal alatt', timeline_marks: 'Jelenítsd meg a jelvényeket (pl. Boost) külön sávokként',
     layout: 'Elrendezés', layout_default: 'Alapértelmezett', layout_compact: 'Kompakt (keskeny oszlopok)', layout_wide: 'Széles (csempék a vázlat mellett)', layout_wall: 'Fali kijelző (nagy méretű, a kezelőszervek elhalványulnak)',
     animations: 'Animációk', animations_auto: 'Automatikus (csökkentett mozgás)', animations_always: 'Mindig', animations_off: 'Ki',
@@ -4196,7 +4196,7 @@ const HFC_EDITOR = {
     condenser: '凝縮器', condenser_water: 'ヒートポンプ内（貯湯タンクへの水配管）', condenser_tank: '複合タンク内（水配管なし）',
     hc_count: '暖房回路の数', hc2_type: '回路2の放熱器', hc3_type: '回路3の放熱器', hc4_type: '回路4の放熱器', hc5_type: '回路5の放熱器', hc6_type: '回路6の放熱器',
     unit_style: '室外機のイラスト', unit_auto: '自動（プリセットに従う）', unit_generic: '汎用（ファン）', unit_lambda: 'Lambda EU-L', unit_vaillant: 'Vaillant aroTHERM plus', unit_vaillant_pro: 'Vaillant aroTHERM pro', unit_panasonic: 'Panasonic Aquarea', unit_viessmann: 'Viessmann Vitocal', unit_bosch: 'Bosch Compress 5800i / 6800i AW', unit_bosch_cs8800i: 'Bosch Compress 8800i AW', unit_bosch_compact: 'Bosch Compress 3800i AW', unit_bosch_square: 'Bosch Compress 5000 AW', unit_bosch_tall: 'Bosch Compress 7001i AW', unit_bosch_tall_silent: 'Bosch Compress 7400i AW', unit_buderus: 'Buderus Logatherm WLW MB AR', unit_buderus_compact: 'Buderus Logatherm WLW166i', unit_buderus_tall: 'Buderus Logatherm WLW196i AR', unit_buderus_tall_indoor: 'Buderus Logatherm WLW196i IR', unit_buderus_tall_silent: 'Buderus Logatherm WLW196i AR S+', unit_nefit: 'Nefit EnviLine', unit_saunier: 'Saunier Duval GeniaAir', unit_samsung: 'Samsung EHS Mono', unit_wolf: 'Wolf CHA', unit_kronoterm: 'Kronoterm ADAPT', unit_alpha_innotec: 'Alpha Innotec Hybrox', unit_stiebel: 'Stiebel Eltron WPL-A',
-    unit_size: '室外機イラストのサイズ', size_pana_medium: 'ファン1基（3〜9 kW）', size_pana_large: 'ファン2基（T-CAP、12・16 kW）', size_compact_medium: 'ファン1基', size_compact_large: 'ファン2基', size_wide_medium: '4〜7 kW', size_wide_large: '10・12 kW', size_small: '3.5 / 5.5 kW（ファン1基、低床）', size_medium: '7.5 kW（ファン1基）', size_large: '10.5 / 12.5 kW（ファン2基）',
+    unit_size: '室外機イラストのサイズ', size_pana_medium: 'ファン1基（3〜9 kW）', size_pana_large: 'ファン2基（T-CAP、12・16 kW）', size_compact_medium: 'ファン1基', size_compact_large: 'ファン2基', size_vies_medium: 'ファン1基（4〜8 kW）', size_vies_large: 'ファン2基（10〜19 kW）', size_wide_medium: '4〜7 kW', size_wide_large: '10・12 kW', size_small: '3.5 / 5.5 kW（ファン1基、低床）', size_medium: '7.5 kW（ファン1基）', size_large: '10.5 / 12.5 kW（ファン2基）',
     timeline: '運転モードのタイムライン', timeline_hours: 'タイムラインの長さ（時間）', timeline_details: 'タイムライン下に運転の詳細を表示', timeline_marks: 'バッジ（Boost など）を追加のレーンとして表示',
     layout: 'レイアウト', layout_default: '標準', layout_compact: 'コンパクト（狭い列）', layout_wide: 'ワイド（配管図の横にタイル）', layout_wall: '壁掛け表示（大型、操作部はフェードアウト）',
     animations: 'アニメーション', animations_auto: '自動（視差効果を減らす設定に従う）', animations_always: '常に表示', animations_off: 'オフ',
@@ -4976,6 +4976,10 @@ class HeatpumpFlowCard extends HTMLElement {
               // Panasonic: one or two fans; left empty, the HeishaMon preset takes the size from the model (#176).
               ...(config && (config.unit_style === 'panasonic' || ((!config.unit_style || config.unit_style === 'auto') && config.preset === 'heishamon'))
                 ? [{ name: 'unit_size', selector: { select: { mode: 'dropdown', options: ['medium', 'large'].map((v) => ({ value: v, label: L[`size_pana_${v}`] })) } } }] : []),
+              // Vitocal 250-A: one fan (types 251.A04 to A08), or two in the tall casing (251.A10 to A19), after the Viessmann data sheet 6195458.
+              // ViCare and Open3E do not report the type, so the size is set by hand.
+              ...(config && (config.unit_style === 'viessmann' || ((!config.unit_style || config.unit_style === 'auto') && ['vicare', 'open3e'].includes(config.preset)))
+                ? [{ name: 'unit_size', selector: { select: { mode: 'dropdown', options: ['medium', 'large'].map((v) => ({ value: v, label: L[`size_vies_${v}`] })) } } }] : []),
               ...(config && ['bosch_compact', 'buderus_compact', 'bosch', 'buderus'].includes(config.unit_style)
                 ? [{ name: 'unit_size', selector: { select: { mode: 'dropdown', options: ['medium', 'large'].map((v) => ({ value: v, label: L[`size_${config.unit_style.endsWith('_compact') ? 'compact' : 'wide'}_${v}`] || L[`size_pana_${v}`] })) } } }] : []),
               { name: 'primary_pump', selector: { boolean: {} } },
@@ -8652,8 +8656,9 @@ class HeatpumpFlowCard extends HTMLElement {
       : (HFC_UNIT_STYLES.includes(found) && found !== 'auto' ? found : (this._preset?.unit_style || 'generic'));
     if (style === 'vaillant') return `vaillant-${this._config.unit_size || 'medium'}`;
     // The Bosch/Buderus casings with two sizes: the compact one has two grilles, the wide ones are squarer for 10 and 12 kW.
-    // unit_size wins; the size the preset reads from the installation only goes with the drawing it found.
-    if (['bosch_compact', 'buderus_compact', 'bosch', 'buderus'].includes(style)) {
+    // The Vitocal 250-A: one fan, or the tall casing with two fans. unit_size wins; the size the preset reads from the
+    // installation only goes with the drawing it found.
+    if (['bosch_compact', 'buderus_compact', 'bosch', 'buderus', 'viessmann'].includes(style)) {
       return (this._config.unit_size || (style === found ? this._presetDefaults().unit_size : undefined)) === 'large' ? `${style}-large` : style;
     }
     // Panasonic: one fan, or two for the large units; without unit_size the preset may tell the size from the model (#176).
@@ -8759,15 +8764,30 @@ class HeatpumpFlowCard extends HTMLElement {
         snows: [[...abs(cx, cy), 18]],
       };
     }
-    if (key === 'viessmann') {
-      // Vitocal 250-A: tall graphite body with a softly rounded, full-height horizontal-louvre front.
-      const x = 78; const y = 36; const w = 84; const h = 115; const cx = 120; const cy = 92; const r = 32;
-      const slats = Array.from({ length: 16 }, (_, n) => `<path class="vies-slat" d="M${x + 9} ${y + 12 + n * 6} H${x + w - 9}"/>`).join('');
+    if (key.startsWith('viessmann')) {
+      // Vitocal 250-A / 252-A outdoor unit on its design floor console, after the product photos: an anthracite casing whose front is
+      // a black panel of fine vertical ribs, the fan faintly behind it on the left, a faint vertical seam right of the fan module and
+      // a plain grey console below. Sizes from the data sheet (width 1144 mm): 841 mm high with one fan (medium, about 1.36 : 1),
+      // 1382 mm high with two fans one above the other on the left (large, about 0.83 : 1), where a horizontal seam splits the front.
+      // The console adds about a quarter of the height of the large unit. A small dark plate with a grey bar, top centre on the ribs,
+      // stands for the maker's badge (no logo).
+      const large = key === 'viessmann-large';
+      const [x, y, w, h, ph] = large ? [78, 37, 84, 94, 22] : [60, 38, 116, 85, 30];
+      const fx = x + Math.round(w * 0.31); const seam = x + Math.round(w * 0.58);
+      const grilles = large ? [[fx, y + h * 0.26, 19], [fx, y + h * 0.74, 19]] : [[fx, y + h / 2 + 1, 26]];
+      const panels = large ? [[y + 4, y + h / 2 - 1], [y + h / 2 + 1, y + h - 2]] : [[y + 4, y + h - 2]];
+      const n = Math.floor((w - 8) / 3.2);
+      const step = (w - 8) / n;
+      const pw = large ? 10 : 13; const px = x + w / 2 - pw / 2; const py = y + 5;
+      const ribs = panels.map(([a, b]) => Array.from({ length: n + 1 }, (_, m) => `M${(x + 4 + m * step).toFixed(1)} ${a} V${b}`).join(' ')).join(' ');
       return {
-        below: T(`<rect class="vies-foot" x="${x + 9}" y="${y + h}" width="14" height="5" rx="1.5"/><rect class="vies-foot" x="${x + w - 23}" y="${y + h}" width="14" height="5" rx="1.5"/><rect class="vies-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/><circle class="vies-well" cx="${cx}" cy="${cy}" r="${r + 3}"/>`),
-        fans: [[...abs(cx, cy), r, 'vies-fan']],
-        above: T(`<g>${slats}</g><rect class="vies-rim" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`),
-        snows: [[...abs(cx, cy), 18]],
+        below: T(`<rect class="vies-plinth" x="${x}" y="${y + h}" width="${w}" height="${ph}" rx="1"/><rect class="vies-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`
+          + `<rect class="vies-front" x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 4}" rx="1"/>${grilles.map(([cx, cy, r]) => `<circle class="vies-well" cx="${cx}" cy="${cy}" r="${r + 2}"/>`).join('')}`),
+        fans: grilles.map(([cx, cy, r]) => [...abs(cx, cy), r, 'vies-fan', 4, 'wide']),
+        above: T(`<path class="vies-rib" d="${ribs}"/><path class="vies-seam" d="M${seam} ${y + 4} V${y + h - 2}${large ? ` M${x + 3} ${y + h / 2} H${x + w - 3}` : ''}"/>`
+          + `<rect class="vies-plate" x="${px}" y="${py}" width="${pw}" height="4" rx="0.5"/><rect class="vies-mark" x="${px + 2}" y="${py + 1.5}" width="${pw - 4}" height="1" rx="0.5"/>`
+          + `<path class="vies-lid" d="M${x + 1} ${y + 1} H${x + w - 1}"/><path class="vies-seam" d="M${x} ${y + h} H${x + w}"/><rect class="vies-rim" x="${x}" y="${y}" width="${w}" height="${h + ph}" rx="1.5"/>`),
+        snows: grilles.map(([cx, cy]) => [...abs(cx, cy), large ? 15 : 18]),
       };
     }
     if (['bosch', 'bosch-large', 'buderus', 'buderus-large'].includes(key)) {
@@ -11515,10 +11535,16 @@ HeatpumpFlowCard.styles = `
   .pana-gr.thin { stroke-width: 1; opacity: .88; }
   .pana-top, .pana-seam, .pana-vents { fill: none; stroke: color-mix(in srgb, ${hfcVar('casing')} 62%, #64748b); stroke-width: 1.25; }
   .pana-vents { stroke-width: 1.5; stroke-linecap: round; }
-  .vies-body { fill: ${hfcVar('anthracite')}; stroke: color-mix(in srgb, ${hfcVar('anthracite')} 76%, #000); stroke-width: 1.5; }
+  .vies-body { fill: ${hfcVar('anthracite')}; stroke: color-mix(in srgb, ${hfcVar('anthracite')} 76%, #000); stroke-width: 1.2; }
+  .vies-front { fill: color-mix(in srgb, ${hfcVar('anthracite')} 40%, #000); }
+  .vies-plinth { fill: color-mix(in srgb, ${hfcVar('anthracite')} 85%, #94a3b8); stroke: color-mix(in srgb, ${hfcVar('anthracite')} 76%, #000); stroke-width: 1.2; }
   .vies-foot, .sam-foot { fill: color-mix(in srgb, ${hfcVar('anthracite')} 55%, #000); }
-  .vies-well { fill: color-mix(in srgb, ${hfcVar('anthracite')} 35%, #000); opacity: .8; }
-  .vies-slat { fill: none; stroke: color-mix(in srgb, ${hfcVar('anthracite')} 62%, #000); stroke-width: 2.3; stroke-linecap: round; }
+  .vies-well { fill: color-mix(in srgb, ${hfcVar('anthracite')} 25%, #000); opacity: .8; }
+  .vies-rib { fill: none; stroke: color-mix(in srgb, ${hfcVar('anthracite')} 70%, #94a3b8); stroke-width: 1; opacity: .85; }
+  .vies-seam { fill: none; stroke: color-mix(in srgb, ${hfcVar('anthracite')} 30%, #000); stroke-width: 1; }
+  .vies-plate { fill: color-mix(in srgb, ${hfcVar('anthracite')} 25%, #000); stroke: color-mix(in srgb, ${hfcVar('anthracite')} 60%, #94a3b8); stroke-width: .4; }
+  .vies-mark { fill: color-mix(in srgb, ${hfcVar('casing')} 70%, #94a3b8); opacity: .8; }
+  .vies-lid { fill: none; stroke: color-mix(in srgb, ${hfcVar('anthracite')} 45%, #cbd5e1); stroke-width: 1.4; }
   .vies-rim { fill: none; stroke: color-mix(in srgb, var(--primary-text-color, #1f2937) 42%, transparent); stroke-width: 1.2; }
   .bosch-body, .sd-body { fill: ${hfcVar('casing')}; stroke: color-mix(in srgb, ${hfcVar('casing')} 76%, #64748b); stroke-width: 1.5; }
   .bosch-foot, .sd-foot, .bud-foot { fill: color-mix(in srgb, ${hfcVar('anthracite')} 58%, #000); }
