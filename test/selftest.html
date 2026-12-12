@@ -9572,6 +9572,12 @@
     const plainFields = fieldNames({ entities: {} });
     check(plainFields.includes('hydraulic_separator') && !plainFields.includes('boiler_parallel') && !plainFields.includes('bivalence_heating'), 'editor: the separator always, the boiler options wait for a boiler entity');
     const boilerFields = fieldNames({ entities: { boiler_state: 'binary_sensor.boiler' }, bivalence_dhw: 'number.biv' });
+    // On a °F installation the switch point fields take °F (#625): unit, range and label.
+    const fieldOf = (form, name) => { let hit = null; const walk = (list) => (list || []).forEach((f) => { if (f.name === name) hit = f; walk(f.schema); }); walk(form.schema); return hit; };
+    const fForm = C._formSchema({ entities: { boiler_state: 'binary_sensor.boiler' } }, undefined, { fahrenheit: true });
+    const fNum = fieldOf(fForm, 'alternative_point')?.selector?.number; const cNum = fieldOf(C._formSchema({ entities: { boiler_state: 'binary_sensor.boiler' } }), 'alternative_point')?.selector?.number;
+    check(fNum?.unit_of_measurement === '°F' && fNum.min === -22 && fNum.max === 86 && /°F/.test(fForm.computeLabel({ name: 'alternative_point' }))
+      && cNum?.unit_of_measurement === '°C' && cNum.min === -30, `#625: switch point fields in the installation's unit (${JSON.stringify(fNum)}, ${fForm.computeLabel({ name: 'alternative_point' })})`);
     check(['boiler_parallel', 'bivalence_heating', 'alternative_point'].every((n) => boilerFields.includes(n)) && !boilerFields.includes('bivalence_dhw'),
       'editor: boiler options with a boiler entity; a switch point from an entity has no number field');
     check(!fieldNames({ entities: {}, buffer: true }).includes('hydraulic_separator') && !fieldNames({ entities: {}, storage: 'combined' }).includes('hydraulic_separator'),

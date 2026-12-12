@@ -4967,7 +4967,7 @@ class HeatpumpFlowCard extends HTMLElement {
               ...(config && ['boiler_state', 'boiler_power', 'boiler_flow'].some((k) => config.entities?.[k]) ? [
                 { name: 'boiler_parallel', selector: { boolean: {} } },
                 ...HFC_SWITCH_POINTS.filter((name) => typeof config[name] !== 'string')
-                  .map((name) => ({ name, selector: { number: { min: -30, max: 30, step: 1, mode: 'box', unit_of_measurement: '°C' } } })),
+                  .map((name) => ({ name, selector: { number: { ...(opts.fahrenheit ? { min: -22, max: 86 } : { min: -30, max: 30 }), step: 1, mode: 'box', unit_of_measurement: opts.fahrenheit ? '°F' : '°C' } } })),
               ] : []),
               ...['hc_name', 'hc2_name', 'hc3_name', 'hc4_name', 'hc5_name', 'hc6_name'].filter(keep).map((name) => ({ name, selector: { text: {} } })),
               { name: 'unit_style', selector: { select: { mode: 'dropdown', options: HFC_UNIT_STYLES.map((v) => ({ value: v, label: L[`unit_${v}`] })) } } },
@@ -5000,7 +5000,9 @@ class HeatpumpFlowCard extends HTMLElement {
         },
       ],
       // Keys of circuits 2 to 6 reuse the labels of circuit 1 (hc2_flow → hc_flow, hc2_room → room).
-      computeLabel: (s) => L[s.name] || L[String(s.name).replace(/^hc[2-6]_/, 'hc_')] || L[String(s.name).replace(/^hc[2-6]_/, '')]
+      // A switch point is entered in the unit of the installation (#625), its label names that unit.
+      computeLabel: (s) => (HFC_SWITCH_POINTS.includes(s.name) && opts.fahrenheit && L[s.name] ? L[s.name].replace('°C', '°F') : null)
+        || L[s.name] || L[String(s.name).replace(/^hc[2-6]_/, 'hc_')] || L[String(s.name).replace(/^hc[2-6]_/, '')]
         || hfcBuiltin(HFC_I18N, langIn(HFC_I18N)).det[s.name] || s.name,
       L,
     };
@@ -11985,7 +11987,8 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     this._storedDefaults = defaults;
     const { schema, computeLabel, L } = HeatpumpFlowCard._formSchema(this._config, tiles,
       { valve: !!valveId, matches: this._matches, fits: this._fits, all: !!this._allEntities, shown, assistant,
-        storage: stored, sourceType: HeatpumpFlowCard._sourceTypeOf(this._config, this._hass, r.entities) });
+        storage: stored, sourceType: HeatpumpFlowCard._sourceTypeOf(this._config, this._hass, r.entities),
+        fahrenheit: hfcTempUnit(this._hass?.config?.unit_system?.temperature) === '°f' });
     const found = Object.keys(this._fromPreset).length;
     // Core entities the card needs; warn about what is missing (not while a preset is not detected, its field says so).
     const has = (k) => { const id = r.entities[k]; return !!(id && this._hass.states[id]); };
