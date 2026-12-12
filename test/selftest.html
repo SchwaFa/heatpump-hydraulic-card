@@ -9950,6 +9950,12 @@
     check(days.length === 1 && days[0] === 168, `#616: one query of the last 7 days (${days.join(', ')} h)`);
     check(dur.length === 3 && /^2 h/.test(dur[0]) && /^8 h/.test(dur[1]) && /^10 h/.test(dur[2]) && heads.length === 3,
       `#616: the two earlier runs come from before the window (${dur.join(' | ')} / ${heads.join(' | ')})`);
+    // The window's runs stay when the cached days are older (Codex on #629): there the run of 3 to 2 h ago still goes on, and the
+    // two older runs must not push it out.
+    const at = (h0, h1, more = {}) => ({ kind: 'heat', from: now - h0 * H, to: now - h1 * H, phases: [], partial: false, ongoing: false, pause: null, ...more });
+    k._runsBack = () => ({ runs: [at(60, 50), at(30, 22), at(3, 0, { ongoing: true })], edges: new Set() });
+    const mixed = k._runCompare(at(1, 0.5), [at(3, 2)]);
+    check(/1 h 00 min/.test(mixed) && /8 h 00 min/.test(mixed) && !/10 h 00 min/.test(mixed), '#616: a run of the window stays in the comparison beside the older runs');
     k.remove();
     // Nothing earlier in the last 7 days either: the comparison names the days.
     const lone = historyOf({ 'sensor.m': [lu(200, 'heating')], 'sensor.c': [lu(200, 'off'), lu(4, 'on'), lu(2, 'off')] });

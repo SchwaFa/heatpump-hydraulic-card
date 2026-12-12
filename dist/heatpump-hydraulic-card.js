@@ -10119,12 +10119,13 @@ class HeatpumpFlowCard extends HTMLElement {
     const pick = (list, gaps) => list.filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing && r.to <= run.from && r.to - r.from >= minMs
       && !gaps.has(r.from) && !gaps.has(r.to)).slice(-2).reverse();
     let earlier = pick(runs, edges);
-    // Long runs leave few earlier ones in the window (#616): the runs of the last days fill up the two columns.
+    // Long runs leave few earlier ones in the window (#616): the runs of the last days fill up the two columns. The window's runs
+    // stay: its history can be newer than the cached days, which may still see a run as going on that has ended (Codex on #629).
     let back;
     if (earlier.length < 2) {
       back = this._runsBack();
-      const more = back ? pick(back.runs, back.edges) : [];
-      if (more.length > earlier.length) earlier = more;
+      const more = back ? pick(back.runs, back.edges).filter((b) => !earlier.some((w) => b.from < w.to && b.to > w.from)) : [];
+      earlier = [...earlier, ...more].sort((x, y) => y.from - x.from).slice(0, 2);
     }
     if (!earlier.length) {
       if (back === undefined) return '<p class="tl-cmp-none">…</p>';
