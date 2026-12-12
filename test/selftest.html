@@ -127,7 +127,7 @@
       <text id="pre" x="10" y="60" data-fit="60"><tspan class="fit-pre">Heating pressure </tspan>1.8 bar</text>
     </svg>`;
     document.body.append(fixture);
-    const fit = (id) => { const el = fixture.querySelector(`#${id}`); C.prototype._fitText.call({}, el, parseFloat(el.dataset.fit)); return el; };
+    const fit = (id) => { const el = fixture.querySelector(`#${id}`); C.prototype._fitText.call(C.prototype, el, parseFloat(el.dataset.fit)); return el; };
     const plain = fit('plain');
     check(plain.textContent.endsWith('…') && plain.getComputedTextLength() <= 80, `width budget: a long text is shortened to its budget (${plain.textContent})`);
     // A theme that changes only the font family (same size) is measured again: a wider font keeps the budget, a narrower one
@@ -139,6 +139,9 @@
       `width budget: a wider theme font of the same size is measured again (${plain.textContent})`);
     svgEl.style.font = '13px Arial, sans-serif'; fit('plain');
     check(plain.textContent === arial, `width budget: back to the narrower font the label shows as much as before (${plain.textContent})`);
+    plain.dataset.fit = '400'; fit('plain'); plain.dataset.fit = '80'; fit('plain'); plain.dataset.fit = '400'; fit('plain');
+    check(plain.textContent === 'A rather long circuit name for the test', `width budget: with enough room the whole text is back (${plain.textContent})`);
+    plain.dataset.fit = '80';
     plain.textContent = 'A rather long circuit name for the test';
     fit('plain');
     check(plain.textContent.endsWith('…'), 'width budget: the full text written again by an update is shortened again');
@@ -146,6 +149,14 @@
     const pre = fit('pre');
     check(pre.querySelector('.fit-pre').classList.contains('fit-off') && pre.textContent.endsWith('1.8 bar'),
       'width budget: a prefix is left out before the value is shortened');
+    // Fitting again and again (every update, every layout pass) must not shrink the type further each time.
+    const near = fixture.querySelector('#short'); near.textContent = 'A circuit name'; near.dataset.fit = String(near.getComputedTextLength() * 0.95);
+    fit('short'); const size = near.style.fontSize;
+    for (let n = 0; n < 4; n++) { if (n % 2) C.prototype._unfitText.call(C.prototype, near); fit('short'); }
+    check(near.textContent === 'A circuit name' && parseFloat(size) < 13 && near.style.fontSize === size,
+      `width budget: a little too wide gets slightly smaller type, and keeps that size (${size} → ${near.style.fontSize})`);
+    C.prototype._unfitText.call(C.prototype, near);
+    check(!near.style.fontSize, 'width budget: a label that is laid out again starts with its own type size');
     fixture.remove();
   }
 
@@ -1826,6 +1837,20 @@
     `aroTHERM: valve position as eev, electricity total; no heat total, since the integration counts heat per use only (${e.eev} / ${e.heat_total})`);
     check(r.presetErrors.length === 5 && r.presetErrors[0] === `sensor.${ou}_aktive_fehlerdiagnose` && r.presetErrors.includes(`binary_sensor.${ctl}_aktiver_fehler`),
       `aroTHERM: the current errors of all units and the fault sensor are the error entities (${r.presetErrors.join(', ')})`);
+    // The second fan (RunDataFan2Speed) is off by default in the integration: disabled, it is not mapped and the second fan of the
+    // large drawing follows the first; enabled, that fan turns at its own speed, so a stopped one shows (#547).
+    // A disabled entity is in the registry but has no state in Home Assistant.
+    add(`sensor.${ou}_drehzahl_lufter_2`, 'fan2_speed', '0', 'rpm'); registry[`sensor.${ou}_drehzahl_lufter_2`].disabled_by = 'integration';
+    const fan2State = states[`sensor.${ou}_drehzahl_lufter_2`]; delete states[`sensor.${ou}_drehzahl_lufter_2`];
+    check(!C._resolve({ preset: 'arotherm_ebusd' }, hass()).entities.fan_speed_2, 'aroTHERM: a disabled second fan sensor is not mapped');
+    delete registry[`sensor.${ou}_drehzahl_lufter_2`].disabled_by; states[`sensor.${ou}_drehzahl_lufter_2`] = fan2State;
+    check(C._resolve({ preset: 'arotherm_ebusd' }, hass()).entities.fan_speed_2 === `sensor.${ou}_drehzahl_lufter_2`, 'aroTHERM: the enabled second fan sensor is fan_speed_2');
+    const twoFans = mount({ preset: 'arotherm_ebusd', unit_size: 'large' }, hass()); await wait(20);
+    const fanOn = (id) => twoFans.shadowRoot.getElementById(id)?.classList.contains('on');
+    check(fanOn('fan') && twoFans.shadowRoot.getElementById('fan2') && !fanOn('fan2'), `aroTHERM: with two fans the second stands while its sensor reads 0 rpm (${fanOn('fan')} / ${fanOn('fan2')})`);
+    set(`sensor.${ou}_drehzahl_lufter_2`, '410'); twoFans.hass = hass(); await wait(5);
+    check(fanOn('fan2'), 'aroTHERM: the second fan turns from its own speed');
+    twoFans.remove(); delete states[`sensor.${ou}_drehzahl_lufter_2`]; delete registry[`sensor.${ou}_drehzahl_lufter_2`];
     const findings = C._checks({ preset: 'arotherm_ebusd' }, hass(), r).map((f) => `${f.key}:${f.code}`);
     check(!findings.length, `aroTHERM: the mapping passes the plausibility checks (${findings.join(', ')})`);
     const card = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
@@ -3407,6 +3432,72 @@
     const optsNoReturn = C._tileOptions(noReturn, C._resolve(noReturn, hass), hass).options.map((o) => o.value);
     check(opts.includes('hc_spread') && opts.includes('hc2_spread') && !opts.includes('hc3_spread') && !optsNoReturn.includes('hc_spread') && optsNoReturn.includes('hc2_spread'),
       `#290: the editor offers a circuit spread only with both sensors of that circuit (${opts.filter((o) => o.includes('hc')).join(',')})`);
+  }
+  {
+    // #547: every reading with a unit shows the same value whichever of the units the editor accepts the entity reports. Energy today in
+    // Wh was printed as kWh, mbar as bar and °F as °C. Each key is drawn once per unit, in the drawing, the tiles and the details, and
+    // all numbers are compared in one unit; a tile that converts for a key the next change adds is covered without a change here.
+    const VALUES = {
+      energy: [['14.99', 'kWh'], ['14990', 'Wh'], ['0.01499', 'MWh']], power: [['3830', 'W'], ['3.83', 'kW']], onoff_power: [['3830', 'W'], ['3.83', 'kW']],
+      temperature: [['35', '°C'], ['95', '°F'], ['308.15', 'K']], flowrate: [['1200', 'l/h'], ['20', 'L/min'], ['1.2', 'm³/h']], hours: [['955', 'h'], ['57300', 'min'], ['3438000', 's']],
+      pressure: [['1.5', 'bar'], ['1500', 'mbar'], ['1500', 'hPa'], ['150', 'kPa'], ['0.15', 'MPa'], ['150000', 'Pa'], ['21.7557', 'psi']],
+    };
+    const TO = { kwh: ['kWh', 1], wh: ['kWh', 0.001], mwh: ['kWh', 1000], w: ['W', 1], kw: ['W', 1000], bar: ['bar', 1], mbar: ['bar', 0.001], hpa: ['bar', 0.001], kpa: ['bar', 0.01], mpa: ['bar', 10],
+      pa: ['bar', 0.00001], psi: ['bar', 0.0689476], h: ['h', 1], min: ['h', 1 / 60], s: ['h', 1 / 3600] };
+    // A text with its numbers taken out and converted to the base unit: "14,990 Wh" → ["# kWh", [14.99]]. Two texts say the same when
+    // the words match and the numbers differ by no more than their rounding (3.8 kW and 3,830 W).
+    const basic = (text) => {
+      const nums = [];
+      const words = text.replace(/(-?\d[\d,]*(?:\.\d+)?) ?(°[CF]|K(?![a-z])|[A-Za-z]+)?/g, (all, n, u = '') => {
+        const v = parseFloat(n.replace(/,/g, '')); const kelvin = u === 'K' && v > 100; const to = TO[u.toLowerCase()];
+        nums.push(u === '°F' ? (v - 32) * 5 / 9 : kelvin ? v - 273.15 : to && u !== 'K' ? v * to[1] : v);
+        return `# ${u === '°F' || kelvin ? '°C' : to ? to[0] : u}`;
+      });
+      return { text, words, nums };
+    };
+    const alike = (a, b) => a.words === b.words && a.nums.every((v, n) => Math.abs(v - b.nums[n]) <= Math.max(0.06, Math.abs(v) * 0.01));
+    const base = { mode: 'sensor.m', flow: 'sensor.f', return: 'sensor.r', power: 'sensor.p', heat: 'sensor.h', compressor: 'binary_sensor.c', dhw_top: 'sensor.d' };
+    const states = { 'sensor.m': 'heating', 'sensor.f': ['34.9', '°C'], 'sensor.r': ['33.2', '°C'], 'sensor.p': ['890', 'W'], 'sensor.h': ['3830', 'W'], 'binary_sensor.c': 'on', 'sensor.d': ['46', '°C'] };
+    const shown = (card) => [...card.shadowRoot.querySelectorAll('#svg text, #stats .stat, #drawer-body .drow')].map((el) => basic([...el.childNodes].map((x) => x.textContent.trim()).filter(Boolean).join(' '))).filter((x) => x.text);
+    const bad = []; let keys = 0;
+    for (const key of [...new Set(Object.values(HFC_ENTITY_GROUPS).flat())]) {
+      const list = VALUES[hfcKindOf(key)]; if (!list) continue;
+      keys++;
+      for (const tiles of [undefined, [`value:${key}`]]) {
+        const card = mount({ details_open: true, entities: { ...base, [key]: 'sensor.x' }, ...(tiles ? { tiles } : {}) }, hassOf(toStates({ ...states, 'sensor.x': list[0] })));
+        await wait(0); const want = shown(card);
+        for (const value of list.slice(1)) {
+          card.hass = hassOf(toStates({ ...states, 'sensor.x': value })); await wait(0);
+          const got = shown(card); const diff = got.filter((x, n) => !want[n] || !alike(want[n], x));
+          if (diff.length || got.length !== want.length) bad.push(`${key} ${value.join(' ')}${tiles ? ' as a tile' : ''}: ${diff.map((x) => x.text).join(', ')}`);
+        }
+        card.remove();
+      }
+    }
+    check(keys > 60 && !bad.length, `#547: a reading shows the same in every unit (${keys} keys; ${bad.length} differ: ${bad.slice(0, 12).join(' / ')})`);
+
+    // An installation in °F: every temperature stands in °F with its own number, and what the card works out from temperatures (the
+    // estimated heat, the spread, the colours) is the same as in °C.
+    const inF = (o) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, v[1] === '°C' ? [String(+v[0] * 9 / 5 + 32), '°F'] : v]));
+    const ents = { mode: 'sensor.m', compressor: 'binary_sensor.c', power: 'sensor.p', flow: 'sensor.f', return: 'sensor.r', volume: 'sensor.v', outdoor: 'sensor.o', source_in: 'sensor.o', dhw_top: 'sensor.d',
+      dhw_target: 'sensor.dt', buffer_top: 'sensor.b', hc_flow: 'sensor.hf', hc_setpoint: 'sensor.hs', room: 'sensor.room', room_target: 'sensor.rt', room_humidity: 'sensor.hum' };
+    const metric = { 'sensor.m': 'heating', 'binary_sensor.c': 'on', 'sensor.p': ['1000', 'W'], 'sensor.f': ['35', '°C'], 'sensor.r': ['30', '°C'], 'sensor.v': ['900', 'l/h'], 'sensor.o': ['5', '°C'], 'sensor.d': ['50', '°C'],
+      'sensor.dt': ['50', '°C'], 'sensor.b': ['35', '°C'], 'sensor.hf': ['35', '°C'], 'sensor.hs': ['35', '°C'], 'sensor.room': ['20', '°C'], 'sensor.rt': ['20', '°C'], 'sensor.hum': ['50', '%'] };
+    const withUnit = (o, temperature) => ({ ...hassOf(toStates(o)), config: { unit_system: { temperature } } });
+    for (const extra of [{}, { buffer_scale: [20, 40] }]) {
+      const c = mount({ details_open: true, entities: ents, ...extra }, withUnit(metric, '°C'));
+      const f = mount({ details_open: true, entities: ents, ...(extra.buffer_scale ? { buffer_scale: [68, 104] } : {}) }, withUnit(inF(metric), '°F'));
+      await wait(20);
+      const texts = (card) => [...card.shadowRoot.querySelectorAll('#svg text, #stats .stat, #drawer-body .drow')].map((el) => el.textContent.trim()).filter(Boolean);
+      const t = (card, id) => card.shadowRoot.getElementById(id)?.textContent;
+      const colours = (card) => [...card.shadowRoot.querySelectorAll('#svg stop')].map((s) => s.getAttribute('stop-color')).join();
+      check(!texts(f).some((x) => x.includes('°C')) && t(f, 't-buf-top') === '95.0 °F' && t(f, 't-room') === '68.0 °F' && /95\.0/.test(t(f, 't-hc')) && /122 °F/.test(t(f, 't-dhw-mode')),
+        `°F: every temperature in the unit of the installation (${t(f, 't-buf-top')} / ${t(f, 't-room')} / ${t(f, 't-hc')} / ${t(f, 't-dhw-mode')} / ${texts(f).filter((x) => x.includes('°C')).join(', ')})`);
+      check(t(c, 't-hp-cop') === t(f, 't-hp-cop') && /≈5\.2/.test(t(f, 't-hp-cop')) && texts(f).some((x) => x.startsWith('5.0 K')),
+        `°F: the estimated heat and the spread are those of °C (${t(c, 't-hp-cop')} / ${t(f, 't-hp-cop')} / ${texts(f).filter((x) => / K/.test(x)).join()})`);
+      check(colours(c) === colours(f), '°F: tanks and pipes take the same colours');
+      c.remove(); f.remove();
+    }
   }
   {
     // #387 review: next to a buffer with several circuits the circuit labels keep their place right of the risers (x 688, #361),
@@ -5711,6 +5802,13 @@
     check(getComputedStyle(q(c, 'svg')).getPropertyValue('--k2').trim() === '1.3'
       && [...c.shadowRoot.querySelectorAll('.house-row text')].every((el) => { const b = el.getBBox(); return b.x >= house.x && b.x + b.width <= house.x + house.width; }),
     'narrow cards keep every room-row label inside the house');
+    // The name column clips at 80 units: a name that does not fit ends in "…", and a circuit without a name keeps its number, so the
+    // rows can be told apart ("Obieg grzewczy 1" and "Obieg grzewczy 2" both read "Obieg grze" before).
+    c.setConfig({ ...cfg, language: 'pl', hc_name: undefined, hc2_name: undefined, hc3_name: longName }); c.hass = hassOf(toStates(states)); await wait(60);
+    const rowNames = [...c.shadowRoot.querySelectorAll('.house-row-name')];
+    check(/ 1$/.test(rowNames[0].textContent) && / 2$/.test(rowNames[1].textContent) && rowNames[2].textContent.endsWith('…')
+      && rowNames.every((el) => el.getComputedTextLength() <= 80.5),
+    `names in the room overview fit their column and keep the number of the circuit (${rowNames.map((el) => `${el.textContent} ${el.getComputedTextLength().toFixed(1)}`).join(' | ')})`);
     c.remove();
 
     c = mount({ ...cfg, actions: { hc2_room: { tap_action: { action: 'navigate', navigation_path: '/attic' } } } }, hassOf(toStates({ ...states, 'sensor.attic': ['19.4', '°C'] }))); await wait(25);
@@ -6106,7 +6204,8 @@
     const fStates = toStates({ ...st, 'sensor.r1': ['68', '°F'] }); fStates['climate.r3'].attributes = { current_temperature: 68 };
     const fHass = { ...hassOf(fStates), config: { unit_system: { temperature: '°F' } } };
     const fCard = mount({ entities: { ...ents, room: ['sensor.r1', 'climate.r3'] } }, fHass); await wait(20);
-    check(Math.abs(fCard._n('room') - 68) < 1e-9, `#23: a climate entity counts in the installation's unit (${fCard._n('room')})`);
+    const fRoom = fCard.shadowRoot.getElementById('t-room')?.textContent;
+    check(Math.abs(fCard._n('room') - 20) < 1e-9 && fRoom === '68.0 °F', `#23: a climate entity counts in the installation's unit (${fCard._n('room')} °C, shown as ${fRoom})`);
     fCard.remove();
     const gap = mount({ entities: { ...ents, room: ['sensor.gone', 'sensor.r1'], room_humidity: undefined } }, hassOf(states)); await wait(20);
     check(gap._e.room === 'sensor.r1' && gap._n('room') === 20 && /20\.0/.test(gap.shadowRoot.getElementById('t-room')?.textContent || ''),
