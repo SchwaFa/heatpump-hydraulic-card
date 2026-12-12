@@ -9546,6 +9546,13 @@
     bv.hass = hassOf(state(false, true, { 'number.biv_dhw': ['0', '°C'] })); await wait(10);
     check(text(bv, 't-boiler-biv') === '' && text(bv, 't-boiler-biv2') === '', 'a running boiler shows its values instead of the bivalence points');
     bv.remove();
+    // A °F installation (#625): a number is in the installation's unit, an entity in the unit it reports.
+    const fHassOf = (s) => ({ ...hassOf(s), config: { unit_system: { temperature: '°F' } } });
+    const bf = mount({ ...base, boiler_parallel: true, bivalence_heating: 23, bivalence_dhw: 'number.biv_dhw', alternative_point: 5 },
+      fHassOf(state(true, false, { 'number.biv_dhw': ['0', '°C'] }))); await wait(10);
+    check(/< 23 °F$/.test(text(bf, 't-boiler-biv')) && /< 32 °F$/.test(text(bf, 't-boiler-biv2')) && /off < 5 °F/.test(text(bf, 't-outdoor-hp')),
+      `#625: switch points in °F (${text(bf, 't-boiler-biv')} | ${text(bf, 't-boiler-biv2')} | ${text(bf, 't-outdoor-hp')})`);
+    bf.remove();
     const plain = mount({ ...base, boiler_parallel: true }, hassOf(state(true, false))); await wait(10);
     check(text(plain, 't-boiler-biv') === plain._i.boiler_off && text(plain, 't-boiler-biv2') === '' && !/off </.test(text(plain, 't-outdoor-hp')), 'without the points: "boiler off" and the plain outdoor temperature');
     plain.remove();

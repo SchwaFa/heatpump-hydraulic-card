@@ -6069,10 +6069,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const separator = !!c.hydraulic_separator && !buffer && !c.series_buffer && !condenser && (!boiler || boilerParallel);
     return { ...(boilerParallel ? { boilerParallel: true } : {}), ...(separator ? { separator: true } : {}) };
   }
-  // A temperature of the configuration: a number, or the state of an entity (a setting of the controller).
+  // A temperature of the configuration in °C: a number in the unit of the installation, as buffer_scale, or the state of an entity
+  // (a setting of the controller) in the unit it reports.
   _cfgTemp(key) {
     const v = this._config[key];
-    return typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(this._hass?.states?.[v]?.state) : NaN;
+    if (typeof v === 'number') return this._fahrenheit() ? hfcToC(v, '°f') : v;
+    return typeof v === 'string' ? hfcToC(parseFloat(this._hass?.states?.[v]?.state), this._tempUnit(v)) : NaN;
   }
   // Geometry of the generator column with a parallel boiler or a separator (#493): x of the boiler's tee on the flow, of the
   // separator's left wall and of the primary pump. A drawn primary pump takes the heat pump's own stretch of flow, so the tee
@@ -9957,7 +9959,7 @@ class HeatpumpFlowCard extends HTMLElement {
       });
       const target = at(nums('dhw_target'), run.to);
       if (Number.isFinite(target) && Number.isFinite(b)) {
-        rows.push([`${i.target} ${this._fmt(target)} °C${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
+        rows.push([`${i.target} ${this._t(target)}${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
       }
       const rods = rodKeys.filter((k) => keys.includes(k)).map(onTime).filter((r) => r.known);
       if (rods.length) {
@@ -10941,7 +10943,7 @@ class HeatpumpFlowCard extends HTMLElement {
         // A standing boiler shows below which outdoor temperatures it helps (bivalence points), one line each, else that it is
         // off. Two points take two lines: in one line they do not fit the block in every language.
         const points = [['bivalence_heating', i.modes.heating], ['bivalence_dhw', i.dhw]]
-          .map(([key, label]) => [this._cfgTemp(key), label]).filter(([v]) => Number.isFinite(v)).map(([v, label]) => `${label} < ${this._fmt(v, 0)} °C`);
+          .map(([key, label]) => [this._cfgTemp(key), label]).filter(([v]) => Number.isFinite(v)).map(([v, label]) => `${label} < ${this._tf(v, 0)} ${this._degree()}`);
         const lines = boilerRunning ? [] : (points.length ? points : [i.boiler_off]);
         this._txt('t-boiler-biv', lines[0] || '');
         this._txt('t-boiler-biv2', lines[1] || '');
@@ -11129,7 +11131,7 @@ class HeatpumpFlowCard extends HTMLElement {
     // Alternative point (#493): below this outdoor temperature the heat pump stops and the second heat generator works alone.
     const alt = this._cfgTemp('alternative_point');
     this._txt('t-outdoor', outTxt);
-    const altTxt = Number.isFinite(alt) ? i.hp_off_below.replace('{t}', `${this._fmt(alt, 0)} °C`) : '';
+    const altTxt = Number.isFinite(alt) ? i.hp_off_below.replace('{t}', `${this._tf(alt, 0)} ${this._degree()}`) : '';
     // Beside a parallel boiler the line has the width of the heat pump; a narrow card leaves "Outdoor" out before it shortens the values.
     if (this._parts.boilerParallel && this._has('outdoor')) this._txtPre('t-outdoor-hp', i.outdoor, [this._t(this._n('outdoor')), altTxt].filter(Boolean).join(' · '));
     else this._txt('t-outdoor-hp', [outTxt, altTxt].filter(Boolean).join(' · '));
