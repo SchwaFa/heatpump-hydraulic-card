@@ -116,11 +116,13 @@ test('browser self-test passes', async ({ page }, testInfo) => {
   expect(status, log).toBe('PASS');
 });
 
-// Drawing snapshot, generated combinations and zone matrices (test/topology.html): about 8,000 drawings, in two parts that run
-// side by side when Playwright has a second worker, each with its own time limit. `-g "topology test"` runs both.
+// Drawing snapshot, generated combinations and zone matrices (test/topology.html) and the words of every language: about
+// 11,000 drawings, in three parts that run side by side when Playwright has more than one worker, each with its own time limit.
+// `-g "topology test"` runs all.
 test.describe('topology test', () => {
   test.describe.configure({ mode: 'parallel' });
-  for (const [part, what] of [['installations', 'demos, combinations and snapshot'], ['zones', 'zone matrices and field cases']]) {
+  for (const [part, what] of [['installations', 'demos, combinations and snapshot'], ['zones', 'zone matrices and field cases'],
+    ['languages', 'words of every language']]) {
     test(`topology test passes: ${what}`, async ({ page }, testInfo) => {
       test.setTimeout(600_000);
       await page.goto(`/test/topology.html?part=${part}`);

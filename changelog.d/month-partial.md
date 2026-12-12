@@ -1,0 +1,1 @@
+- COP per month leaves out the month in which the statistics of the heat or electricity counter began, for example a helper made at the end of a month: it has only part of that month, so the row showed a COP far too low (0.02 instead of about 4), reported by sebastiaan001.
