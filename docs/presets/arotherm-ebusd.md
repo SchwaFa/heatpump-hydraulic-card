@@ -17,7 +17,7 @@ The preset is built from the integration source (after v1.4.1) and the entity li
 
 What you get:
 - the outdoor unit's status code (`hmu_status_code`) as the mode, with the same texts as ebusd's `RunDataStatuscode`: compressor and immersion heater phases for heating, hot water and cooling, defrost (`deicing_active`), frost protection, air purging, blocked states. The controller's operating state (`standby`, `heating`, `cooling`, `dhw`) is the fallback. Fault codes such as `fan1_blocked` show as text.
-- compressor modulation (%) as running, the compressor speed (rps), defrost, the outdoor fan
+- compressor modulation (%) as running, the compressor speed (rps), defrost, the outdoor fan (`fan1_speed`) and the second fan of the 10.5 / 12.5 kW units (`fan2_speed`, `fan_speed_2`). The integration leaves the second fan's sensor disabled: enable it and set `unit_size: large`, and the second fan of the drawing turns at its own speed; without it both fans follow the first.
 - the precise flow and return of the primary circuit, the primary flow rate, the primary pump
 - the air inlet temperature as the source, the outdoor temperature the controller displays
 - the power of the outdoor unit plus the hydraulic station, so the backup heater counts in; the heat output the integration calculates from flow rate and spread

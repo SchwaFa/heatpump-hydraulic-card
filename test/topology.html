@@ -59,12 +59,14 @@
   const sweepWidth = Number(params.get('width')) || 900;
   if (sweep && !HFC_LANGUAGES[sweepLang]) throw new Error(`unknown language ${sweepLang}`);
   // ?part=installations draws sections 1 to 3 (demos and generated combinations: the snapshot and their long-text pass),
-  // ?part=zones sections 4 and 5 (zone matrices and field cases, collision checks only). The browser test runs the two parts as
-  // separate tests side by side, each with its own time limit; without the parameter (update, dump, only, sweep) everything runs.
+  // ?part=zones sections 4 and 5 (zone matrices and field cases, collision checks only), ?part=languages section 6 (the card's own
+  // words in every language). The browser test runs the parts as separate tests side by side, each with its own time limit;
+  // without the parameter (update, dump, only, sweep) everything runs.
   const part = params.get('part');
-  if (part && !['installations', 'zones'].includes(part)) throw new Error(`unknown part ${part}`);
-  const installationsPart = part !== 'zones';
-  const zonesPart = part !== 'installations';
+  if (part && !['installations', 'zones', 'languages'].includes(part)) throw new Error(`unknown part ${part}`);
+  const installationsPart = !part || part === 'installations';
+  const zonesPart = !part || part === 'zones';
+  const languagesPart = !part || part === 'languages';
   const LONG = sweep ? `${sweepLang} ${sweepWidth} px` : 'long texts';
   const fails = []; let checks = 0;
   const check = (ok, label) => { checks++; if (!ok) fails.push(label); };
@@ -94,10 +96,10 @@
       : m.type === 'energy/get_prefs' && energy ? Promise.resolve(energy) : Promise.reject(new Error('n/a'))),
     callService: () => Promise.resolve(),
   });
-  const mount = (config, hass, narrow = false) => {
+  const mount = (config, hass, narrow = false, width = 0) => {
     C._energyPrefs = null;
     stage.className = narrow && !sweep ? 'narrow' : '';
-    stage.style.width = sweep ? `${sweepWidth}px` : '';
+    stage.style.width = sweep ? `${sweepWidth}px` : width ? `${width}px` : '';
     const card = document.createElement('heatpump-flow-card');
     card.setConfig(config);
     stage.appendChild(card);
@@ -121,6 +123,11 @@
   const measuredGroup = (el, a, narrow) => narrow && /^(role|tabindex|aria-label)$/.test(a.name) && el.children.length > 0
     && [...el.children].every((c) => c.dataset.prio === 'room');
   const measuredClass = (el, value) => (el.dataset.prio === 'room' ? value.split(/\s+/).filter((c) => c && c !== 'room' && c !== 'outside').join(' ') : value);
+  // How a label with a width budget is fitted (_fitText) depends on measured widths too: its type size is not recorded, and a label
+  // that moved to its second place (data-wide) is recorded at its own. The hints are no drawing; checkFits checks the fit itself.
+  const ownPlace = (el, a) => { const home = el._fit?.home; return !home ? a.value : a.name === 'x' ? home.x : a.name === 'text-anchor' ? home.anchor : a.value; };
+  const measuredFit = (el, a) => /^data-(wrap|rows|wide|keep)$/.test(a.name)
+    || (a.name === 'style' && el.hasAttribute('data-fit') && /^\s*(font-size:[^;]*;?)?\s*$/.test(a.value));
   const measuredText = (el, root) => {
     if (/^t-hc-room\d*$/.test(el.id)) return true;
     const m = /^t-hc(\d*)$/.exec(el.id); return !!m && !!root.getElementById(`t-hc-now${m[1]}`);
@@ -139,11 +146,12 @@
       const name = `${el.tagName}${el.id ? `#${el.id}` : ''}`;
       const g = []; const s = [];
       for (const a of [...el.attributes].sort((p, q) => (p.name < q.name ? -1 : 1))) {
-        if (a.name === 'id' || measuredPlace(el, a) || measuredGroup(el, a, narrow)) continue;
-        if (GEO.has(a.name)) g.push(`${a.name}=${a.name === 'x' && measuredX(el) ? '*' : a.value}`);
+        if (a.name === 'id' || measuredPlace(el, a) || measuredFit(el, a) || measuredGroup(el, a, narrow)) continue;
+        if (GEO.has(a.name)) g.push(`${a.name}=${a.name === 'x' && measuredX(el) ? '*' : ownPlace(el, a)}`);
         else if (a.name === 'style') { if (style(a.value)) s.push(`style=${style(a.value)}`); } else s.push(`${a.name}=${a.name === 'class' ? measuredClass(el, a.value) : a.value}`);
       }
-      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+      // A shortened name is recorded in full: how much of it fits depends on the browser's fonts.
+      const own = el._fit?.full && el.textContent === el._fit.shown ? el._fit.full : [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
       if (own.trim() && !measuredText(el, root)) s.push(`"${own}"`);
       geo.push(`${name} ${g.join(' ')}`);
       state.push(`${name} ${s.join(' ')}`);
@@ -191,15 +199,19 @@
     const hits = drawingCollisions(svg).filter((hit) => !known(name, hit));
     check(!hits.length, `${name}: ${hits.join(', ')}`);
   };
-  // In English with the usual values every label fits its width budget: a shortened text or a dropped prefix there means the
-  // budget is too tight and would hide information from most users.
-  const checkFits = (card, name) => {
+  // With the usual values every label fits its width budget, in English (sections 1 and 4) and in every other language (section 6):
+  // a shortened text or a dropped prefix there means the budget is too tight and would hide information from most users.
+  // In a translation the two temperatures beside the source pipe may show the value alone: between the pipe and the drawing's edge there is
+  // no second line (the ground line runs there), and "Výstup nemrznoucí směsi" would need type nobody can read. The value is never cut.
+  const checkFits = (card, name, translated = false) => {
     const svg = card.shadowRoot.getElementById('svg'); if (!svg) return;
     // A label marked data-fit-pre="optional" stands where even English leaves its prefix out by design.
+    // The room overview has 80 units for a name; there a circuit without a name keeps its number ("Obieg g… 1"), and its full title
+    // stands at the circuit itself.
     const cut = [...svg.querySelectorAll('text[data-fit]')]
-      .filter((el) => el.textContent.endsWith('…') || (el.querySelector('.fit-off') && el.dataset.fitPre !== 'optional'))
-      .map((el) => el.id || el.getAttribute('class'));
-    check(!cut.length, `${name}: English labels fit their width (${cut.join(', ')})`);
+      .filter((el) => (el.textContent.includes('…') && !el.matches('.house-row-name')) || (el.querySelector('.fit-off') && el.dataset.fitPre !== 'optional' && !(translated && /^t-src-(in|out)$/.test(el.id))))
+      .map((el) => `${el.id || el.getAttribute('class')} "${el.textContent}"`);
+    check(!cut.length, `${name}: the labels fit their width (${cut.join(', ')})`);
   };
   /* ---------- long texts and wide values (pseudo-localisation, used by sections 3 and 4) ---------- */
   // For each text the longest translation of all built-in languages, so a new language is included without a change here.
@@ -720,6 +732,38 @@
     return;
   }
   if (!update) check(!!base, 'snapshot baseline test/topology-snapshot.js is loaded');
+  /* ---------- 6. the card's own words in every language ---------- */
+  // A collision check passes a label that was shortened to "…", so a translation that does not fit went unnoticed (discussion #624).
+  // Here every language draws its own words with the usual values: nothing the card itself says may be shortened. Only names a user
+  // wrote may (sections 3 and 4 use long ones). The widths are the three type sizes of the schematic.
+  if (!dump && !sweep && languagesPart) {
+    const languages = Object.keys(HFC_LANGUAGES).filter((l) => l !== 'en');
+    const own = setups.map((s, i) => ({ name: `demo ${i}`, config: s.config, states: (scen) => s.states(scen), setup: s, scens: ['heat', 'dhw', 'idle'] }));
+    const part6 = (storage, dhw, hcs, idx, extra = {}, states = {}) => {
+      const c = { storage, dhw, primary: false, hcs }; const config = installation(c, idx);
+      delete config.layout; Object.assign(config.entities, extra);
+      return { name: `${storage} ${dhw} hc${hcs}${Object.keys(extra).length ? ` ${Object.keys(extra).join(' ')}` : ''}`, config, states: (scen) => ({ ...statesOf(c, scen), ...states }), scens: dhw === 'none' ? ['heat'] : ['heat', 'dhw'] };
+    };
+    own.push(part6('series', 'tank', 1, 0), part6('series-fixed', 'none', 1, 0), part6('parallel', 'fws', 2, 0), part6('combined', 'tit', 2, 0), part6('parallel-empty', 'tank', 2, 0),
+      part6('parallel', 'tank', 2, 0, { source_in: 'sensor.t_in', source_volume: 'sensor.t_vol', hc_curve_offset: 'sensor.t_curve' },
+        { 'sensor.t_in': ['4.2', '°C'], 'sensor.t_vol': ['1650', 'l/h'], 'sensor.t_curve': ['-2.5', 'K'] }),
+      part6('parallel', 'tank', 3, 0, { hc_setpoint: 'sensor.t_set', hc_curve_offset: 'sensor.t_curve', hc2_setpoint: 'sensor.t_set', hc2_curve_offset: 'sensor.t_curve' },
+        { 'sensor.t_set': ['35', '°C'], 'sensor.t_curve': ['-2.5', 'K'] }));
+    for (const lang of languages) for (const width of [900, 600, 360]) for (const c of own) {
+      const name = `words ${lang} ${width} px: ${c.name}`;
+      if (!want(name)) continue;
+      const config = { ...c.config, language: lang };
+      let card = null;
+      for (const scen of c.scens) {
+        const hass = hassOf(toStates(c.states(scen)), c.setup?.registry || {}, c.setup?.energy, c.setup);
+        if (!card) card = mount(config, hass, false, width); else card.hass = hass;
+        await quiet(card);
+        checkDrawing(card, `${name} ${scen}`); checkFits(card, `${name} ${scen}`, true);
+      }
+      if (card) done(card);
+    }
+  }
+
   if (!only && !sweep) KNOWN.forEach((x, k) => check(x.sweepOnly || (part && (x.part || 'zones') !== part) || knownSeen.has(k), `known conflict no longer occurs, remove it from KNOWN: ${x.why}`));
   // The first changed cases are written out in full, so they can be compared with `topology-snapshot.mjs --out` of another state.
   let changed = '';
