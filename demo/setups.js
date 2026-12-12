@@ -1301,4 +1301,38 @@ setups.push({
   },
 });
 
+// #392: one circuit with three further rooms, one row per floor below the circuit. The first two rooms are entries with a name, the
+// attic a plain entity id that takes its friendly name. Synthetic values.
+const floorsStates = (s) => {
+  const v = (heat, dhw, defrost, idle) => ({ heat, dhw, defrost, idle }[s]);
+  return {
+    'sensor.fl_mode': v('Heating', 'Hot water', 'Defrost', 'Standby'), 'binary_sensor.fl_compressor': s === 'idle' || s === 'defrost' ? 'off' : 'on',
+    'sensor.fl_power': [v('1240', '1610', '90', '6'), 'W'], 'sensor.fl_flow': [v('34.6', '51.8', '23.9', '27.4'), '°C'],
+    'sensor.fl_return': [v('29.8', '45.2', '28.6', '27.1'), '°C'], 'sensor.fl_volume': [v('960', '1010', '940', '0'), 'l/h'],
+    'binary_sensor.fl_valve': s === 'dhw' ? 'on' : 'off', 'sensor.fl_dhw': [v('49.0', '46.5', '49.0', '49.5'), '°C'],
+    'sensor.fl_hc_flow': [v('34.2', '33.8', '33.1', '28.9'), '°C'], 'binary_sensor.fl_hc_pump': s === 'idle' ? 'off' : 'on',
+    'sensor.fl_outdoor': ['1.8', '°C'], 'sensor.fl_room': ['21.3', '°C'], 'sensor.fl_room_target': ['21.5', '°C'], 'sensor.fl_room_rh': ['46', '%'],
+    'sensor.fl_ground': ['21.8', '°C'], 'sensor.fl_ground_rh': ['44', '%'], 'sensor.fl_first': ['20.9', '°C'], 'sensor.fl_first_rh': ['51', '%'],
+    'sensor.fl_attic': { state: '19.6', attributes: { unit_of_measurement: '°C', device_class: 'temperature', friendly_name: 'Attic' } },
+  };
+};
+setups.push({
+  name: 'One circuit, three floors', sub: 'manual mapping: one underfloor circuit with its room, and a temperature row per floor below it (rooms, #392)',
+  states: floorsStates,
+  config: {
+    title: 'Three floors', hc_type: 'underfloor', hc_name: 'Living room',
+    entities: {
+      mode: 'sensor.fl_mode', compressor: 'binary_sensor.fl_compressor', power: 'sensor.fl_power', flow: 'sensor.fl_flow', return: 'sensor.fl_return',
+      volume: 'sensor.fl_volume', valve: 'binary_sensor.fl_valve', dhw_top: 'sensor.fl_dhw', hc_flow: 'sensor.fl_hc_flow', hc_pump: 'binary_sensor.fl_hc_pump',
+      outdoor: 'sensor.fl_outdoor', room: 'sensor.fl_room', room_target: 'sensor.fl_room_target', room_humidity: 'sensor.fl_room_rh',
+    },
+    rooms: [
+      { name: 'Ground floor', temperature: 'sensor.fl_ground', humidity: 'sensor.fl_ground_rh' },
+      { name: 'First floor', temperature: 'sensor.fl_first', humidity: 'sensor.fl_first_rh' },
+      'sensor.fl_attic',
+    ],
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Defrost: 'defrost', Standby: 'idle' },
+  },
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];
