@@ -1,1 +1,0 @@
-- Further room temperatures: `rooms` adds up to five information rows below the heating circuits in the house, each with a name, a temperature and an optional humidity; the editor offers "Add further room temperature" below the room temperature (#392).

@@ -48,14 +48,15 @@ English is the reference. A text without a translation shows in English.
 | Language | Card texts | Editor |
 |---|---|---|
 | Deutsch (`de`) | 100 % | 100 % |
-| Polski (`pl`) | 86 % (31 missing) | 85 % (45 missing) |
-| Slovenčina (`sk`) | 94 % (12 missing) | 95 % (15 missing) |
-| Čeština (`cs`) | 94 % (12 missing) | 95 % (15 missing) |
-| Nederlands (`nl`) | 94 % (12 missing) | 95 % (15 missing) |
-| Lietuvių (`lt`) | 94 % (12 missing) | 95 % (15 missing) |
-| Türkçe (`tr`) | 94 % (12 missing) | 98 % (4 missing) |
-| Slovenščina (`sl`) | 94 % (12 missing) | 95 % (15 missing) |
-| Magyar (`hu`) | 94 % (12 missing) | 95 % (15 missing) |
+| Polski (`pl`) | 85 % (34 missing) | 83 % (54 missing) |
+| Slovenčina (`sk`) | 98 % (3 missing) | 97 % (9 missing) |
+| Čeština (`cs`) | 98 % (3 missing) | 97 % (9 missing) |
+| Nederlands (`nl`) | 98 % (3 missing) | 97 % (9 missing) |
+| Lietuvių (`lt`) | 98 % (3 missing) | 97 % (9 missing) |
+| Türkçe (`tr`) | 99 % (1 missing) | 100 % |
+| Slovenščina (`sl`) | 93 % (15 missing) | 92 % (24 missing) |
+| Magyar (`hu`) | 98 % (3 missing) | 97 % (9 missing) |
+| 日本語 (`ja`) | 98 % (3 missing) | 97 % (9 missing) |
 
 ## Details per preset
 

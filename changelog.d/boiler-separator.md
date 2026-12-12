@@ -1,4 +1,0 @@
-- Parallel boiler (`boiler_parallel`): with an air heat pump the boiler gets its own block below the heat pump with its own flow and return, joined to the heat pump by tees with a check valve on each flow; heat pump only, boiler only and both move only their own pipes (#493).
-- Hydraulic separator (`hydraulic_separator`) between the heat generators and the diverter valve; the consumers run their own loop behind it, with or without a boiler (#493).
-- Switch points of a parallel boiler (`bivalence_heating`, `bivalence_dhw`) in the standing boiler and the heat pump's alternative point (`alternative_point`) beside the outdoor temperature, as numbers or entities (#493).
-- Demo setup: air heat pump and gas boiler in parallel through a hydraulic separator.

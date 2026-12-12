@@ -1,1 +1,0 @@
-- The condensate tray heater is easier to make out: the line along the bottom edge of the heat pump block now ends in a small heating element, grey while off and in the heater colour while on (discussion #423).

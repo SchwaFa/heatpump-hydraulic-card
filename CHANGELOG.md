@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.22.0-beta.2 – 2026-12-12
+- Cascades with a unit at the buffer: the heat pump box no longer counts that unit ("2 of 2 units"); it counts only the units at the valve, and shows no count for a single one (#173).
+- The outdoor unit drawing no longer covers the heat pump title: the Viessmann Vitocal, and on a narrow card the large Panasonic Aquarea, the large Vaillant aroTHERM plus, the Nefit EnviLine and the Bosch Compress 7001i AW and 7400i AW, now start below it.
+- Run comparison: with fewer than two earlier heating runs in the timeline window, the comparison takes them from the last 7 days, so installations with few long runs have runs to compare (#616).
+- aroTHERM with arotherm-genia-ebusd: the second fan of the 10.5 and 12.5 kW units (`unit_size: large`) turns at its own speed once its sensor "fan2_speed", disabled by default in the integration, is enabled (#547).
+- Parallel boiler (`boiler_parallel`): with an air heat pump the boiler gets its own block below the heat pump with its own flow and return, joined to the heat pump by tees with a check valve on each flow; heat pump only, boiler only and both move only their own pipes (#493).
+- Hydraulic separator (`hydraulic_separator`) between the heat generators and the diverter valve; the consumers run their own loop behind it, with or without a boiler (#493).
+- Switch points of a parallel boiler (`bivalence_heating`, `bivalence_dhw`) in the standing boiler and the heat pump's alternative point (`alternative_point`) beside the outdoor temperature, as numbers or entities (#493).
+- Demo setup: air heat pump and gas boiler in parallel through a hydraulic separator.
+- Installations in °F: further rooms and the switch points of a second heat generator (bivalence and alternative point) show °F instead of the number with "°C".
+- Further room temperatures: `rooms` adds up to five information rows below the heating circuits in the house, each with a name, a temperature and an optional humidity; the editor offers "Add further room temperature" below the room temperature (#392).
+- HeishaMon: a T-CAP spins its second fan from its own speed sensor (Fan2 Motor Speed), and the rod in the hot-water tank glows from the external heater output where the unit reports an external DHW heater that is permitted (#574, HeishaMon discussion #1025).
+- Labels are no longer cut in other languages ("Akumul…", "Obieg grze…"): a title that is too wide gets slightly smaller type, a second line or a place with more room, and the hot-water target next to the operating mode always stays readable. Only names from your own configuration can still end in "…" (discussion #624).
+- The room overview of several circuits no longer clips the names of circuits without a name of their own to the same text: the number always stays ("Obieg g… 1").
+- COP per month leaves out the month in which the statistics of the heat or electricity counter began, for example a helper made at the end of a month: it has only part of that month, so the row showed a COP far too low (0.02 instead of about 4), reported by sebastiaan001.
+- COP per month without a heat total adds up the heat counters of heating, hot water and cooling, so a Nefit EnviLine on EMS-ESP, whose "total energy supplied" is left out (#349), gets the table with the whole history of its counters and needs no helper, by sebastiaan001.
+- Hungarian: clearer words for the brine and for the buffer temperature emphasis in the editor, by lzolka (#560).
+- Japanese translation of the card and the editor.
+- Dutch complete for 0.22: COP per month, the lowest brine of the season, the run comparison in the timeline, pump names, the charging pump, the second fan and the condensate tray heater, by sebastiaan001.
+- Turkish texts for the 0.22 additions: COP per month, lowest brine, run comparison and the new editor labels. Brine is now "glikol" in Turkish.
+- Lithuanian, Slovak, Czech and Hungarian complete for 0.22: COP per month, the lowest brine of the season, the run comparison in the timeline, pump names, the charging pump, the second fan and the condensate tray heater, by Egidijus-hub, Havinko1991 and lzolka.
+- The condensate tray heater is easier to make out: the line along the bottom edge of the heat pump block now ends in a small heating element, grey while off and in the heater colour while on (discussion #423).
+- Energy today reads counters in Wh and MWh: 14,990 Wh showed as "14,990.0 kWh" and a counter in MWh as "0.0 kWh" (#547).
+- Installations in °F show temperatures in °F instead of the number with "°C", and the estimated heat and COP, which were 1.8 times too high, the colours and the hot-water loss are calculated correctly. `buffer_scale` and `dhw_scale` are read in the temperature unit of Home Assistant.
+- Pressures in mbar are converted like those in hPa, and pressures in MPa show two decimals.
+- The Viessmann Vitocal drawing now looks like the Vitocal 250-A / 252-A outdoor unit: a black front of fine vertical ribs with the fan on the left, a small badge plate at the top centre, on a grey design floor console, instead of a tall box with horizontal louvres. `unit_size: large` draws the tall unit with two fans one above the other on the left; the demo offers both.
+
 ## 0.22.0-beta.1 – 2026-12-08
 - A unit of a cascade that feeds the parallel buffer directly gets `target: buffer` in `units`: the card draws it as a second outdoor unit under the heat pump with its own pipes into the buffer and its own power, heat and COP, while the diverter valve, the hot-water charge and the heat pump box follow the other units (#173).
 - Second fan: units drawn with two fans (`unit_size: large`) take the new key `fan_speed_2`, and each fan then spins at its own speed, so a fan that stopped is visible at once. Without it both fans follow `fan_speed` as before. No preset maps it yet: HeishaMon reports `Fan2 Motor Speed` (TOP63), and the mapping waits for a unit with two fans to confirm it (#260).
