@@ -2257,7 +2257,7 @@ const HFC_I18N = {
     source_flow: 'Source', target: 'Target', curve_offset: 'curve', curve_shift: 'shift', mixer: 'Mixer', mixer_opening: 'opening', mixer_closing: 'closing', return_short: 'RL', error: 'Error', circulation: 'Circ.', circulation_from: 'from', circulation_until: 'until', valve_dhw: 'DHW', solar: 'Solar',
     brine_pressure: 'Brine pressure', hc_pressure: 'Heating pressure', system_pressure: 'System pressure', pressure_normal: 'normal', pressure_warning: 'warning', pressure_critical: 'critical',
     timeline_title: 'Last {h} hours', timeline_gap: 'No data', timeline_aria: 'Operating mode of the last {h} hours. Arrow keys select a period.',
-    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', sec_months: 'COP per month', month_col: 'Month', months_none: 'No monthly statistics yet', brine_min_prev: 'Lowest brine last season', run_compare: 'Compare', run_compare_aria: 'Compare with earlier heating runs', run_duration: 'Duration', run_pause_before: 'Pause before', run_cmp_none: 'No earlier complete heating run in the timeline', run_cmp_after: 'after {kind}', run_cmp_cascade: 'Runs of the whole cascade, not of single compressors',
+    run_series: 'run {n} since {t}', run_pause: 'pause before {d}', run_partial: 'began before the timeline', run_ongoing: 'still running', run_phase: 'operating period, no compressor data', run_close: 'Close', run_electricity: 'Electricity', run_heat: 'Heat', sec_units: 'Units', unit: 'Unit', units_running: '{n} of {m} units', unit_off: 'off', unit_stale: 'heat not current', run_flow: 'Flow', run_reached: 'reached', run_missed: '{d} K below', run_heater: 'Heater rod', run_on: 'on', run_off: 'off', run_tank_top: 'Tank top', run_tank_middle: 'Tank middle', run_tank_bottom: 'Tank bottom', sec_months: 'COP per month', month_col: 'Month', months_none: 'No monthly statistics yet', brine_min_prev: 'Lowest brine last season', run_compare: 'Compare', run_compare_aria: 'Compare with earlier heating runs', run_duration: 'Duration', run_pause_before: 'Pause before', run_cmp_none: 'No earlier complete heating run in the timeline', run_cmp_none_days: 'No earlier complete heating run in the last {d} days', run_cmp_after: 'after {kind}', run_cmp_cascade: 'Runs of the whole cascade, not of single compressors',
     programs: { eco: 'Eco', night: 'Night', party: 'Party', holiday: 'Holiday' },
     sg_ready: { normal: 'SG normal', blocked: 'Utility lock', boost: 'SG boost', forced: 'SG forced on' },
     valve_heating: 'Heating', valve_cooling: 'Cooling', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV surplus', battery: 'Battery', grid: 'Grid',
@@ -2306,7 +2306,7 @@ const HFC_I18N = {
     source_flow: 'Quelle', target: 'Soll', curve_offset: 'Kurve', curve_shift: 'Verschiebung', mixer: 'Mischer', mixer_opening: 'öffnet', mixer_closing: 'schließt', return_short: 'RL', error: 'Fehler', circulation: 'Zirk.', circulation_from: 'ab', circulation_until: 'bis', valve_dhw: 'WW', solar: 'Solar',
     brine_pressure: 'Soledruck', hc_pressure: 'Heizungsdruck', system_pressure: 'Anlagendruck', pressure_normal: 'normal', pressure_warning: 'Warnung', pressure_critical: 'kritisch',
     timeline_title: 'Letzte {h} Stunden', timeline_gap: 'Keine Daten', timeline_aria: 'Betriebsart der letzten {h} Stunden. Mit den Pfeiltasten einen Zeitraum wählen.',
-    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', sec_months: 'COP je Monat', month_col: 'Monat', months_none: 'Noch keine Monatsstatistik', brine_min_prev: 'Tiefste Sole letzte Saison', run_compare: 'Vergleichen', run_compare_aria: 'Mit früheren Heizläufen vergleichen', run_duration: 'Dauer', run_pause_before: 'Pause davor', run_cmp_none: 'Kein früherer vollständiger Heizlauf in der Zeitleiste', run_cmp_after: 'nach {kind}', run_cmp_cascade: 'Läufe der ganzen Kaskade, nicht einzelner Verdichter',
+    run_series: '{n}. Lauf seit {t}', run_pause: 'Pause davor {d}', run_partial: 'begann vor der Zeitleiste', run_ongoing: 'läuft noch', run_phase: 'Betriebsphase, ohne Verdichterdaten', run_close: 'Schließen', run_electricity: 'Strom', run_heat: 'Wärme', sec_units: 'Einheiten', unit: 'Einheit', units_running: '{n} von {m} Einheiten', unit_off: 'aus', unit_stale: 'Wärme nicht aktuell', run_flow: 'Vorlauf', run_reached: 'erreicht', run_missed: '{d} K darunter', run_heater: 'Heizstab', run_on: 'an', run_off: 'aus', run_tank_top: 'Speicher oben', run_tank_middle: 'Speicher Mitte', run_tank_bottom: 'Speicher unten', sec_months: 'COP je Monat', month_col: 'Monat', months_none: 'Noch keine Monatsstatistik', brine_min_prev: 'Tiefste Sole letzte Saison', run_compare: 'Vergleichen', run_compare_aria: 'Mit früheren Heizläufen vergleichen', run_duration: 'Dauer', run_pause_before: 'Pause davor', run_cmp_none: 'Kein früherer vollständiger Heizlauf in der Zeitleiste', run_cmp_none_days: 'Kein früherer vollständiger Heizlauf in den letzten {d} Tagen', run_cmp_after: 'nach {kind}', run_cmp_cascade: 'Läufe der ganzen Kaskade, nicht einzelner Verdichter',
     programs: { eco: 'Eco', night: 'Nacht', party: 'Party', holiday: 'Urlaub' },
     sg_ready: { normal: 'SG normal', blocked: 'EVU-Sperre', boost: 'SG-Anhebung', forced: 'SG-Zwangsbetrieb' },
     valve_heating: 'Heizen', valve_cooling: 'Kühlen', bypass: 'Bypass', pv: 'PV', pv_boost: 'PV-Überschuss', battery: 'Akku', grid: 'Netz',
@@ -4644,6 +4644,8 @@ const HFC_HISTORY_COUNT = { periods: ['today', 'yesterday', 'week'], grace: 60 }
 // Runs from fast signals (`run_signal`, #365): a unit of a cascade runs above `unitW` or its `power_threshold`; a dip below the threshold shorter than
 // `dip` minutes does not end a run, and a stretch above it shorter than `min` minutes is no run (a short spike without the compressor).
 const HFC_RUN_SIGNAL = { values: ['auto', 'units', 'power'], unitW: 50, dip: 2, min: 1 };
+// The comparison of heating runs looks back this many days when the timeline window holds fewer than two earlier runs (#616).
+const HFC_RUN_COMPARE = { days: 7 };
 
 /* ------------------------------------------------------------------ */
 /* Card                                                                */
@@ -10084,7 +10086,28 @@ class HeatpumpFlowCard extends HTMLElement {
       </div>`;
   }
 
-  // Comparison of a heating run with up to two earlier complete heating runs of the timeline window (#482): one column per run,
+  // The runs of the last HFC_RUN_COMPARE.days days for the comparison (#616): one query of the timeline's entities without the marks,
+  // made only while a comparison finds fewer than two earlier runs in the window. { runs, edges }; undefined while it loads, null
+  // without entities or on an error.
+  _runsBack() {
+    const { ids, now } = this._timelineQuery();
+    const idList = ids ? [...new Set(Object.values(ids).flat().filter(Boolean))] : [];
+    if (!idList.length) return null;
+    const from = now - HFC_RUN_COMPARE.days * 86400000;
+    const res = this._wsCached(`runs-back|${idList.join(',')}`, {
+      type: 'history/history_during_period', start_time: new Date(from).toISOString(), entity_ids: idList,
+      minimal_response: true, ...(!this._timelineNeedsAttributes(ids) ? { no_attributes: true } : {}), significant_changes_only: false,
+    }, (r) => ({ hist: this._timelineHistory(r, idList), from }));
+    if (!res) return res;
+    const memo = Math.floor(now / 60000);
+    if (this._backMemo?.res === res && this._backMemo.key === memo) return this._backMemo.v;
+    const segs = this._timelineSegments(res.hist, ids, res.from, now);
+    const v = { runs: this._timelineRuns(res.hist, ids, segs, res.from, now), edges: this._runDataEdges(res.hist, ids, segs) };
+    this._backMemo = { res, key: memo, v };
+    return v;
+  }
+
+  // Comparison of a heating run with up to two earlier complete heating runs of the timeline window (#482), or of the last days (#616): one column per run,
   // the selected one first. Each column uses the values of its own run window from _runFigures, so measurement interval and units
   // are the same in every column. A run that still goes on or began before the window has an open length (≥); a heating period
   // after a hot-water charge of the same compressor run has no pause of its own, since a change of mode is no start. A value without
@@ -10093,9 +10116,20 @@ class HeatpumpFlowCard extends HTMLElement {
     const i = this._i;
     const minMs = HFC_RUN_SIGNAL.min * 60000;
     // As for the last run: an earlier run whose start or end lies at missing data has a length that is not known.
-    const earlier = runs.filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing && r.to <= run.from && r.to - r.from >= minMs
-      && !edges.has(r.from) && !edges.has(r.to)).slice(-2).reverse();
-    if (!earlier.length) return `<p class="tl-cmp-none">${this._esc(i.run_cmp_none)}</p>`;
+    const pick = (list, gaps) => list.filter((r) => r.kind === 'heat' && !r.partial && !r.ongoing && r.to <= run.from && r.to - r.from >= minMs
+      && !gaps.has(r.from) && !gaps.has(r.to)).slice(-2).reverse();
+    let earlier = pick(runs, edges);
+    // Long runs leave few earlier ones in the window (#616): the runs of the last days fill up the two columns.
+    let back;
+    if (earlier.length < 2) {
+      back = this._runsBack();
+      const more = back ? pick(back.runs, back.edges) : [];
+      if (more.length > earlier.length) earlier = more;
+    }
+    if (!earlier.length) {
+      if (back === undefined) return '<p class="tl-cmp-none">…</p>';
+      return `<p class="tl-cmp-none">${this._esc(back ? i.run_cmp_none_days.replace('{d}', HFC_RUN_COMPARE.days) : i.run_cmp_none)}</p>`;
+    }
     const cols = [run, ...earlier];
     const figs = cols.map((r) => this._runFigures(r) || {});
     const dash = '–';

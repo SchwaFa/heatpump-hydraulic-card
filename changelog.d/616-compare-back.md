@@ -1,0 +1,1 @@
+- Run comparison: with fewer than two earlier heating runs in the timeline window, the comparison takes them from the last 7 days, so installations with few long runs have runs to compare (#616).

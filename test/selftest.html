@@ -5541,8 +5541,9 @@
       k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
       const row = (n) => [...(q('#tl-cmp tbody')?.rows[n]?.cells || [])].slice(1).map((x) => x.textContent);
       const notes = [...k.shadowRoot.querySelectorAll('#tl-cmp .tl-cmp-note')].map((x) => x.textContent);
-      check(row(0).length === 2 && /^≥ /.test(row(0)[0]) && notes.includes('≥ still running'),
-        `#482: the running run has an open length, the run cut by the window is no column (${row(0).join(' | ')} / ${notes.join(', ')})`);
+      // Since #616 the run the window cuts (30 to 20 h ago) comes whole from the runs of the last days.
+      check(row(0).length === 3 && /^≥ /.test(row(0)[0]) && /^10 h/.test(row(0)[2]) && notes.includes('≥ still running'),
+        `#482: the running run has an open length, the run cut by the window comes whole from the last days (${row(0).join(' | ')} / ${notes.join(', ')})`);
       check(row(1)[1] === 'after Hot water' && row(1)[0] !== '–', `#482: the heating period after a charge shows no pause of its own (${row(1).join(' | ')})`);
       const charge = runs.find((r) => r.kind === 'dhw');
       k._selectRun(k._runId(charge)); await wait(20);
@@ -9911,6 +9912,55 @@
       }
       c.remove();
     }
+  }
+
+  // 50. #616: long runs leave few earlier heating runs in the timeline window. With fewer than two there, the comparison reads the
+  // runs of the last 7 days: a 6-hour window with one run (4 to 2 h ago), earlier runs 30 to 22 h and 60 to 50 h ago. The window
+  // query stays as it is; the query of the last days is made only once the comparison needs it.
+  {
+    const H = 3600000; const now = Date.now();
+    const lu = (h, s) => ({ s, lu: (now - h * H) / 1000 });
+    const historyOf = (series) => {
+      const requests = [];
+      const callWS = (m) => {
+        if (m.type !== 'history/history_during_period') return Promise.reject(new Error('not simulated'));
+        requests.push(m); const from = Date.parse(m.start_time) / 1000;
+        // As the recorder: the state at the start, then the changes after it.
+        return Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => {
+          const list = series[id] || []; const before = list.filter((e) => e.lu < from).pop();
+          return [id, [...(before ? [{ ...before, lu: from }] : []), ...list.filter((e) => e.lu >= from)]];
+        })));
+      };
+      return { requests, callWS };
+    };
+    const cfg = { timeline: true, timeline_hours: 6, entities: { mode: 'sensor.m', compressor: 'sensor.c' } };
+    const longRuns = { 'sensor.m': [lu(200, 'heating')], 'sensor.c': [lu(200, 'off'), lu(60, 'on'), lu(50, 'off'), lu(30, 'on'), lu(22, 'off'), lu(4, 'on'), lu(2, 'off')] };
+    const sim = historyOf(longRuns);
+    const k = mount(cfg, { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'off' })), callWS: sim.callWS }); await wait(60);
+    const q = (sel) => k.shadowRoot.querySelector(sel);
+    const back = () => sim.requests.filter((m) => Date.parse(m.start_time) < now - 8 * H);
+    const run = (k._tl?.runs || []).find((r) => r.kind === 'heat' && !r.partial && !r.ongoing);
+    if (run) { k._selectRun(k._runId(run)); await wait(40); }
+    check(!!run && !!q('#tl-run-cmp') && back().length === 0, `#616: the window query alone until the comparison opens (${back().length} earlier queries)`);
+    q('#tl-run-cmp')?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(120);
+    k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
+    const dur = [...(q('#tl-cmp tbody')?.rows[0]?.cells || [])].slice(1).map((x) => x.textContent);
+    const heads = [...k.shadowRoot.querySelectorAll('#tl-cmp thead th')].slice(1).map((x) => x.textContent);
+    const days = back().map((m) => Math.round((now - Date.parse(m.start_time)) / H));
+    check(days.length === 1 && days[0] === 168, `#616: one query of the last 7 days (${days.join(', ')} h)`);
+    check(dur.length === 3 && /^2 h/.test(dur[0]) && /^8 h/.test(dur[1]) && /^10 h/.test(dur[2]) && heads.length === 3,
+      `#616: the two earlier runs come from before the window (${dur.join(' | ')} / ${heads.join(' | ')})`);
+    k.remove();
+    // Nothing earlier in the last 7 days either: the comparison names the days.
+    const lone = historyOf({ 'sensor.m': [lu(200, 'heating')], 'sensor.c': [lu(200, 'off'), lu(4, 'on'), lu(2, 'off')] });
+    const k2 = mount(cfg, { ...hassOf(toStates({ 'sensor.m': 'heating', 'sensor.c': 'off' })), callWS: lone.callWS }); await wait(60);
+    const run2 = (k2._tl?.runs || []).find((r) => r.kind === 'heat' && !r.partial && !r.ongoing);
+    if (run2) { k2._selectRun(k2._runId(run2)); await wait(40); }
+    k2.shadowRoot.getElementById('tl-run-cmp')?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(120);
+    k2.shadowRoot.getElementById('timeline')._k = null; k2._updateTimeline();
+    const none = k2.shadowRoot.getElementById('tl-cmp')?.textContent || '';
+    check(/No earlier complete heating run in the last 7 days/.test(none), `#616: without an earlier run in 7 days the comparison says so (${none})`);
+    k2.remove();
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

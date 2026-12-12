@@ -81,7 +81,7 @@ The [tile editor issue](https://github.com/Sturmi77/heatpump-hydraulic-card/issu
 
 ## 5. Compare heating runs (0.22.0)
 
-The [run comparison](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/482) opens in the existing timeline panel. Compare a selected heating run with up to two previous complete heating runs in the visible window. Show duration and preceding pause first, followed by available outdoor temperature, flow temperature and defrost count. Mark ongoing or clipped runs and gaps. A cascade with a shared signal reports system runs. The last-run tile opens the same timeline selection.
+The [run comparison](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/482) opens in the existing timeline panel. Compare a selected heating run with up to two previous complete heating runs in the visible window, or of the last 7 days when the window holds fewer (#616). Show duration and preceding pause first, followed by available outdoor temperature, flow temperature and defrost count. Mark ongoing or clipped runs and gaps. A cascade with a shared signal reports system runs. The last-run tile opens the same timeline selection.
 
 **Exit check.** On a phone, select and compare in two taps without horizontal scrolling. Demonstrate a pair of short runs followed by a longer one, an unknown pause and a mode change within one compressor run. Use reproducible demo history.
 
