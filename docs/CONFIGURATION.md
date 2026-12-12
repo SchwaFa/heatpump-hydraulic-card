@@ -14,6 +14,7 @@ Everything on this page can also be set in the card editor, except where it says
 | `hc_count` | Number of heating circuits, 1 (default) to 6. Presets fill the further circuits with the next circuit numbers. The schematic grows by one row per circuit. |
 | `hc2_type` to `hc6_type` | Emitter of circuits 2 to 6 (default `underfloor`). |
 | `hc_name`, `hc2_name` to `hc6_name` | Circuit titles (default "Heating circuit 1", "Heating circuit 2", …). |
+| `rooms` | Further room temperatures in the house, one row each below the circuits (#392): a list of entries with `name`, `temperature` and an optional `humidity` entity, or plain entity ids. Information only; at most six rows in the house altogether. See [Further rooms](#further-rooms). |
 | `hc_flow_label` | Show the flow temperature at each heating circuit (default `true`). A circuit without its own `hc_flow` sensor and without a buffer shows the heat pump's flow, which rises during a hot-water charge; `false` hides the value and keeps the circuit target. A dew-point warning still shows its flow value. |
 | `hc_return_label` | Show the return temperature of each heating circuit under its return pipe, from `hc_return`, `hc2_return` … (default `false`). Only the circuit's own return sensor is shown; narrow cards hide the label. The prefix `RL` is the text `return_short`. |
 | `narrow_values` | Secondary values below 500 px. Unset (default): each stands where there is room for it (see "Narrow cards" below). `true`: configured buffer and hot-water tank middle/bottom values, the hot-water target line, circuit-return labels and the flow rates (heat pump, circuits, source) always stand, the others where there is room. `false`: all of them are left out. |
@@ -142,6 +143,29 @@ entities:
   room: sensor.living_room_temperature   # circuit 1, shown in the house
   hc2_room: sensor.attic_temperature     # circuit 2, shown under its emitter
   hc2_room_target: sensor.attic_target   # optional
+```
+
+### Further rooms
+
+`rooms` adds temperature rows to the house that belong to no circuit, for example one sensor per floor under a single circuit (#392). The circuit rows stay as they are, with their target and comfort dot; with `rooms` the house switches to rows, as with two circuits, and each further room is one row below them.
+
+- Each entry is information only: `name`, `temperature` (an entity) and an optional `humidity` (an entity). It has no target, no comfort dot and no control; a tap opens its temperature entity.
+- A plain entity id (`- sensor.attic_temperature`) is a temperature row named after the friendly name of the entity.
+- `temperature` and `humidity` take a sensor, or in YAML also a `climate` entity, read from its `current_temperature` and `current_humidity` as for the circuit rooms. The editor offers sensors.
+- The house holds at most six rows: one circuit takes five further rooms, two circuits take four, and so on. More are rejected with an error.
+- In the editor, "Add further room temperature" stands below the room temperature in the heating circuit section. An entry without a sensor yet is left out of the drawing. The list uses the object selector with fields, which is newer than the card's minimum Home Assistant version (2024.11); older versions show `rooms` as a YAML field there, which works the same.
+
+```yaml
+entities:
+  room: sensor.living_room_temperature
+  room_target: sensor.living_room_target
+rooms:
+  - name: Ground floor
+    temperature: sensor.ground_floor_temperature
+    humidity: sensor.ground_floor_humidity
+  - name: First floor
+    temperature: sensor.first_floor_temperature
+  - sensor.attic_temperature              # named after the entity
 ```
 
 ## Stat tiles

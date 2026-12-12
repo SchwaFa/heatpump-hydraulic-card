@@ -2907,7 +2907,7 @@ const HFC_EDITOR = {
     hc_flow: 'Circuit flow temperature (°C)', hc_return: 'Circuit return temperature (°C)', hc_setpoint: 'Circuit flow target (°C)',
     hc_mode: 'Circuit mode (state text)', hc_pump: 'Circuit pump running (on/off)', hc_volume: 'Flow rate of the heating circuit (l/h or l/min, circuit pump)', hc_curve_offset: 'Heating curve shift (K)', hc_mixer: 'Mixer position or share (%, shown as reported)', hc_mixer_opening: 'Mixer motor opening (on/off)', hc_mixer_closing: 'Mixer motor closing (on/off)', hc_pressure: 'Heating circuit pressure (bar)', brine_pressure: 'Brine circuit pressure (bar)',
     cutout_high_pressure: 'High-pressure cut-outs (count of events, not a pressure)', cutout_low_pressure: 'Low-pressure cut-outs (count of events, not a pressure)', cutout_temperature: 'Temperature cut-outs (count of events, not a temperature)',
-    room: 'Room temperature (°C)', room_target: 'Room target (°C)', room_humidity: 'Room humidity (%)', dew_point: 'Dew point (°C, optional)',
+    room: 'Room temperature (°C)', room_target: 'Room target (°C)', room_humidity: 'Room humidity (%)', rooms: 'Add further room temperature', rooms_name: 'Name', rooms_temperature: 'Temperature sensor', rooms_humidity: 'Humidity sensor (optional)', dew_point: 'Dew point (°C, optional)',
     env_energy: 'Environmental energy total (kWh)', pv: 'Power from PV (W)', battery: 'Power from battery (W)', grid: 'Power from grid (W)',
     cop_heating_today: 'COP heating today', cop_dhw_today: 'COP DHW today', energy_today: 'Energy today (kWh)',
     pv_share_today: 'PV share today (%)', starts_today: 'Compressor starts today',
@@ -3017,7 +3017,7 @@ const HFC_EDITOR = {
     hc_flow: 'Heizkreis-Vorlauf (°C)', hc_return: 'Heizkreis-Rücklauf (°C)', hc_setpoint: 'Heizkreis-Vorlauf-Soll (°C)',
     hc_mode: 'Heizkreis-Betriebsart (Statustext)', hc_pump: 'Heizkreispumpe läuft (ein/aus)', hc_volume: 'Volumenstrom Heizkreis (l/h oder l/min, Heizkreispumpe)', hc_curve_offset: 'Heizkurven-Verschiebung (K)', hc_mixer: 'Mischer-Stellung oder -Anteil (%, wird angezeigt wie gemeldet)', hc_mixer_opening: 'Mischermotor öffnet (ein/aus)', hc_mixer_closing: 'Mischermotor schließt (ein/aus)', hc_pressure: 'Heizkreis-Druck (bar)', brine_pressure: 'Solekreis-Druck (bar)',
     cutout_high_pressure: 'Hochdruck-Abschaltungen (Anzahl der Ereignisse, kein Druck)', cutout_low_pressure: 'Niederdruck-Abschaltungen (Anzahl der Ereignisse, kein Druck)', cutout_temperature: 'Temperatur-Abschaltungen (Anzahl der Ereignisse, keine Temperatur)',
-    room: 'Raumtemperatur (°C)', room_target: 'Raum-Soll (°C)', room_humidity: 'Raumluftfeuchte (%)', dew_point: 'Taupunkt (°C, optional)',
+    room: 'Raumtemperatur (°C)', room_target: 'Raum-Soll (°C)', room_humidity: 'Raumluftfeuchte (%)', rooms: 'Weitere Raumtemperatur hinzufügen', rooms_name: 'Name', rooms_temperature: 'Temperatursensor', rooms_humidity: 'Feuchtesensor (optional)', dew_point: 'Taupunkt (°C, optional)',
     env_energy: 'Umweltenergie gesamt (kWh)', pv: 'Strom aus PV (W)', battery: 'Strom aus Akku (W)', grid: 'Strom aus Netz (W)',
     cop_heating_today: 'COP Heizen heute', cop_dhw_today: 'COP WW heute', energy_today: 'Verbrauch heute (kWh)',
     pv_share_today: 'PV-Anteil heute (%)', starts_today: 'Verdichterstarts heute',
@@ -3759,7 +3759,7 @@ const HFC_EDITOR = {
     hc_flow: 'Devre gidiş sıcaklığı (°C)', hc_return: 'Devre dönüş sıcaklığı (°C)', hc_setpoint: 'Devre gidiş hedefi (°C)',
     hc_mode: 'Devre modu (durum metni)', hc_pump: 'Devre pompası çalışıyor (açık/kapalı)', hc_volume: 'Isıtma devresinin debisi (l/h veya l/min, devre pompası)', hc_curve_offset: 'Isıtma eğrisi kaydırma (K)', hc_mixer: 'Karışım vanası konumu veya payı (%, bildirildiği gibi)', hc_mixer_opening: 'Karışım vanası motoru açıyor (açık/kapalı)', hc_mixer_closing: 'Karışım vanası motoru kapatıyor (açık/kapalı)', hc_pressure: 'Isıtma devresi basıncı (bar)', brine_pressure: 'Glikol devresi basıncı (bar)',
     cutout_high_pressure: 'Yüksek basınç kesmeleri (olay sayısı, basınç değil)', cutout_low_pressure: 'Alçak basınç kesmeleri (olay sayısı, basınç değil)', cutout_temperature: 'Sıcaklık kesmeleri (olay sayısı, sıcaklık değil)',
-    room: 'Oda sıcaklığı (°C)', room_target: 'Oda hedefi (°C)', room_humidity: 'Oda nemi (%)', dew_point: 'Çiy noktası (°C, isteğe bağlı)',
+    room: 'Oda sıcaklığı (°C)', room_target: 'Oda hedefi (°C)', room_humidity: 'Oda nemi (%)', rooms: 'Ek oda sıcaklığı ekle', rooms_name: 'Ad', rooms_temperature: 'Sıcaklık sensörü', rooms_humidity: 'Nem sensörü (isteğe bağlı)', dew_point: 'Çiy noktası (°C, isteğe bağlı)',
     env_energy: 'Toplam çevre enerjisi (kWh)', pv: 'Güneşten gelen güç (W)', battery: 'Bataryadan gelen güç (W)', grid: 'Şebekeden gelen güç (W)',
     cop_heating_today: 'Bugünkü ısıtma COP', cop_dhw_today: 'Bugünkü sıcak su COP', energy_today: 'Bugünkü enerji (kWh)',
     pv_share_today: 'Bugünkü güneş payı (%)', starts_today: 'Bugünkü kompresör çalışmaları',
@@ -4302,6 +4302,8 @@ const HFC_EDITOR = {
 
 // Heating circuits the card can draw; circuit 1 uses the plain hc_ keys, circuits 2 to 6 hc2_ to hc6_.
 const HFC_MAX_HC = 6;
+// The house lists at most six rows: one per heating circuit and one per further room (#392).
+const HFC_MAX_HOUSE_ROWS = 6;
 // Entities that make a preset match useful; the best match is the preset that finds most of them live (#143).
 const HFC_CORE_KEYS = ['mode', 'compressor', 'power', 'flow', 'return', 'dhw_top'];
 const hfcHcCount = (config) => Math.min(Math.max(Math.round(+config?.hc_count) || 1, 1), HFC_MAX_HC);
@@ -4828,6 +4830,11 @@ class HeatpumpFlowCard extends HTMLElement {
       ...customLanguages.map((value) => ({ value, label: value }))];
     const keep = (name) => { const m = /^hc([2-6])_/.exec(name); return !m || +m[1] <= hcCount; };
     const groups = Object.entries(HFC_ENTITY_GROUPS).filter(([sec]) => keep(sec.replace('sec_', '') + '_'));
+    const roomsField = { name: 'rooms', selector: { object: { multiple: true, label_field: 'name', fields: {
+      name: { label: L.rooms_name, selector: { text: {} } },
+      temperature: { label: L.rooms_temperature, selector: { entity: { domain: 'sensor' } } },
+      humidity: { label: L.rooms_humidity, selector: { entity: { domain: 'sensor' } } },
+    } } } };
     const hcTypeSel = (name) => ({ name, selector: { select: { mode: 'dropdown', options: HFC_EMITTERS.map((value) => ({ value, label: L[`hc_${value}`] })) } } });
     // A YAML list (sum of several entities) keeps a picker for several entities. On/off keys offer the domains of their kind. With
     // opts.fits (the editor, #194) a measuring key offers the entities whose unit, device class or domain fits its kind, plus what
@@ -4899,6 +4906,12 @@ class HeatpumpFlowCard extends HTMLElement {
         // Core fields first, the further fields of a group in "More fields" (#193): open as soon as the configuration sets one of
         // them. Source fields of an air heat pump are left out unless the configuration sets them (so they can be cleared).
         ...groups.map(([sec, keys]) => {
+          // Further rooms (#392) stand below the room temperature of circuit 1; they are written to the top level of the configuration.
+          const withRooms = (list) => {
+            if (sec !== 'sec_hc' || hcCount >= HFC_MAX_HOUSE_ROWS) return list;
+            const at = list.findIndex((f) => f.name === 'room');
+            return [...list.slice(0, at < 0 ? list.length : at + 1), roomsField, ...list.slice(at < 0 ? list.length : at + 1)];
+          };
           const ownSet = (k) => { const v = config?.entities?.[k]; return v !== undefined && v !== null && v !== 'none' && v !== ''; };
           const air = (opts.sourceType || config?.source_type || 'air') === 'air';
           const shown = keys.filter((k) => !(air && HFC_SOURCE_KEYS.includes(k) && !ownSet(k)));
@@ -4906,9 +4919,9 @@ class HeatpumpFlowCard extends HTMLElement {
           const more = shown.filter((k) => !core.includes(k));
           return {
             type: 'expandable', name: 'entities', title: L[sec],
-            schema: core.length && more.length ? [...core.map(entitySchema), {
+            schema: core.length && more.length ? [...withRooms(core.map(entitySchema)), {
               type: 'expandable', name: `${sec}_more`, flatten: true, title: L.more_fields, expanded: more.some(ownSet), schema: more.map(entitySchema),
-            }] : shown.map(entitySchema),
+            }] : withRooms(shown.map(entitySchema)),
           };
         }),
         {
@@ -5093,6 +5106,16 @@ class HeatpumpFlowCard extends HTMLElement {
     }
     if (config.series_bypass !== undefined && config.series_bypass !== null && typeof config.series_bypass !== 'boolean') {
       throw new Error('series_bypass must be true or false');
+    }
+    if (config.rooms !== undefined && config.rooms !== null) {
+      const text = (v) => v === undefined || v === null || typeof v === 'string';
+      const ok = Array.isArray(config.rooms) && config.rooms.every((r) => (typeof r === 'string' && r)
+        || (r && typeof r === 'object' && !Array.isArray(r) && ['name', 'temperature', 'humidity'].every((k) => text(r[k]))));
+      if (!ok) throw new Error('rooms must be a list of entity ids or of entries with name, temperature and humidity');
+      const circuits = hfcHcCount(config); const free = HFC_MAX_HOUSE_ROWS - circuits;
+      if (config.rooms.length > free) {
+        throw new Error(`rooms: at most ${free} further rooms with ${circuits} heating circuit${circuits > 1 ? 's' : ''} (${HFC_MAX_HOUSE_ROWS} rows in the house)`);
+      }
     }
     if (config.storage !== undefined && config.storage !== null && !HFC_STORAGES.includes(config.storage)) {
       throw new Error(`storage must be one of: ${HFC_STORAGES.join(', ')}`);
@@ -6386,7 +6409,7 @@ class HeatpumpFlowCard extends HTMLElement {
         if (Number.isFinite(w)) parts.push(`${labels[key]} ${P.power === 'energy' ? '≈' : ''}${this._fmt(w, 0)} W`);
       });
     }
-    const humidity = P.house && this._hcCount === 1 ? this._roomHumidity(1) : NaN;
+    const humidity = P.house && !this._houseRows() ? this._roomHumidity(1) : NaN;
     if (Number.isFinite(humidity)) parts.push(`${i.humidity} ${this._fmt(humidity, 0)} %`);
     // A circuit entry may break between its name and its values, so a long hc_name does not run past a phone-sized card (Codex
     // review of #559); the values stay together, as every other entry does.
@@ -6397,6 +6420,14 @@ class HeatpumpFlowCard extends HTMLElement {
 
   // Room keys of circuit n: circuit 1 uses the room and target of the house, circuits 2 to 6 their own.
   _roomKey(n, key = 'room') { return n === 1 ? key : `hc${n}_${key}`; }
+  // Further rooms of the house (#392): information only, one row each below the rows of the circuits. A plain entity id is a
+  // temperature named after its entity; an entry without a sensor yet (just added in the editor) is left out.
+  _rooms() {
+    const list = Array.isArray(this._config?.rooms) ? this._config.rooms : [];
+    return list.map((r) => (typeof r === 'string' ? { temperature: r } : r || {})).filter((r) => r.temperature || r.humidity)
+      .slice(0, Math.max(HFC_MAX_HOUSE_ROWS - this._hcCount, 0))
+      .map((r, x) => ({ ...r, name: r.name || this._hass?.states?.[r.temperature || r.humidity]?.attributes?.friendly_name || `${this._i.room} ${x + 1}` }));
+  }
 
   // Dew point per circuit: an explicit sensor wins. Otherwise calculate it from room temperature and relative humidity with the
   // Magnus approximation (valid for normal indoor conditions). Missing or implausible values deliberately produce no warning.
@@ -6728,7 +6759,8 @@ class HeatpumpFlowCard extends HTMLElement {
     const condenser = stored.condenser === 'tank' && !['boiler_state', 'boiler_power', 'boiler_flow'].some((k) => this._has(k));
     const dhw = combined || station || ['dhw_top', 'dhw_middle', 'dhw_bottom', 'dhw_mode'].some((k) => this._has(k));
     // The house is drawn with a room value of any circuit; the circulation loop ends in it.
-    const house = Array.from({ length: this._hcCount }, (_, n) => ['room', 'room_target', 'room_humidity'].some((key) => this._has(this._roomKey(n + 1, key)))).some(Boolean);
+    const rooms = this._rooms();
+    const house = rooms.length > 0 || Array.from({ length: this._hcCount }, (_, n) => ['room', 'room_target', 'room_humidity'].some((key) => this._has(this._roomKey(n + 1, key)))).some(Boolean);
     const parts = {
       combined,
       configuredBuffer,
@@ -6747,6 +6779,8 @@ class HeatpumpFlowCard extends HTMLElement {
       // it shows as its flow), or on the heat pump's flow and return in a direct system.
       hc: this._has('hc_flow') || this._has('hc_mode') || this._has('hc_pump') || buffer || this._has('flow') || this._has('return'),
       house,
+      // Further rooms below the circuits (#392): their names, only with the option.
+      ...(rooms.length ? { rooms: rooms.map((r) => r.name).join('|') } : {}),
       circ: ['circulation', 'circulation_start', 'circulation_end', 'circulation_schedule'].some((key) => this._has(key)),
       // A charging pump on the hot-water flow: switched on in the configuration, or by its own state entity.
       dhwPump: dhw && !station && (!!this._config.dhw_pump || this._has('dhw_pump_state')),
@@ -8288,10 +8322,11 @@ class HeatpumpFlowCard extends HTMLElement {
 
   // One circuit keeps the established large room display. With several circuits, the house becomes a compact overview: one
   // independently tappable row per circuit, with its configured name, actual/target temperatures and comfort dot (#140).
+  // Further rooms (#392) add a row each below the circuits, with name, temperature and humidity only.
   _houseSvg() {
     const i = this._i; const e = this._e;
     const de = (key) => (e[key] ? `data-entity="${this._esc(e[key])}"` : '');
-    if (this._hcCount === 1) {
+    if (!this._houseRows()) {
       const entityKey = ['room', 'room_target', 'room_humidity'].find((key) => e[key]);
       return `<g class="tap" ${de(entityKey)}>
         <path class="house" d="M720 130 L830 50 L940 130 V240 H720 Z"/>
@@ -8302,23 +8337,32 @@ class HeatpumpFlowCard extends HTMLElement {
       </g>`;
     }
     // narrow_focus with up to three circuits: each row takes two lines on a narrow schematic, the name above a larger value.
-    const twoLines = this._narrowFocus() && this._hcCount <= 3 ? ' nf-two' : '';
+    const rooms = this._rooms();
+    const twoLines = this._narrowFocus() && this._hcCount + rooms.length <= 3 ? ' nf-two' : '';
     const rows = Array.from({ length: this._hcCount }, (_, x) => {
       const n = x + 1; const s = n === 1 ? '' : String(n); const key = this._roomKey(n);
       const target = this._roomKey(n, 'room_target'); const humidity = this._roomKey(n, 'room_humidity');
       const entityKey = [key, target, humidity].find((candidate) => e[candidate]);
       // A circuit without a name keeps its number where the words do not fit, so the rows can be told apart.
-      const own = this._config[n === 1 ? 'hc_name' : `hc${n}_name`]; const name = own || `${i.heating_circuit} ${n}`;
+      const own = this._config[n === 1 ? 'hc_name' : `hc${n}_name`]; const name = own || (this._hcCount > 1 ? `${i.heating_circuit} ${n}` : i.heating_circuit);
       const y = 118 + x * 21.5;
       return `<g class="tap house-row${twoLines}" id="house-row${s}" ${de(entityKey)} data-name="${this._esc(name)}">
         <circle class="house-comfort unknown" id="house-comfort${s}" cx="734" cy="${y - 4}" r="5"/>
-        <text class="house-row-name" x="746" y="${y}" data-fit="clip"${own ? '' : ` data-keep=" ${n}"`}>${this._esc(name)}</text>
+        <text class="house-row-name" x="746" y="${y}" data-fit="clip"${own || this._hcCount < 2 ? '' : ` data-keep=" ${n}"`}>${this._esc(name)}</text>
         <text class="house-row-value" id="t-house-room${s}" x="950" y="${y}" text-anchor="end"></text>
+      </g>`;
+    }).join('');
+    // A further room has no target and no comfort dot; its name starts where the names of the circuits start.
+    const further = rooms.map((room, x) => {
+      const pos = this._hcCount + x + 1; const y = 118 + (pos - 1) * 21.5;
+      return `<g class="tap house-row house-xrow${twoLines}${twoLines && pos > 1 ? ` nf-r${pos}` : ''}" id="house-xrow${x + 1}" data-entity="${this._esc(room.temperature || room.humidity)}" data-name="${this._esc(room.name)}">
+        <text class="house-row-name" x="746" y="${y}">${this._esc(room.name)}</text>
+        <text class="house-row-value" id="t-house-xroom${x + 1}" x="950" y="${y}" text-anchor="end"></text>
       </g>`;
     }).join('');
     return `<path class="house" d="M720 110 L842.5 25 L965 110 V262 H720 Z"/>
       <text class="tank-title" x="842.5" y="91" text-anchor="middle">${this._esc(i.house)}</text>
-      ${rows}
+      ${rows}${further}
       ${this._sourceType === 'air' ? '' : `<g class="tap" ${de('outdoor')}><text class="small" id="t-outdoor" x="842.5" y="252" text-anchor="middle"></text></g>`}`;
   }
 
@@ -8476,8 +8520,8 @@ class HeatpumpFlowCard extends HTMLElement {
     const own = this._config[key];
     return own ? `<text class="pump-name" x="${x}" y="${y}" text-anchor="${anchor}" data-fit="${fit}"${layout}>${this._esc(own)}</text>` : '';
   }
-  // The house lists one row per circuit; it reaches down to y 262 instead of 240.
-  _houseRows() { return this._hcCount > 1; }
+  // The house lists one row per circuit and per further room; it reaches down to y 262 instead of 240.
+  _houseRows() { return this._hcCount > 1 || this._rooms().length > 0; }
   _circuitPump(n) { return !(n === 1 && this._hcCount === 1 && this._primaryPump() && !this._parts.buffer && (!this._e.hc_pump || this._sharedPump())); }
 
   // Drawing of the outdoor unit inside the heat pump block (air source only; brine and water keep the loop symbol).
@@ -10864,7 +10908,7 @@ class HeatpumpFlowCard extends HTMLElement {
 
     // house
     if (P.house) {
-      if (this._hcCount === 1) {
+      if (!this._houseRows()) {
         const rt = this._n('room_target'); const r = this._n('room');
         const tgt = Number.isFinite(rt) ? `${i.target} ${this._t(rt)}` : '';
         const humidity = this._roomHumidity(1); const humidityText = Number.isFinite(humidity) ? `${i.humidity} ${this._fmt(humidity, 0)} %` : '';
@@ -10889,6 +10933,21 @@ class HeatpumpFlowCard extends HTMLElement {
             row.dataset.a11y = `${row.dataset.name}: ${hasRoom ? `${i.room} ${value(r)} ${deg}` : ''}${hasRoom && hasTarget ? ', ' : ''}${hasTarget ? `${i.target} ${value(rt)} ${deg}` : ''}${humidityText ? `${hasRoom || hasTarget ? ', ' : ''}${i.humidity} ${humidityText}` : ''}${comfort ? `; ${comfort}` : ''}`;
           }
         }
+        // Further rooms (#392): temperature and humidity straight from their entities, no target. A climate entity, as the circuit
+        // rooms take it, keeps them in `current_temperature` and `current_humidity`.
+        const read = (id, attr) => {
+          const st = id && this._hass?.states?.[id]; if (!st) return NaN;
+          return parseFloat(hfcTempAttr(id, 'room') ? st.attributes?.[attr] : st.state);
+        };
+        this._rooms().forEach((room, x) => {
+          const t = read(room.temperature, 'current_temperature'); const h = read(room.humidity, 'current_humidity');
+          const humidityText = Number.isFinite(h) ? `${this._fmt(h, 0)} %` : '';
+          const temperature = room.temperature ? `${Number.isFinite(t) ? this._fmt(t) : '–'} °C` : '';
+          if (temperature || !humidityText) this._txtTail(`t-house-xroom${x + 1}`, temperature || '–', humidityText ? ` · ${humidityText}` : '');
+          else this._txtTail(`t-house-xroom${x + 1}`, '', humidityText);
+          const row = this._$(`house-xrow${x + 1}`);
+          if (row) row.dataset.a11y = `${room.name}: ${[temperature ? `${i.room} ${temperature}` : '', humidityText ? `${i.humidity} ${humidityText}` : ''].filter(Boolean).join(', ')}`;
+        });
       }
     }
     const outTxt = this._has('outdoor') ? `${i.outdoor} ${this._t(this._n('outdoor'))}` : '';
@@ -11462,7 +11521,9 @@ HeatpumpFlowCard.styles = `
     .narrow-focus .house-row-name { clip-path: polygon(0 0, 72px 0, 72px 100%, 0 100%); }
     .narrow-focus .nf-two .house-row-name { font-size: 18px; clip-path: polygon(0 0, 200px 0, 200px 100%, 0 100%); }
     .narrow-focus .nf-two .house-row-value { font-size: 26px; text-anchor: start; transform: translate(-204px, 27px); }
-    .narrow-focus #house-row2.nf-two { transform: translateY(24.5px); } .narrow-focus #house-row3.nf-two { transform: translateY(49px); }
+    /* Each two-line row takes 48.5 units, so a value keeps the label gap from the name below it; further rooms (#392) use nf-r2/nf-r3. */
+    .narrow-focus #house-row2.nf-two, .narrow-focus .nf-two.nf-r2 { transform: translateY(27px); }
+    .narrow-focus #house-row3.nf-two, .narrow-focus .nf-two.nf-r3 { transform: translateY(54px); }
     .narrow-focus .focus-line:not(:empty) { display: block; }
     .narrow-focus .vol-label[data-prio="room"].room { font-size: 22px; font-weight: 600; fill: var(--primary-text-color); }
   }
@@ -11785,7 +11846,9 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     };
     const custom = Array.isArray(this._config.tiles);
     const controls = r.controls.map((c) => (typeof c === 'string' ? c : c?.entity)).filter(Boolean);
-    const data = { ...this._config, entities: shown, controls, timeline_marks: !!this._config.timeline_marks, timeline_details: this._config.timeline_details !== false,
+    // Further rooms (#392) are edited beside the room temperature, inside the entities; a plain entity id becomes an entry.
+    const roomRows = Array.isArray(this._config.rooms) ? this._config.rooms.map((r) => (typeof r === 'string' ? { temperature: r } : r)) : undefined;
+    const data = { ...this._config, entities: roomRows ? { ...shown, rooms: roomRows } : shown, controls, timeline_marks: !!this._config.timeline_marks, timeline_details: this._config.timeline_details !== false,
       errors: this._config.errors !== undefined ? this._config.errors : this._presetErrors,
       error_ok_text: (this._config.error_ok !== undefined ? this._config.error_ok : this._presetErrorOk).join(', '), tiles_custom: custom,
       flow_rate_unit: String(this._config.flow_rate_unit || 'l/h').replace('m3/h', 'm³/h'), spread_unit: this._config.spread_unit || 'K',
@@ -11825,7 +11888,7 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     if (!!value.all_entities !== !!this._allEntities) { this._allEntities = !!value.all_entities; this._render(); return; }
     const own = this._config.entities || {};
     const shownBefore = { ...this._fromPreset, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v)) };
-    const next = value.entities || {};
+    const { rooms: roomList, ...next } = value.entities || {};
     const ents = {};
     new Set([...Object.keys(next), ...Object.keys(own), ...Object.keys(this._fromPreset)]).forEach((k) => {
       const v = next[k];
@@ -11837,6 +11900,11 @@ class HeatpumpFlowCardEditor extends HTMLElement {
       }
     });
     const config = { ...value };
+    // Further rooms (#392) come from the entities section of the form but belong to the top level; empty fields are left out.
+    if (roomList !== undefined) {
+      const rooms = (Array.isArray(roomList) ? roomList : []).map((r) => Object.fromEntries(Object.entries(r || {}).filter(([, v]) => v)));
+      if (rooms.length) config.rooms = rooms; else delete config.rooms;
+    }
     // Nested translations are YAML-only; ha-form does not render them and therefore may omit them from value-changed.
     if (this._config.texts && value.texts === undefined) config.texts = this._config.texts;
     if (this._config.tile_sources && value.tile_sources === undefined) config.tile_sources = this._config.tile_sources;

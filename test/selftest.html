@@ -7732,7 +7732,8 @@
     const hp = groupOf({}, 'sec_hp');
     check(direct(hp).join() === 'mode,compressor,power,heat,flow,return,volume,outdoor,valve' && moreOf(hp)?.flatten === true && moreOf(hp).title === HFC_EDITOR.en.more_fields
       && !moreOf(hp).expanded && moreOf(hp).schema.map((f) => f.name).includes('status'), `heat pump group: core fields first, the others in "More fields" (${direct(hp)})`);
-    const visibleCount = ['sec_hp', 'sec_storage', 'sec_hc'].reduce((n, sec) => n + direct(groupOf({}, sec)).length, 0);
+    // The list of further rooms (#392) below the room temperature is no entity field.
+    const visibleCount = ['sec_hp', 'sec_storage', 'sec_hc'].reduce((n, sec) => n + direct(groupOf({}, sec)).filter((f) => f !== 'rooms').length, 0);
     check(visibleCount <= 15, `at most 15 entity fields before "More fields" (${visibleCount})`);
     check(!['source_volume', 'source_out', 'brine_pressure'].some((k) => all({}).includes(k)) && ['source_volume', 'source_out', 'brine_pressure'].every((k) => all({ source_type: 'brine' }).includes(k))
       && all({ source_type: 'water' }).includes('source_volume'), 'source fields only for brine and water');
@@ -9466,6 +9467,78 @@
     const g2 = hpTap(bare);
     check(g2 && !g2.dataset.entity && getComputedStyle(g2).cursor !== 'pointer', `the heat pump shows no pointer without a mode entity (${g2 && getComputedStyle(g2).cursor})`);
     bare.remove();
+  }
+
+
+  // 45. #392: further room temperatures. Each entry of `rooms` is one row below the rows of the circuits, with name, temperature and
+  // humidity only: no target, no comfort dot, a tap opens its temperature. A plain entity id takes the friendly name; an entry without
+  // a sensor is left out; at most six rows in the house; the editor field stands after the room temperature and writes to the top level.
+  {
+    const ids = { mode: 'sensor.mode', flow: 'sensor.hp_flow', return: 'sensor.hp_return', hc_flow: 'sensor.hc_flow', room: 'sensor.room', room_target: 'sensor.room_target' };
+    const states = toStates({
+      'sensor.mode': 'Heating', 'sensor.hp_flow': ['40', '°C'], 'sensor.hp_return': ['34', '°C'], 'sensor.hc_flow': ['35', '°C'],
+      'sensor.room': ['21.0', '°C'], 'sensor.room_target': ['21.0', '°C'], 'sensor.hc2_room': ['20.0', '°C'],
+      'sensor.ground': ['21.6', '°C'], 'sensor.ground_rh': ['48', '%'], 'sensor.attic': ['19.4', '°C'],
+      'sensor.cellar': { state: '16.2', attributes: { unit_of_measurement: '°C', friendly_name: 'Cellar temperature' } } });
+    const hass = hassOf(states);
+    const el = (card, id) => card.shadowRoot.getElementById(id);
+
+    let card = mount({ entities: ids }, hass); await wait(20);
+    check(!('rooms' in card._parts) && !el(card, 'house-row') && !el(card, 'house-xrow1') && !!el(card, 't-room'),
+      'without rooms the house keeps its large room display and _parts gains no key');
+    card.remove();
+
+    const rooms = [{ name: 'Ground floor', temperature: 'sensor.ground', humidity: 'sensor.ground_rh' }, 'sensor.cellar', { name: 'Not yet' }, { name: 'Attic', temperature: 'sensor.attic' }];
+    card = mount({ entities: ids, rooms }, hass); await wait(20);
+    const names = [1, 2, 3].map((n) => el(card, `house-xrow${n}`)?.dataset.name).join('|');
+    check(!el(card, 't-room') && el(card, 'house-row')?.dataset.name === 'Heating circuit' && names === 'Ground floor|Cellar temperature|Attic' && !el(card, 'house-xrow4'),
+      `one circuit with rooms: rows, the short form takes the friendly name, an entry without a sensor is left out (${names})`);
+    const v1 = el(card, 't-house-xroom1').textContent; const v2 = el(card, 't-house-xroom2').textContent;
+    check(/21\.6 °C · 48 %/.test(v1) && /16\.2 °C/.test(v2) && !/%/.test(v2), `room rows show temperature and humidity (${v1} / ${v2})`);
+    const row1 = el(card, 'house-xrow1');
+    check(row1.dataset.entity === 'sensor.ground' && !row1.querySelector('circle') && !!el(card, 'house-row').querySelector('circle'),
+      'a room row opens its temperature and has no comfort dot, the circuit row keeps it');
+    check(/Ground floor: Room 21\.6 °C, Humidity 48 %/.test(row1.dataset.a11y || ''), `room row a11y text (${row1.dataset.a11y})`);
+    check(card._parts.rooms === 'Ground floor|Cellar temperature|Attic', `_parts carries the room names (${card._parts.rooms})`);
+    const ys = [...card.shadowRoot.querySelectorAll('.house-row .house-row-value')].map((t) => +t.getAttribute('y')).join();
+    check(ys === '118,139.5,161,182.5', `rows follow each other at 21.5 (${ys})`);
+    card.remove();
+
+    // A climate entity, as the circuit rooms accept it, gives its current_temperature and current_humidity.
+    const climate = { state: 'heat', attributes: { current_temperature: 22.4, current_humidity: 45, temperature: 23, friendly_name: 'Office' } };
+    card = mount({ entities: ids, rooms: [{ name: 'Office', temperature: 'climate.office', humidity: 'climate.office' }] }, hassOf({ ...states, 'climate.office': climate }));
+    await wait(20);
+    const vc = el(card, 't-house-xroom1').textContent;
+    check(/22\.4 °C · 45 %/.test(vc), `a climate entity as a further room reads its current temperature and humidity (${vc})`);
+    card.remove();
+
+    card = mount({ hc_count: 2, entities: { ...ids, hc2_room: 'sensor.hc2_room' }, rooms: ['sensor.ground', 'sensor.attic', 'sensor.cellar', 'sensor.ground'] }, hass); await wait(20);
+    check(card.shadowRoot.querySelectorAll('.house-row').length === 6 && !!el(card, 'house-xrow4'), 'two circuits and four rooms fill six rows');
+    card.remove();
+
+    const reject = (cfg) => { let err = ''; try { document.createElement('heatpump-flow-card').setConfig(cfg); } catch (e) { err = e.message; } return err; };
+    const tooMany = reject({ hc_count: 2, rooms: ['sensor.a', 'sensor.b', 'sensor.c', 'sensor.d', 'sensor.e'] });
+    check(/rooms: at most 4 further rooms with 2 heating circuits/.test(tooMany), `more than six rows are rejected (${tooMany})`);
+    check(/at most 5 further rooms with 1 heating circuit \(/.test(reject({ rooms: Array(6).fill('sensor.a') })), 'one circuit takes five rooms');
+    check(/rooms must be a list/.test(reject({ rooms: 'sensor.a' })) && /rooms must be a list/.test(reject({ rooms: [{ temperature: 5 }] })), 'a malformed rooms option is rejected');
+    const pending = reject({ rooms: [{ name: 'Not yet' }, 'sensor.a'] });
+    check(!pending, `an entry without a sensor yet is accepted (${pending})`);
+
+    const flatOf = (cfg) => C._formSchema(cfg).schema.flatMap(function k(n) { return n.schema ? n.schema.flatMap(k) : [n]; }).map((f) => f.name);
+    const keys = flatOf({});
+    check(keys.indexOf('rooms') === keys.indexOf('room') + 1, `the editor shows rooms right after the room temperature (${keys.indexOf('room')}/${keys.indexOf('rooms')})`);
+    check(!flatOf({ hc_count: 6 }).includes('rooms'), 'six circuits leave no room for further rooms in the editor');
+    const ed = document.createElement('heatpump-flow-card-editor');
+    let out;
+    ed.addEventListener('config-changed', (ev) => { out = ev.detail.config; });
+    ed.setConfig({ entities: ids, rooms: ['sensor.cellar'] }); ed.hass = hass;
+    check(JSON.stringify(ed._form.data.entities.rooms) === '[{"temperature":"sensor.cellar"}]', 'the editor shows a short entry as an entry');
+    ed._changed({ ...ed._form.data, entities: { ...ed._form.data.entities, rooms: [{ temperature: 'sensor.cellar' }, { name: 'Attic', temperature: 'sensor.attic', humidity: '' }] } });
+    check(JSON.stringify(out.rooms) === '[{"temperature":"sensor.cellar"},{"name":"Attic","temperature":"sensor.attic"}]' && !('rooms' in (out.entities || {})),
+      `the editor writes rooms to the top level, without empty fields (${JSON.stringify(out.rooms)})`);
+    ed._changed({ ...ed._form.data, entities: { ...ed._form.data.entities, rooms: [] } });
+    check(!('rooms' in out), 'an empty list removes rooms');
+    ed.remove();
   }
 
   // 45. Discussion #423: the tray heater line alone was hard to make out on a phone. Its right end carries a small heating element,
