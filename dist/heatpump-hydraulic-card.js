@@ -10940,9 +10940,10 @@ class HeatpumpFlowCard extends HTMLElement {
           return parseFloat(hfcTempAttr(id, 'room') ? st.attributes?.[attr] : st.state);
         };
         this._rooms().forEach((room, x) => {
-          const t = read(room.temperature, 'current_temperature'); const h = read(room.humidity, 'current_humidity');
+          // In °C like every temperature of the card (#625), written in the unit of the installation.
+          const t = hfcToC(read(room.temperature, 'current_temperature'), this._tempUnit(room.temperature)); const h = read(room.humidity, 'current_humidity');
           const humidityText = Number.isFinite(h) ? `${this._fmt(h, 0)} %` : '';
-          const temperature = room.temperature ? `${Number.isFinite(t) ? this._fmt(t) : '–'} °C` : '';
+          const temperature = room.temperature ? (Number.isFinite(t) ? this._t(t) : `– ${this._degree()}`) : '';
           if (temperature || !humidityText) this._txtTail(`t-house-xroom${x + 1}`, temperature || '–', humidityText ? ` · ${humidityText}` : '');
           else this._txtTail(`t-house-xroom${x + 1}`, '', humidityText);
           const row = this._$(`house-xrow${x + 1}`);

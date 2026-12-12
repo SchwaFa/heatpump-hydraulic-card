@@ -9511,6 +9511,13 @@
     const vc = el(card, 't-house-xroom1').textContent;
     check(/22\.4 °C · 45 %/.test(vc), `a climate entity as a further room reads its current temperature and humidity (${vc})`);
     card.remove();
+    // A °F installation (#625): a sensor in °C and a thermostat, whose attribute is in the installation's unit, both show in °F.
+    const fHass = { ...hassOf({ ...states, 'climate.office': { ...climate, attributes: { ...climate.attributes, current_temperature: 72.3 } } }), config: { unit_system: { temperature: '°F' } } };
+    card = mount({ entities: ids, rooms: [{ name: 'Ground floor', temperature: 'sensor.ground' }, { name: 'Office', temperature: 'climate.office' }] }, fHass);
+    await wait(20);
+    const f1 = el(card, 't-house-xroom1').textContent; const f2 = el(card, 't-house-xroom2').textContent;
+    check(f1 === '70.9 °F' && f2 === '72.3 °F', `#625: further rooms show the installation's unit (${f1} / ${f2})`);
+    card.remove();
 
     card = mount({ hc_count: 2, entities: { ...ids, hc2_room: 'sensor.hc2_room' }, rooms: ['sensor.ground', 'sensor.attic', 'sensor.cellar', 'sensor.ground'] }, hass); await wait(20);
     check(card.shadowRoot.querySelectorAll('.house-row').length === 6 && !!el(card, 'house-xrow4'), 'two circuits and four rooms fill six rows');
