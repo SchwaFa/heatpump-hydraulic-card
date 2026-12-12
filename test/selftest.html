@@ -9686,6 +9686,33 @@
     card.remove();
   }
 
+  // 49. #612: the outdoor unit drawing covered the heat pump title: the Vitocal started at the title's baseline, the large Aquarea, the
+  // large aroTHERM plus, the EnviLine and, in Firefox, the cap of the white Bosch tall casings reached into its descenders on a narrow card. Every drawing in every size starts below the
+  // title at its largest type and ends above the status line.
+  {
+    const vit = setups.find((s) => s.name === 'Viessmann Vitocal');
+    const hass = hassOf(toStates(vit.states('heat')), vit.registry || {});
+    const seen = new Set();
+    for (const style of HFC_UNIT_STYLES.filter((u) => u !== 'auto')) for (const size of HFC_UNIT_SIZES) {
+      const c = mount({ ...vit.config, source_type: 'air', unit_style: style, unit_size: size }, hass);
+      c.style.display = 'block'; c.style.width = '400px'; await wait(30);
+      const key = c._unitKey();
+      if (!seen.has(key)) {
+        seen.add(key);
+        const title = c.shadowRoot.querySelector('.unit-title').getBBox(); const status = c.shadowRoot.getElementById('t-hp-status');
+        status.textContent = 'Heating'; const below = status.getBBox().y;
+        let top = Infinity; let bottom = -Infinity;
+        for (const el of c.shadowRoot.getElementById('hp-box').parentNode.querySelectorAll('rect:not(#hp-box), circle, path, line')) {
+          if (el.closest('.vapour, .snow')) continue;
+          const b = el.getBBox(); const dy = el.closest('g[transform="translate(50 190)"]') ? 190 : 0;
+          if (b.width) { top = Math.min(top, b.y + dy); bottom = Math.max(bottom, b.y + b.height + dy); }
+        }
+        check(top >= title.y + title.height && bottom <= below, `${key}: the drawing (${top} to ${bottom}) stays between the title (${(title.y + title.height).toFixed(1)}) and the status (${below.toFixed(1)})`);
+      }
+      c.remove();
+    }
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
