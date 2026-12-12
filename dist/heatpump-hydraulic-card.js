@@ -4967,7 +4967,7 @@ class HeatpumpFlowCard extends HTMLElement {
               ...(config && ['boiler_state', 'boiler_power', 'boiler_flow'].some((k) => config.entities?.[k]) ? [
                 { name: 'boiler_parallel', selector: { boolean: {} } },
                 ...HFC_SWITCH_POINTS.filter((name) => typeof config[name] !== 'string')
-                  .map((name) => ({ name, selector: { number: { min: -30, max: 30, step: 1, mode: 'box', unit_of_measurement: '°C' } } })),
+                  .map((name) => ({ name, selector: { number: { ...(opts.fahrenheit ? { min: -22, max: 86 } : { min: -30, max: 30 }), step: 1, mode: 'box', unit_of_measurement: opts.fahrenheit ? '°F' : '°C' } } })),
               ] : []),
               ...['hc_name', 'hc2_name', 'hc3_name', 'hc4_name', 'hc5_name', 'hc6_name'].filter(keep).map((name) => ({ name, selector: { text: {} } })),
               { name: 'unit_style', selector: { select: { mode: 'dropdown', options: HFC_UNIT_STYLES.map((v) => ({ value: v, label: L[`unit_${v}`] })) } } },
@@ -5000,7 +5000,9 @@ class HeatpumpFlowCard extends HTMLElement {
         },
       ],
       // Keys of circuits 2 to 6 reuse the labels of circuit 1 (hc2_flow → hc_flow, hc2_room → room).
-      computeLabel: (s) => L[s.name] || L[String(s.name).replace(/^hc[2-6]_/, 'hc_')] || L[String(s.name).replace(/^hc[2-6]_/, '')]
+      // A switch point is entered in the unit of the installation (#625), its label names that unit.
+      computeLabel: (s) => (HFC_SWITCH_POINTS.includes(s.name) && opts.fahrenheit && L[s.name] ? L[s.name].replace('°C', '°F') : null)
+        || L[s.name] || L[String(s.name).replace(/^hc[2-6]_/, 'hc_')] || L[String(s.name).replace(/^hc[2-6]_/, '')]
         || hfcBuiltin(HFC_I18N, langIn(HFC_I18N)).det[s.name] || s.name,
       L,
     };
@@ -6073,10 +6075,12 @@ class HeatpumpFlowCard extends HTMLElement {
     const separator = !!c.hydraulic_separator && !buffer && !c.series_buffer && !condenser && (!boiler || boilerParallel);
     return { ...(boilerParallel ? { boilerParallel: true } : {}), ...(separator ? { separator: true } : {}) };
   }
-  // A temperature of the configuration: a number, or the state of an entity (a setting of the controller).
+  // A temperature of the configuration in °C: a number in the unit of the installation, as buffer_scale, or the state of an entity
+  // (a setting of the controller) in the unit it reports.
   _cfgTemp(key) {
     const v = this._config[key];
-    return typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(this._hass?.states?.[v]?.state) : NaN;
+    if (typeof v === 'number') return this._fahrenheit() ? hfcToC(v, '°f') : v;
+    return typeof v === 'string' ? hfcToC(parseFloat(this._hass?.states?.[v]?.state), this._tempUnit(v)) : NaN;
   }
   // Geometry of the generator column with a parallel boiler or a separator (#493): x of the boiler's tee on the flow, of the
   // separator's left wall and of the primary pump. A drawn primary pump takes the heat pump's own stretch of flow, so the tee
@@ -9977,7 +9981,7 @@ class HeatpumpFlowCard extends HTMLElement {
       });
       const target = at(nums('dhw_target'), run.to);
       if (Number.isFinite(target) && Number.isFinite(b)) {
-        rows.push([`${i.target} ${this._fmt(target)} °C${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
+        rows.push([`${i.target} ${this._t(target)}${tanks.length > 1 ? ` (${label(targetKey)})` : ''}`, this._esc(b >= target - 0.5 ? i.run_reached : i.run_missed.replace('{d}', this._fmt(target - b)))]);
       }
       const rods = rodKeys.filter((k) => keys.includes(k)).map(onTime).filter((r) => r.known);
       if (rods.length) {
@@ -10961,7 +10965,7 @@ class HeatpumpFlowCard extends HTMLElement {
         // A standing boiler shows below which outdoor temperatures it helps (bivalence points), one line each, else that it is
         // off. Two points take two lines: in one line they do not fit the block in every language.
         const points = [['bivalence_heating', i.modes.heating], ['bivalence_dhw', i.dhw]]
-          .map(([key, label]) => [this._cfgTemp(key), label]).filter(([v]) => Number.isFinite(v)).map(([v, label]) => `${label} < ${this._fmt(v, 0)} °C`);
+          .map(([key, label]) => [this._cfgTemp(key), label]).filter(([v]) => Number.isFinite(v)).map(([v, label]) => `${label} < ${this._tf(v, 0)} ${this._degree()}`);
         const lines = boilerRunning ? [] : (points.length ? points : [i.boiler_off]);
         this._txt('t-boiler-biv', lines[0] || '');
         this._txt('t-boiler-biv2', lines[1] || '');
@@ -11134,9 +11138,10 @@ class HeatpumpFlowCard extends HTMLElement {
           return parseFloat(hfcTempAttr(id, 'room') ? st.attributes?.[attr] : st.state);
         };
         this._rooms().forEach((room, x) => {
-          const t = read(room.temperature, 'current_temperature'); const h = read(room.humidity, 'current_humidity');
+          // In °C like every temperature of the card (#625), written in the unit of the installation.
+          const t = hfcToC(read(room.temperature, 'current_temperature'), this._tempUnit(room.temperature)); const h = read(room.humidity, 'current_humidity');
           const humidityText = Number.isFinite(h) ? `${this._fmt(h, 0)} %` : '';
-          const temperature = room.temperature ? `${Number.isFinite(t) ? this._fmt(t) : '–'} °C` : '';
+          const temperature = room.temperature ? (Number.isFinite(t) ? this._t(t) : `– ${this._degree()}`) : '';
           if (temperature || !humidityText) this._txtTail(`t-house-xroom${x + 1}`, temperature || '–', humidityText ? ` · ${humidityText}` : '');
           else this._txtTail(`t-house-xroom${x + 1}`, '', humidityText);
           const row = this._$(`house-xrow${x + 1}`);
@@ -11148,7 +11153,7 @@ class HeatpumpFlowCard extends HTMLElement {
     // Alternative point (#493): below this outdoor temperature the heat pump stops and the second heat generator works alone.
     const alt = this._cfgTemp('alternative_point');
     this._txt('t-outdoor', outTxt);
-    const altTxt = Number.isFinite(alt) ? i.hp_off_below.replace('{t}', `${this._fmt(alt, 0)} °C`) : '';
+    const altTxt = Number.isFinite(alt) ? i.hp_off_below.replace('{t}', `${this._tf(alt, 0)} ${this._degree()}`) : '';
     // Beside a parallel boiler the line has the width of the heat pump; a narrow card leaves "Outdoor" out before it shortens the values.
     if (this._parts.boilerParallel && this._has('outdoor')) this._txtPre('t-outdoor-hp', i.outdoor, [this._t(this._n('outdoor')), altTxt].filter(Boolean).join(' · '));
     else this._txt('t-outdoor-hp', [outTxt, altTxt].filter(Boolean).join(' · '));
@@ -11982,7 +11987,8 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     this._storedDefaults = defaults;
     const { schema, computeLabel, L } = HeatpumpFlowCard._formSchema(this._config, tiles,
       { valve: !!valveId, matches: this._matches, fits: this._fits, all: !!this._allEntities, shown, assistant,
-        storage: stored, sourceType: HeatpumpFlowCard._sourceTypeOf(this._config, this._hass, r.entities) });
+        storage: stored, sourceType: HeatpumpFlowCard._sourceTypeOf(this._config, this._hass, r.entities),
+        fahrenheit: hfcTempUnit(this._hass?.config?.unit_system?.temperature) === '°f' });
     const found = Object.keys(this._fromPreset).length;
     // Core entities the card needs; warn about what is missing (not while a preset is not detected, its field says so).
     const has = (k) => { const id = r.entities[k]; return !!(id && this._hass.states[id]); };
