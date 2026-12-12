@@ -1,2 +1,0 @@
-- Labels are no longer cut in other languages ("Akumul…", "Obieg grze…"): a title that is too wide gets slightly smaller type, a second line or a place with more room, and the hot-water target next to the operating mode always stays readable. Only names from your own configuration can still end in "…" (discussion #624).
-- The room overview of several circuits no longer clips the names of circuits without a name of their own to the same text: the number always stays ("Obieg g… 1").

@@ -1,1 +1,0 @@
-- HeishaMon: a T-CAP spins its second fan from its own speed sensor (Fan2 Motor Speed), and the rod in the hot-water tank glows from the external heater output where the unit reports an external DHW heater that is permitted (#574, HeishaMon discussion #1025).

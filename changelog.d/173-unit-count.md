@@ -1,1 +1,0 @@
-- Cascades with a unit at the buffer: the heat pump box no longer counts that unit ("2 of 2 units"); it counts only the units at the valve, and shows no count for a single one (#173).

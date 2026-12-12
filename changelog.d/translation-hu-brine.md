@@ -1,1 +1,0 @@
-- Hungarian: clearer words for the brine and for the buffer temperature emphasis in the editor, by lzolka (#560).

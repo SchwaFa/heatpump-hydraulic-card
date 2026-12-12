@@ -1,1 +1,0 @@
-- aroTHERM with arotherm-genia-ebusd: the second fan of the 10.5 and 12.5 kW units (`unit_size: large`) turns at its own speed once its sensor "fan2_speed", disabled by default in the integration, is enabled (#547).

@@ -1,1 +1,0 @@
-- Installations in °F: further rooms and the switch points of a second heat generator (bivalence and alternative point) show °F instead of the number with "°C".

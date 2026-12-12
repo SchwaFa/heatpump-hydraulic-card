@@ -1,3 +1,0 @@
-- Energy today reads counters in Wh and MWh: 14,990 Wh showed as "14,990.0 kWh" and a counter in MWh as "0.0 kWh" (#547).
-- Installations in °F show temperatures in °F instead of the number with "°C", and the estimated heat and COP, which were 1.8 times too high, the colours and the hot-water loss are calculated correctly. `buffer_scale` and `dhw_scale` are read in the temperature unit of Home Assistant.
-- Pressures in mbar are converted like those in hPa, and pressures in MPa show two decimals.
