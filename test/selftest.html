@@ -1837,6 +1837,20 @@
     `aroTHERM: valve position as eev, electricity total; no heat total, since the integration counts heat per use only (${e.eev} / ${e.heat_total})`);
     check(r.presetErrors.length === 5 && r.presetErrors[0] === `sensor.${ou}_aktive_fehlerdiagnose` && r.presetErrors.includes(`binary_sensor.${ctl}_aktiver_fehler`),
       `aroTHERM: the current errors of all units and the fault sensor are the error entities (${r.presetErrors.join(', ')})`);
+    // The second fan (RunDataFan2Speed) is off by default in the integration: disabled, it is not mapped and the second fan of the
+    // large drawing follows the first; enabled, that fan turns at its own speed, so a stopped one shows (#547).
+    // A disabled entity is in the registry but has no state in Home Assistant.
+    add(`sensor.${ou}_drehzahl_lufter_2`, 'fan2_speed', '0', 'rpm'); registry[`sensor.${ou}_drehzahl_lufter_2`].disabled_by = 'integration';
+    const fan2State = states[`sensor.${ou}_drehzahl_lufter_2`]; delete states[`sensor.${ou}_drehzahl_lufter_2`];
+    check(!C._resolve({ preset: 'arotherm_ebusd' }, hass()).entities.fan_speed_2, 'aroTHERM: a disabled second fan sensor is not mapped');
+    delete registry[`sensor.${ou}_drehzahl_lufter_2`].disabled_by; states[`sensor.${ou}_drehzahl_lufter_2`] = fan2State;
+    check(C._resolve({ preset: 'arotherm_ebusd' }, hass()).entities.fan_speed_2 === `sensor.${ou}_drehzahl_lufter_2`, 'aroTHERM: the enabled second fan sensor is fan_speed_2');
+    const twoFans = mount({ preset: 'arotherm_ebusd', unit_size: 'large' }, hass()); await wait(20);
+    const fanOn = (id) => twoFans.shadowRoot.getElementById(id)?.classList.contains('on');
+    check(fanOn('fan') && twoFans.shadowRoot.getElementById('fan2') && !fanOn('fan2'), `aroTHERM: with two fans the second stands while its sensor reads 0 rpm (${fanOn('fan')} / ${fanOn('fan2')})`);
+    set(`sensor.${ou}_drehzahl_lufter_2`, '410'); twoFans.hass = hass(); await wait(5);
+    check(fanOn('fan2'), 'aroTHERM: the second fan turns from its own speed');
+    twoFans.remove(); delete states[`sensor.${ou}_drehzahl_lufter_2`]; delete registry[`sensor.${ou}_drehzahl_lufter_2`];
     const findings = C._checks({ preset: 'arotherm_ebusd' }, hass(), r).map((f) => `${f.key}:${f.code}`);
     check(!findings.length, `aroTHERM: the mapping passes the plausibility checks (${findings.join(', ')})`);
     const card = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);

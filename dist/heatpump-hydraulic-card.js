@@ -1835,6 +1835,9 @@ const HFC_PRESETS = {
         source_in: s('air_inlet_temp'),
         outdoor: s('displayed_outside_temp'),
         fan_speed: s('fan1_speed'),
+        // RunDataFan2Speed (rpm), off by default in the integration: the second fan of the 10.5 / 12.5 kW units, drawn with
+        // unit_size large. A disabled entity is not found, and the second fan then follows the first.
+        fan_speed_2: s('fan2_speed'),
         // The backup heater's own power (diagnostic, off by default). The station's power reads its standby all the time (#547).
         heater: s('backup_heater_power'),
         dhw_top: s('hwc_storage_temp'),
