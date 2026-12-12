@@ -689,7 +689,7 @@
     // × the condensate tray heater of an air unit (#423), a line on the bottom edge of the box under the COP. An air unit draws no
     // brine pressure and no source flow, so the tray runs only without them: the doubled air cases had pushed the run to its time limit.
     const UNITS = [...HFC_UNIT_STYLES.filter((u) => u !== 'auto').flatMap((u) => (u === 'vaillant' ? HFC_UNIT_SIZES.map((size) => [u, size])
-      : ['panasonic', 'bosch', 'buderus', 'bosch_compact', 'buderus_compact'].includes(u) ? [[u, 'medium'], [u, 'large']] : [[u]]))];
+      : ['panasonic', 'viessmann', 'bosch', 'buderus', 'bosch_compact', 'buderus_compact'].includes(u) ? [[u, 'medium'], [u, 'large']] : [[u]]))];
     idx = 0;
     for (const source of [...SOURCES, 'exhaust']) for (const [unit, size] of source === 'air' ? UNITS : [['generic']]) for (const pressure of [false, true])
       for (const spread of [true, false]) for (const volume of [false, true]) for (const atBuffer of [false, true]) for (const tray of source === 'air' && !pressure && !volume ? [false, true] : [false]) {
