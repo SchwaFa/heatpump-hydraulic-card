@@ -328,12 +328,19 @@
 
   // Condenser in the combined storage with exhaust air as the source (#253), appended as well.
   for (let hcs = 1; hcs <= 6; hcs++) combos.push({ storage: 'condenser', dhw: 'tit', primary: false, hcs });
+  // Hybrid with an air heat pump (#493, fixed slots): the boiler in parallel below the heat pump, a hydraulic separator alone and
+  // the boiler in parallel through the separator, appended as well.
+  for (const hybrid of ['parallel', 'separator', 'separator-boiler']) for (const dhw of ['none', 'tank']) for (const primary of [false, true])
+    for (const hcs of [1, 3]) combos.push({ storage: 'direct', dhw, primary, hcs, boiler: hybrid !== 'separator', hybrid });
+  // The parallel boiler on the other storage strategies (the separator is only allowed without a store).
+  for (const storage of ['parallel', 'series', 'combined']) for (const primary of [false, true])
+    combos.push({ storage, dhw: 'tank', primary, hcs: 2, boiler: true, hybrid: 'parallel' });
 
   // Further rooms below the circuits (#392), appended as well: one circuit with one to five rooms, two circuits with four, with and
   // without humidity, so the house fills up to its six rows.
   for (let rooms = 1; rooms <= 5; rooms++) combos.push({ storage: 'parallel', dhw: 'tank', primary: false, hcs: 1, rooms, humid: rooms % 2 === 0 });
   for (const humid of [false, true]) combos.push({ storage: 'direct', dhw: 'tank', primary: true, hcs: 2, rooms: 4, humid });
-  const comboName = (c) => `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}${c.rooms ? ` rooms${c.rooms}${c.humid ? ' rh' : ''}` : ''}`;
+  const comboName = (c) => `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}${c.hybrid ? ` ${c.hybrid}` : ''}${c.rooms ? ` rooms${c.rooms}${c.humid ? ' rh' : ''}` : ''}`;
   const ROOM_NAMES = ['Ground floor', 'First floor', 'Attic', 'Cellar', 'Office'];
   const roomsOf = (count, humid) => Array.from({ length: count }, (_, x) => ({ name: ROOM_NAMES[x], temperature: `sensor.t_xroom${x + 1}`,
     ...(humid ? { humidity: `sensor.t_xroom${x + 1}_rh` } : {}) }));
@@ -364,6 +371,11 @@
     if (c.storage === 'series-fixed') config.series_bypass = false;
     if (c.primary) config.primary_pump = true;
     if (c.boiler) Object.assign(ent, { boiler_state: 'binary_sensor.t_boiler', boiler_power: 'sensor.t_boiler_power', boiler_flow: 'sensor.t_boiler_flow' });
+    if (c.hybrid) {
+      config.source_type = 'air';
+      if (c.hybrid === 'parallel') config.boiler_parallel = true; else config.hydraulic_separator = true;
+      if (c.boiler && idx % 2) Object.assign(config, { bivalence_heating: -5, bivalence_dhw: 0, alternative_point: -15 });
+    }
     if (idx % 5 === 1) ent.heater = 'sensor.t_heater';
     if (idx % 5 === 2 && c.dhw !== 'none') ent.dhw_heater = 'sensor.t_dhw_heater';
     if (idx % 5 === 3 && ['parallel', 'parallel-empty', 'combined', 'condenser'].includes(c.storage)) ent.buffer_heater = 'sensor.t_buffer_heater';
@@ -449,7 +461,7 @@
     });
   };
   const at = (s, e) => `${s.el.id}@${Math.round(e.at.x)},${Math.round(e.at.y)}`;
-  const COMPONENTS = '#hp-box, rect.boiler-box, rect.tank, rect.fws, circle.valve, circle.pump, rect.radiator, rect.screed, rect.collector, path.house';
+  const COMPONENTS = '#hp-box, rect.boiler-box, rect.sep-box, rect.tank, rect.fws, circle.valve, circle.pump, rect.radiator, rect.screed, rect.collector, path.house';
   // Components that sit on each other by design: the solar collector lies on the roof of the house.
   const ON_TOP = [['collector', 'house']];
   const kind = (el) => el.id || el.getAttribute('class');
@@ -650,6 +662,26 @@
         const name = `zone return${boiler ? ' boiler' : ''}${primary ? ' pp' : ''} ${dhw}${circuit ? ' circuit' : ''}${low ? ' low' : ''} ${view}`;
         if (!sweep) await probe(name, config, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
         await probe(`${LONG}: ${name}`, named(config), { ...widen({ ...statesOf(c, idx % 2 ? 'cool' : 'heat'), ...extra }), 'sensor.t_system': [low ? '0.4' : '10.2', 'bar'] }, { narrow });
+        idx++;
+      }
+    // Hybrid generator column (#493): parallel boiler, separator, both × primary pump × hot water × switch points × the generator
+    // that runs (heat pump, boiler, both) × focus view. The boiler block and the separator labels must stay clear of the others.
+    idx = 0;
+    for (const hybrid of ['parallel', 'separator', 'separator-boiler']) for (const primary of [false, true]) for (const dhw of ['none', 'tank'])
+      for (const points of [false, true]) for (const run of ['hp', 'boiler', 'both']) for (const view of ['wide', 'narrow', 'focus']) {
+        if (hybrid === 'separator' && (points || run !== 'hp')) continue;
+        const c = { storage: 'direct', dhw, primary, hcs: 1, boiler: hybrid !== 'separator', hybrid };
+        const config = installation(c, 0);
+        placed(config, idx);
+        const narrow = view !== 'wide';
+        if (view === 'focus') config.narrow_focus = true;
+        delete config.bivalence_heating; delete config.bivalence_dhw; delete config.alternative_point;
+        if (points) Object.assign(config, { bivalence_heating: -12, bivalence_dhw: -10, alternative_point: -20 });
+        const extra = { 'binary_sensor.t_boiler': run === 'hp' ? 'off' : 'on', 'sensor.t_boiler_power': [run === 'hp' ? '0' : '14', 'kW'], 'sensor.t_boiler_flow': ['55', '°C'],
+          ...(run === 'boiler' ? { 'binary_sensor.t_compressor': 'off', 'sensor.t_power': ['8', 'W'], 'sensor.t_volume': ['0', 'L/h'] } : {}) };
+        const name = `zone hybrid ${hybrid}${primary ? ' pp' : ''} ${dhw}${points ? ' points' : ''} ${run} ${view}`;
+        if (!sweep) await probe(name, config, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
+        await probe(`${LONG}: ${name}`, named(config), { ...widen({ ...statesOf(c, idx % 2 ? 'cool' : 'heat'), ...extra }), 'sensor.t_boiler_power': [run === 'hp' ? '0' : '24.5', 'kW'] }, { narrow });
         idx++;
       }
     // Heat source: source type × unit drawing (air only; brine and water draw the loop) × brine pressure × spread (off, K, °C) × source flow

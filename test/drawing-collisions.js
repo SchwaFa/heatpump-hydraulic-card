@@ -85,10 +85,11 @@ function drawingCollisions(svg) {
   // Labels painted inside an appliance belong to it. All other labels need to
   // clear its body, even when their anchor still falls outside the appliance. The flow label next to a boiler (.no-pre) ends in
   // front of the boiler box and may reach over the edge of the heat pump on a narrow card, where its halo keeps it readable.
+  // The parallel boiler (#493) carries its title and values inside its own box.
   const bodies = [
     ['#hp-box', '.unit-title, .unit-status, .unit-val, .no-pre'],
     ['rect.tank', '.tank-temp, .tank-sub, .rod-val:not(.outside), .on-tank, .series-title, #cs-tank ~ #t-dhw-mode'],
-    ['rect.boiler-box', '.boiler-value'],
+    ['rect.boiler-box', '.boiler-value, .boiler.parallel text'],
     ['rect.fws', '#t-dhw-top'],
     ['rect.radiator, rect.column-rib, circle.pump', null],
   ];

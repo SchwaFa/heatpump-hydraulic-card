@@ -1263,6 +1263,44 @@ setups.push({
   },
 });
 
+// Air heat pump and gas boiler in parallel through a hydraulic separator (#493 part 2), modelled on a field installation:
+// 15 kW outdoor unit, wall-hung boiler, switch points for the boiler and the heat pump. The scenarios stand for both generators,
+// the boiler alone (below the alternative point), the heat pump alone and standby.
+const separatorStates = (s) => {
+  const v = (both, boiler, hp, idle) => ({ heat: both, dhw: boiler, defrost: hp, idle }[s]);
+  return {
+    'sensor.sep_mode': v('Heating', 'Heating', 'Heating', 'Standby'),
+    'binary_sensor.sep_compressor': v('on', 'off', 'on', 'off'),
+    'sensor.sep_power': [v('3100', '12', '2400', '9'), 'W'],
+    'sensor.sep_flow': [v('41.5', '30.2', '38.4', '27.0'), '°C'], 'sensor.sep_return': [v('34.8', '31.0', '32.1', '26.6'), '°C'],
+    'sensor.sep_volume': [v('1450', '0', '1400', '0'), 'l/h'], 'sensor.sep_valve': 'Room',
+    'binary_sensor.sep_boiler': v('on', 'on', 'off', 'off'),
+    'sensor.sep_boiler_power': [v('6.5', '11.8', '0', '0'), 'kW'], 'sensor.sep_boiler_flow': [v('52.0', '55.5', '33.0', '27.5'), '°C'],
+    'sensor.sep_dhw': ['49.5', '°C'], 'sensor.sep_hc_flow': [v('43.0', '50.5', '37.6', '28.4'), '°C'],
+    'binary_sensor.sep_hc_pump': v('on', 'on', 'on', 'off'), 'binary_sensor.sep_dhw_pump': 'off', 'binary_sensor.sep_circulation': v('on', 'off', 'off', 'off'),
+    'sensor.sep_outdoor': [v('-7.5', '-17.0', '3.5', '9.0'), '°C'],
+  };
+};
+setups.push({
+  name: 'Heat pump and boiler through a hydraulic separator', sub: 'manual mapping: air heat pump and gas boiler in parallel, separator, switch points (bivalence and alternative point)',
+  states: separatorStates,
+  scenarioLabels: { heat: 'Both generators', dhw: 'Boiler only', defrost: 'Heat pump only', idle: 'Standby' },
+  config: {
+    title: 'aroTHERM pro + ecoTEC plus', unit_style: 'vaillant_pro', hc_type: 'radiator',
+    hydraulic_separator: true, bivalence_heating: -5, bivalence_dhw: 0, alternative_point: -15,
+    dhw_pump: true, hc_pump_name: 'MA1', dhw_pump_name: 'UV1', circulation_pump_name: 'MA2',
+    texts: { en: { heat_pump: 'aroTHERM pro', boiler: 'ecoTEC plus' } },
+    entities: {
+      mode: 'sensor.sep_mode', compressor: 'binary_sensor.sep_compressor', power: 'sensor.sep_power', flow: 'sensor.sep_flow', return: 'sensor.sep_return',
+      volume: 'sensor.sep_volume', valve: 'sensor.sep_valve', boiler_state: 'binary_sensor.sep_boiler', boiler_power: 'sensor.sep_boiler_power',
+      boiler_flow: 'sensor.sep_boiler_flow', dhw_top: 'sensor.sep_dhw', hc_flow: 'sensor.sep_hc_flow', hc_pump: 'binary_sensor.sep_hc_pump',
+      dhw_pump_state: 'binary_sensor.sep_dhw_pump', circulation: 'binary_sensor.sep_circulation', outdoor: 'sensor.sep_outdoor',
+    },
+    mode_map: { Heating: 'heating', 'Hot water': 'dhw', Standby: 'idle' },
+    valve_map: { Tank: 'dhw', Room: 'heating' },
+  },
+});
+
 // #392: one circuit with three further rooms, one row per floor below the circuit. The first two rooms are entries with a name, the
 // attic a plain entity id that takes its friendly name. Synthetic values.
 const floorsStates = (s) => {
